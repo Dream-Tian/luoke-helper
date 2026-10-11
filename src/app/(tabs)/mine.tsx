@@ -113,6 +113,11 @@ export default function MineScreen() {
 
         <Panel>
           <SectionTitle title="常用功能" />
+          <Pressable accessibilityRole="button" accessibilityLabel="打开炫彩统计" onPress={() => router.push('/glass-stats')} style={styles.homeLink}>
+            <View style={[styles.homeIcon, { backgroundColor: '#fff7e9' }]}><Image source={require('../../../assets/collection/glass.png')} style={{ width: 23, height: 23 }} resizeMode="contain" /></View>
+            <View style={styles.linkText}><Text style={styles.linkTitle}>炫彩统计</Text><Text style={styles.linkNote}>查看账号精灵、重复项、配色与粒子分布</Text></View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="打开家园信息" onPress={() => router.push('/home')} style={styles.homeLink}>
             <View style={styles.homeIcon}><HomeFeatureIcon size={22} /></View>
             <View style={styles.linkText}><Text style={styles.linkTitle}>家园信息</Text><Text style={styles.linkNote}>查看精灵尺寸、性格和生蛋状态</Text></View>

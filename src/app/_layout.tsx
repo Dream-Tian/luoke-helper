@@ -25,6 +25,7 @@ export default function RootLayout() {
             <Stack.Screen name="breed-results" />
             <Stack.Screen name="collection" />
             <Stack.Screen name="shiny-eggs" />
+            <Stack.Screen name="glass-stats" />
           </Stack>
           <AccountModal />
         </View>
