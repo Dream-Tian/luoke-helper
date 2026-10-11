@@ -1,0 +1,133 @@
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { router } from 'expo-router';
+import { ActionButton, AppTabBar, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
+import { useWorldData } from '../context/AppContext';
+import { WorldEntry, WorldSection } from '../rocom';
+import { colors } from '../theme';
+
+function WorldPortrait({ entry }: { entry: WorldEntry }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={styles.portraitFrame}>
+      {entry.image && !failed ? <Image source={{ uri: entry.image }} resizeMode="contain" style={styles.portrait} onError={() => setFailed(true)} /> : <Text style={styles.portraitFallback}>✦</Text>}
+    </View>
+  );
+}
+
+function WorldGroup({ section }: { section: WorldSection }) {
+  const { width } = useWindowDimensions();
+  const columns = width >= 500;
+  return (
+    <Panel>
+      <SectionTitle title={section.title} detail={section.entries === undefined ? '未返回' : `${section.entries.length} 个`} />
+      {section.facts?.length ? <View style={styles.sectionFacts}>{section.facts.map((fact) => <Text key={fact.label} style={styles.summaryFact}>{fact.label} · {fact.value}</Text>)}</View> : null}
+      {section.entries?.length ? (
+        <View style={[styles.entries, columns && styles.entryGrid]}>
+          {section.entries.map((entry, index) => (
+            <View key={`${entry.id}-${index}`} style={[styles.entry, columns && styles.entryColumn]}>
+              <View style={styles.entryHeading}>
+                <WorldPortrait entry={entry} />
+                <View style={styles.entryCopy}>
+                  <Text style={styles.entryName}>{entry.name}</Text>
+                  {entry.star ? <Text style={styles.star}>{entry.star <= 5 ? '★'.repeat(entry.star) : '★'}<Text style={styles.starLabel}> {entry.star} 星</Text></Text> : null}
+                  {!entry.nameKnown ? <Text style={styles.muted}>名称暂未提供</Text> : null}
+                </View>
+                {entry.status ? <View style={[styles.status, entry.status === '已击败' && styles.statusDone]}><Text style={styles.statusText}>{entry.status}</Text></View> : null}
+              </View>
+              {entry.facts.length ? <View style={styles.factList}>{entry.facts.map((fact, factIndex) => (
+                <View key={`${fact.label}-${factIndex}`} style={styles.factRow}>
+                  <Text style={styles.factLabel}>{fact.label}</Text>
+                  <Text style={styles.factValue}>{fact.value}</Text>
+                </View>
+              ))}</View> : <Text style={styles.muted}>位置及更多详情暂未提供</Text>}
+            </View>
+          ))}
+        </View>
+      ) : <Text style={styles.empty}>{section.entries === undefined ? '暂未取得这类信息，请稍后刷新。' : '当前没有这类世界信息。'}</Text>}
+      {section.notice ? <Text style={styles.notice}>{section.notice}</Text> : null}
+    </Panel>
+  );
+}
+
+export default function WorldScreen() {
+  const { ready, uid, world, worldBusy, worldError, refreshWorld } = useWorldData();
+  const [selected, setSelected] = useState<WorldSection['kind']>('flowers');
+  const selectedSection = world?.sections.find((section) => section.kind === selected);
+  useEffect(() => {
+    if (ready && uid) void refreshWorld();
+  }, [ready, uid, refreshWorld]);
+
+  return (
+    <Page>
+      <PageHeader title="世界信息" back />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Panel>
+          <View style={styles.heading}>
+            <View style={styles.copy}>
+              <Text style={styles.title}>我的世界</Text>
+              <Text style={styles.muted}>{uid ? `UID ${uid} · 使用“我的”页面绑定的账号` : '先在“我的”页面绑定游戏 UID'}</Text>
+            </View>
+            {uid ? <ActionButton title={worldBusy ? '查询中…' : '刷新'} onPress={() => void refreshWorld(true)} disabled={worldBusy || !ready} compact tone="soft" /> : null}
+          </View>
+          {worldError ? <Text style={styles.error}>{world ? '刷新失败，仍显示上次结果。' : ''}{worldError}</Text> : null}
+        </Panel>
+        {!uid ? (
+          <Panel><Text style={styles.empty}>绑定 UID 后，可以查询花种 NPC、世界首领和传说 BOSS。</Text><ActionButton title="去绑定 UID" onPress={() => router.push('/(tabs)/mine')} /></Panel>
+        ) : world ? (
+          <>
+            <View style={styles.categoryRow}>
+              {world.sections.map((section) => <Pressable key={section.kind} accessibilityRole="button" accessibilityState={{ selected: selected === section.kind }} onPress={() => setSelected(section.kind)} style={[styles.category, selected === section.kind && styles.categorySelected]}>
+                <Text style={[styles.categoryTitle, selected === section.kind && styles.categoryTitleSelected]}>{section.title}</Text>
+              </Pressable>)}
+            </View>
+            {selectedSection ? <WorldGroup section={selectedSection} /> : null}
+          </>
+        ) : worldBusy ? (
+          <Panel><View style={styles.loading}><ActivityIndicator color={colors.purple} /><Text style={styles.muted}>正在读取世界信息，请稍候…</Text></View></Panel>
+        ) : (
+          <Panel><Text style={styles.empty}>查询当前账号的花种 NPC、世界首领和传说 BOSS。</Text><ActionButton title={worldError ? '重试' : '查询世界信息'} onPress={() => void refreshWorld(true)} disabled={!ready} /></Panel>
+        )}
+      </ScrollView>
+      <AppTabBar />
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: 11, paddingTop: 4, paddingBottom: 12, gap: 10 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  copy: { flex: 1, gap: 5 },
+  title: { color: colors.ink, fontSize: 17, fontWeight: '900' },
+  muted: { color: colors.muted, fontSize: 11, lineHeight: 17 },
+  error: { color: colors.red, fontSize: 11, lineHeight: 18, marginTop: 10 },
+  loading: { padding: 20, alignItems: 'center', gap: 10 },
+  empty: { color: colors.muted, fontSize: 12, lineHeight: 20, paddingVertical: 15 },
+  categoryRow: { flexDirection: 'row', gap: 8 },
+  category: { flex: 1, alignItems: 'center', borderRadius: 13, paddingVertical: 11, paddingHorizontal: 4, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, gap: 4 },
+  categorySelected: { backgroundColor: colors.lavender, borderColor: '#dac6fa' },
+  categoryTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
+  categoryTitleSelected: { color: colors.purpleDark },
+  sectionFacts: { backgroundColor: colors.cream, borderRadius: 10, padding: 10, marginTop: 12, gap: 5 },
+  summaryFact: { color: '#806335', fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  entries: { gap: 9, marginTop: 12 },
+  entryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start' },
+  entryColumn: { width: '49%' },
+  entryHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  entryCopy: { flex: 1, gap: 3 },
+  portraitFrame: { width: 45, height: 45, borderRadius: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  portrait: { width: 40, height: 40 },
+  portraitFallback: { color: '#b2a9bc', fontSize: 24 },
+  star: { color: '#dda72a', fontSize: 11, letterSpacing: 1 },
+  starLabel: { color: colors.muted, fontSize: 10, letterSpacing: 0 },
+  status: { backgroundColor: colors.cream, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4 },
+  statusDone: { backgroundColor: colors.mint },
+  statusText: { color: '#586b5f', fontSize: 10, fontWeight: '700' },
+  factList: { gap: 5, marginTop: 5 },
+  entry: { backgroundColor: '#faf8fe', borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 11, gap: 6 },
+  entryName: { color: colors.ink, fontSize: 14, fontWeight: '800', marginBottom: 2 },
+  factRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  factLabel: { color: colors.muted, fontSize: 11, lineHeight: 17, width: 60 },
+  factValue: { flex: 1, color: colors.ink, fontSize: 12, lineHeight: 17 },
+  notice: { color: '#8b6a29', fontSize: 11, lineHeight: 17, marginTop: 10 },
+});

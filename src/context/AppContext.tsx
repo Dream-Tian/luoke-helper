@@ -1,0 +1,718 @@
+import * as Crypto from 'expo-crypto';
+import * as SecureStore from 'expo-secure-store';
+import privateConfig from '../private-config.json';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, getMerchantInfo, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
+
+const API_KEY_STORE = 'rocom.api-key';
+const USER_ID_STORE = 'rocom.user-identifier';
+const BOUND_UID_STORE = 'rocom.bound-uid';
+const HOME_PERMISSION_STORE = 'rocom.allow-home-view';
+const LOGIN_TOKEN_STORE = 'rocom.framework-token';
+const PROFILE_REFRESH_MS = 5 * 60 * 1000;
+
+export type QrDisplay = { value: string; mode: 'image' | 'code' };
+
+function getQrDisplay(value: string): QrDisplay {
+  if (value.startsWith('data:image/')) return { value, mode: 'image' };
+  if (/^[A-Za-z0-9+/=]{120,}$/.test(value)) return { value: `data:image/png;base64,${value}`, mode: 'image' };
+  if (/^https?:\/\//i.test(value) && /\.(png|jpe?g|webp)(\?|$)/i.test(value)) return { value, mode: 'image' };
+  return { value, mode: 'code' };
+}
+
+type AccountContextValue = {
+  ready: boolean;
+  apiKeyConfigured: boolean;
+  loggedIn: boolean;
+  loginBusy: boolean;
+  authMessage: string;
+  beginLogin: (provider: Provider) => Promise<void>;
+  logout: () => Promise<void>;
+  qrModalVisible: boolean;
+  qrDisplay: QrDisplay | null;
+  qrTitle: string;
+  qrMessage: string;
+  closeQrModal: () => void;
+};
+
+type HomeContextValue = {
+  ready: boolean;
+  uid: string;
+  setUid: (value: string) => void;
+  bindUid: (value: string) => Promise<boolean>;
+  homeAllowed: boolean;
+  setHomeAllowed: (value: boolean) => Promise<void>;
+  homeResult: QueryResult | null;
+  homeBusy: boolean;
+  homeError: string;
+  queryHomeData: () => Promise<boolean>;
+};
+
+type DashboardContextValue = {
+  apiKeyConfigured: boolean;
+  merchant: MerchantSnapshot | null;
+  merchantBusy: boolean;
+  merchantError: string;
+  refreshMerchant: (refresh?: boolean) => Promise<void>;
+  eggBusy: boolean;
+  eggError: string;
+  eggProgress: string;
+  queryEgg: (height: string, weight: string, pool?: EggPoolFilter) => Promise<boolean>;
+  breedBusy: boolean;
+  breedError: string;
+  breedProgress: string;
+  queryBreed: (name: string, gender?: BreedGender) => Promise<boolean>;
+};
+
+type EggResultsContextValue = Pick<DashboardContextValue, 'eggBusy' | 'eggError'> & { eggResult: EggSizeResult | null };
+type EggBreedResultsContextValue = Pick<DashboardContextValue, 'breedBusy' | 'breedError'> & { breedResult: EggBreedResult | null };
+
+type WorldContextValue = {
+  ready: boolean;
+  uid: string;
+  world: WorldSnapshot | null;
+  worldBusy: boolean;
+  worldError: string;
+  refreshWorld: (force?: boolean) => Promise<void>;
+};
+
+type ProfileContextValue = {
+  profile: PlayerProfile | null;
+  profileBusy: boolean;
+  profileError: string;
+  refreshProfile: (force?: boolean) => Promise<void>;
+};
+
+type CollectionContextValue = {
+  collection: CollectionPet[];
+  collectionKind: CollectionKind | null;
+  collectionBusy: boolean;
+  collectionError: string;
+  loadCollection: (kind: CollectionKind, force?: boolean) => Promise<void>;
+};
+
+const AccountContext = createContext<AccountContextValue | null>(null);
+const HomeContext = createContext<HomeContextValue | null>(null);
+const DashboardContext = createContext<DashboardContextValue | null>(null);
+const EggResultsContext = createContext<EggResultsContextValue | null>(null);
+const EggBreedResultsContext = createContext<EggBreedResultsContextValue | null>(null);
+const WorldContext = createContext<WorldContextValue | null>(null);
+const ProfileContext = createContext<ProfileContextValue | null>(null);
+const CollectionContext = createContext<CollectionContextValue | null>(null);
+const AuthSessionContext = createContext(false);
+const SettingsVisibilityContext = createContext(false);
+const SettingsActionsContext = createContext<{ openSettings: () => void; closeSettings: () => void } | null>(null);
+
+export function AppProvider({ children }: React.PropsWithChildren) {
+  const apiKeyRef = useRef(privateConfig.apiKey.trim());
+  const userIdentifierRef = useRef('');
+  const frameworkTokenRef = useRef('');
+  const pollInFlight = useRef(false);
+  const [ready, setReady] = useState(false);
+  const [apiKeyConfigured, setApiKeyConfigured] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginTicket, setLoginTicket] = useState<(LoginTicket & { provider: Provider; expiresAt: number }) | null>(null);
+  const [qrDisplay, setQrDisplay] = useState<QrDisplay | null>(null);
+  const [qrModalVisible, setQrModalVisible] = useState(false);
+  const [qrMessage, setQrMessage] = useState('');
+  const [authMessage, setAuthMessage] = useState('');
+  const [settingsVisible, setSettingsVisible] = useState(false);
+  const openSettings = useCallback(() => setSettingsVisible(true), []);
+  const closeSettings = useCallback(() => setSettingsVisible(false), []);
+  const settingsActions = useMemo(() => ({ openSettings, closeSettings }), [openSettings, closeSettings]);
+  const [uid, setUidState] = useState('');
+  const [homeAllowed, setHomeAllowedState] = useState(false);
+  const [homeResult, setHomeResult] = useState<QueryResult | null>(null);
+  const [homeBusy, setHomeBusy] = useState(false);
+  const [homeError, setHomeError] = useState('');
+  const homeRequest = useRef(0);
+  const [profile, setProfile] = useState<PlayerProfile | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const profileRequest = useRef(0);
+  const profileRef = useRef<PlayerProfile | null>(null);
+  const profileAttemptAt = useRef<{ uid: string; at: number } | null>(null);
+  const profileInFlight = useRef<{ uid: string; promise: Promise<void> } | null>(null);
+  const [collection, setCollection] = useState<CollectionPet[]>([]);
+  const [collectionKind, setCollectionKind] = useState<CollectionKind | null>(null);
+  const [collectionBusy, setCollectionBusy] = useState(false);
+  const [collectionError, setCollectionError] = useState('');
+  const collectionCache = useRef(new Map<string, { uid: string; kind: CollectionKind; at: number; pets: CollectionPet[] }>());
+  const collectionInFlight = useRef(new Map<string, Promise<void>>());
+  const collectionRequest = useRef(0);
+  const [world, setWorld] = useState<WorldSnapshot | null>(null);
+  const [worldBusy, setWorldBusy] = useState(false);
+  const [worldError, setWorldError] = useState('');
+  const worldRef = useRef<WorldSnapshot | null>(null);
+  const worldRequest = useRef(0);
+  const worldInFlight = useRef<{ uid: string; promise: Promise<void> } | null>(null);
+  const [merchant, setMerchant] = useState<MerchantSnapshot | null>(null);
+  const [merchantBusy, setMerchantBusy] = useState(false);
+  const [merchantError, setMerchantError] = useState('');
+  const [eggResult, setEggResult] = useState<EggSizeResult | null>(null);
+  const [eggBusy, setEggBusy] = useState(false);
+  const [eggError, setEggError] = useState('');
+  const [eggProgress, setEggProgress] = useState('');
+  const [breedResult, setBreedResult] = useState<EggBreedResult | null>(null);
+  const [breedBusy, setBreedBusy] = useState(false);
+  const [breedError, setBreedError] = useState('');
+  const [breedProgress, setBreedProgress] = useState('');
+
+  const resetWorld = useCallback(() => {
+    worldRequest.current += 1;
+    worldInFlight.current = null;
+    worldRef.current = null;
+    setWorld(null);
+    setWorldError('');
+    setWorldBusy(false);
+  }, []);
+
+
+  const setUid = useCallback((value: string) => {
+    resetWorld();
+    setUidState(value);
+  }, [resetWorld]);
+
+  const credentials = useCallback(async (withToken = true) => {
+    const apiKey = apiKeyRef.current;
+    const userIdentifier = userIdentifierRef.current || await SecureStore.getItemAsync(USER_ID_STORE) || '';
+    if (!apiKey) throw new Error('此安装包未内置有效的 API Key，请重新构建。');
+    if (!userIdentifier) throw new Error('设备标识尚未准备好，请稍后重试。');
+    return { apiKey, userIdentifier, ...(withToken && frameworkTokenRef.current ? { frameworkToken: frameworkTokenRef.current } : {}) };
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        let userIdentifier = await SecureStore.getItemAsync(USER_ID_STORE);
+        if (!userIdentifier) {
+          userIdentifier = `mobile-${Crypto.randomUUID()}`;
+          await SecureStore.setItemAsync(USER_ID_STORE, userIdentifier);
+        }
+        userIdentifierRef.current = userIdentifier;
+        await SecureStore.setItemAsync(API_KEY_STORE, apiKeyRef.current);
+        const [savedUid, savedPermission, savedFrameworkToken] = await Promise.all([
+          SecureStore.getItemAsync(BOUND_UID_STORE),
+          SecureStore.getItemAsync(HOME_PERMISSION_STORE),
+          SecureStore.getItemAsync(LOGIN_TOKEN_STORE),
+        ]);
+        if (savedFrameworkToken) frameworkTokenRef.current = savedFrameworkToken;
+        if (mounted) {
+          setUidState(savedUid || '');
+          setHomeAllowedState(savedPermission === 'true');
+          setApiKeyConfigured(Boolean(apiKeyRef.current));
+          setLoggedIn(Boolean(savedFrameworkToken));
+          setReady(true);
+        }
+      } catch {
+        if (mounted) {
+          setAuthMessage('无法读取设备安全存储，请检查系统设置后重试。');
+          setReady(true);
+        }
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
+
+  const refreshMerchant = useCallback(async (refresh = false) => {
+    if (!apiKeyRef.current) {
+      setMerchantError('此安装包未配置有效的 API Key，请重新构建。');
+      return;
+    }
+    setMerchantBusy(true);
+    setMerchantError('');
+    try {
+      setMerchant(await getMerchantInfo(await credentials(false), refresh));
+    } catch (error) {
+      setMerchantError(error instanceof Error ? error.message : '远行商人数据暂时不可用。');
+    } finally {
+      setMerchantBusy(false);
+    }
+  }, [credentials]);
+
+  useEffect(() => {
+    if (!ready || !apiKeyConfigured) return;
+    const timer = setTimeout(() => void refreshMerchant(false), 0);
+    return () => clearTimeout(timer);
+  }, [ready, apiKeyConfigured, refreshMerchant]);
+
+  useEffect(() => {
+    if (!loginTicket) return;
+    let cancelled = false;
+    const check = async () => {
+      if (cancelled || pollInFlight.current) return;
+      if (Date.now() >= loginTicket.expiresAt) {
+        setQrMessage('二维码已过期，请关闭后重新发起登录。');
+        setLoginTicket(null);
+        setLoginBusy(false);
+        return;
+      }
+      pollInFlight.current = true;
+      try {
+        const auth = await credentials(false);
+        const state = await pollLogin(auth, loginTicket.provider, loginTicket.frameworkToken);
+        if (cancelled) return;
+        if (state === 'done') {
+          setQrMessage('授权成功，正在保存登录…');
+          await bindLoginSession(auth, loginTicket.frameworkToken);
+          if (cancelled) return;
+          await SecureStore.setItemAsync(LOGIN_TOKEN_STORE, loginTicket.frameworkToken);
+          if (cancelled) return;
+          frameworkTokenRef.current = loginTicket.frameworkToken;
+          collectionCache.current.clear();
+          collectionRequest.current += 1;
+          setCollection([]);
+          setCollectionKind(null);
+          setLoggedIn(true);
+          setLoginTicket(null);
+          setLoginBusy(false);
+          setQrModalVisible(false);
+          setQrMessage('登录成功。');
+          setAuthMessage('已登录');
+        } else if (['expired', 'failed', 'canceled', 'cancelled'].includes(state)) {
+          setLoginTicket(null);
+          setLoginBusy(false);
+          setQrMessage('扫码未完成，请关闭后重新发起登录。');
+        } else if (['scanned', 'scan', 'scanned_waiting', 'confirming', 'confirmed'].includes(state)) {
+          setQrMessage('已扫码，等待授权…');
+        } else setQrMessage('等待扫码确认…');
+      } catch (error) {
+        if (!cancelled) setQrMessage(error instanceof Error ? error.message : '登录状态暂时无法读取。');
+      } finally {
+        pollInFlight.current = false;
+      }
+    };
+    const timer = setInterval(check, 3000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [loginTicket, credentials]);
+
+  const beginLogin = useCallback(async (provider: Provider) => {
+    if (!apiKeyConfigured) {
+      setAuthMessage('此安装包未配置有效的 API Key。');
+      return;
+    }
+    setLoginBusy(true);
+    setAuthMessage('');
+    setQrMessage('正在获取二维码…');
+    setQrDisplay(null);
+    setQrModalVisible(true);
+    try {
+      const auth = await credentials(false);
+      const ticket = await startLogin(auth, provider);
+      setQrDisplay(getQrDisplay(ticket.qr));
+      setLoginTicket({ ...ticket, provider, expiresAt: Date.now() + 120000 });
+      setQrMessage('等待扫码确认…');
+    } catch (error) {
+      setLoginBusy(false);
+      setQrMessage(error instanceof Error ? error.message : '获取登录二维码失败。');
+    }
+  }, [apiKeyConfigured, credentials]);
+
+  const closeQrModal = useCallback(() => {
+    setLoginTicket(null);
+    setLoginBusy(false);
+    setQrModalVisible(false);
+    setQrDisplay(null);
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await SecureStore.deleteItemAsync(LOGIN_TOKEN_STORE);
+    } catch {
+      setAuthMessage('退出登录未完成，无法清除保存的凭证，请重试。');
+      return;
+    }
+    frameworkTokenRef.current = '';
+    setLoginTicket(null);
+    setLoginBusy(false);
+    setQrModalVisible(false);
+    collectionCache.current.clear();
+    collectionInFlight.current.clear();
+    collectionRequest.current += 1;
+    setCollection([]);
+    setCollectionKind(null);
+    setCollectionBusy(false);
+    setCollectionError('');
+    setLoggedIn(false);
+    homeRequest.current += 1;
+    setHomeBusy(false);
+    setHomeResult(null);
+    setAuthMessage('已退出登录。');
+  }, []);
+
+  const bindUid = useCallback(async (value: string) => {
+    const cleanUid = value.trim();
+    if (!/^\d{5,12}$/.test(cleanUid)) {
+      setHomeError('请输入 5–12 位数字 UID。');
+      return false;
+    }
+    if (!apiKeyConfigured) {
+      setHomeError('此安装包未配置有效的 API Key。');
+      setSettingsVisible(true);
+      return false;
+    }
+    try {
+      await bindGameUid(await credentials(false), cleanUid);
+      await SecureStore.setItemAsync(BOUND_UID_STORE, cleanUid);
+      if (cleanUid !== uid) {
+        resetWorld();
+        homeRequest.current += 1;
+        setHomeResult(null);
+        setHomeBusy(false);
+        profileRequest.current += 1;
+        profileAttemptAt.current = null;
+        profileInFlight.current = null;
+        collectionCache.current.clear();
+        collectionInFlight.current.clear();
+        collectionRequest.current += 1;
+        setCollection([]);
+        setCollectionKind(null);
+        setProfile(null);
+        setProfileError('');
+        setProfileBusy(false);
+      }
+      setUidState(cleanUid);
+      setHomeError('');
+      return true;
+    } catch (error) {
+      setHomeError(error instanceof Error ? error.message : 'UID 绑定失败，请检查 API Key 和网络后重试。');
+      return false;
+    }
+  }, [apiKeyConfigured, credentials, resetWorld, uid]);
+
+  const setHomeAllowed = useCallback(async (value: boolean) => {
+    setHomeAllowedState(value);
+    if (!value) {
+      homeRequest.current += 1;
+      setHomeResult(null);
+      setHomeBusy(false);
+    }
+    try {
+      await SecureStore.setItemAsync(HOME_PERMISSION_STORE, String(value));
+    } catch {
+      setHomeError('权限设置保存失败，请重试。');
+    }
+  }, []);
+
+  const queryHomeData = useCallback(async () => {
+    if (!homeAllowed) {
+      setHomeError('请先开启家园信息访问开关。');
+      return false;
+    }
+    const cleanUid = uid.trim();
+    if (!/^\d{5,12}$/.test(cleanUid)) {
+      setHomeError('请先在“我的”页面绑定游戏 UID。');
+      return false;
+    }
+    const requestId = ++homeRequest.current;
+    setHomeBusy(true);
+    setHomeError('');
+    setHomeResult((previous) => previous?.uid === cleanUid ? previous : null);
+    try {
+      const result = await queryHome(await credentials(false), cleanUid);
+      if (homeRequest.current !== requestId) return false;
+      setHomeResult(result);
+      return true;
+    } catch (error) {
+      if (homeRequest.current === requestId) setHomeError(error instanceof Error ? error.message : '家园查询失败，请稍后重试。');
+      return false;
+    } finally {
+      if (homeRequest.current === requestId) setHomeBusy(false);
+    }
+  }, [credentials, homeAllowed, uid]);
+
+
+  const refreshWorld = useCallback(async (force = false) => {
+    if (!ready || !uid) return;
+    if (!force && worldRef.current?.uid === uid && Date.now() - worldRef.current.fetchedAt < PROFILE_REFRESH_MS) return;
+    if (worldInFlight.current?.uid === uid) return worldInFlight.current.promise;
+    const requestId = ++worldRequest.current;
+    let request!: Promise<void>;
+    request = (async () => {
+      setWorldBusy(true);
+      setWorldError('');
+      try {
+        const result = await queryWorldInfo(await credentials(false), uid);
+        if (worldRequest.current === requestId) {
+          worldRef.current = result;
+          setWorld(result);
+        }
+      } catch (error) {
+        if (worldRequest.current === requestId) setWorldError(error instanceof Error ? error.message : '世界信息暂时不可用，请稍后重试。');
+      } finally {
+        if (worldRequest.current === requestId) setWorldBusy(false);
+        if (worldInFlight.current?.promise === request) worldInFlight.current = null;
+      }
+    })();
+    worldInFlight.current = { uid, promise: request };
+    return request;
+  }, [credentials, ready, uid]);
+
+  const queryEgg = useCallback(async (height: string, weight: string, pool: EggPoolFilter = 'all') => {
+    const heightMeters = Number(height.trim());
+    const weightKg = Number(weight.trim());
+    if (!height.trim() || !weight.trim() || !Number.isFinite(heightMeters) || !Number.isFinite(weightKg) || heightMeters <= 0 || weightKg <= 0) {
+      setEggError('请输入有效的身高（米）和体重（千克）。');
+      return false;
+    }
+    if (heightMeters > 100 || weightKg > 100000) {
+      setEggError('身高或体重超出可查询范围，请检查单位。');
+      return false;
+    }
+    setEggBusy(true);
+    setEggProgress('正在读取蛋图鉴…');
+    setEggError('');
+    setEggResult(null);
+    try {
+      setEggResult(await searchEggBySize(await credentials(false), heightMeters, weightKg, pool, (completed, total) => setEggProgress(`正在读取图鉴 ${completed}/${total} 页`)));
+      return true;
+    } catch (error) {
+      setEggError(error instanceof Error ? error.message : '查蛋接口暂时不可用。');
+      return false;
+    } finally {
+      setEggBusy(false);
+      setEggProgress('');
+    }
+  }, [credentials]);
+
+  const queryBreed = useCallback(async (name: string, gender?: BreedGender) => {
+    if (!name.trim()) {
+      setBreedError('请输入精灵名称。');
+      return false;
+    }
+    if (!gender) {
+      setBreedError('请选择查询精灵的性别。');
+      return false;
+    }
+    setBreedBusy(true);
+    setBreedProgress('正在读取蛋组图鉴…');
+    setBreedError('');
+    setBreedResult(null);
+    try {
+      setBreedResult(await searchEggPartners(await credentials(false), name, gender));
+      return true;
+    } catch (error) {
+      setBreedError(error instanceof Error ? error.message : '繁殖查询暂时不可用。');
+      return false;
+    } finally {
+      setBreedBusy(false);
+      setBreedProgress('');
+    }
+  }, [credentials]);
+
+  const refreshProfile = useCallback(async (force = false) => {
+    if (!ready || !uid) return;
+    const now = Date.now();
+    const previousAttempt = profileAttemptAt.current;
+    if (!force && previousAttempt?.uid === uid && now - previousAttempt.at < PROFILE_REFRESH_MS) return;
+    if (!force && profileRef.current?.uid === uid && now - profileRef.current.fetchedAt < PROFILE_REFRESH_MS) return;
+    if (profileInFlight.current?.uid === uid) return profileInFlight.current.promise;
+    const requestId = ++profileRequest.current;
+    profileAttemptAt.current = { uid, at: now };
+    let request!: Promise<void>;
+    request = (async () => {
+      setProfileBusy(true);
+      setProfileError('');
+      setProfile((previous) => previous?.uid === uid ? previous : null);
+      try {
+        const result = await queryPlayerProfile(await credentials(true), uid);
+        if (profileRequest.current === requestId) setProfile(result);
+      } catch (error) {
+        if (profileRequest.current === requestId) setProfileError(error instanceof Error ? error.message : '档案查询失败，请重试。');
+      } finally {
+        if (profileRequest.current === requestId) setProfileBusy(false);
+        if (profileInFlight.current?.promise === request) profileInFlight.current = null;
+      }
+    })();
+    profileInFlight.current = { uid, promise: request };
+    return request;
+  }, [credentials, ready, uid]);
+
+  const loadCollection = useCallback(async (kind: CollectionKind, force = false) => {
+    if (!ready || !uid || !loggedIn) {
+      setCollectionError('请先在账号设置中完成游戏登录。');
+      return;
+    }
+    const now = Date.now();
+    const cacheKey = `${uid}:${kind}`;
+    const cached = collectionCache.current.get(cacheKey);
+    if (!force && cached && now - cached.at < PROFILE_REFRESH_MS) {
+      setCollection(cached.pets);
+      setCollectionKind(kind);
+      setCollectionError('');
+      return;
+    }
+    const pending = collectionInFlight.current.get(cacheKey);
+    if (pending) return pending;
+    const requestId = ++collectionRequest.current;
+    let request!: Promise<void>;
+    request = (async () => {
+      setCollectionBusy(true);
+      setCollectionError('');
+      try {
+        const result = await queryCollectionPets(await credentials(true), kind);
+        collectionCache.current.set(cacheKey, { uid, kind, at: Date.now(), pets: result });
+        if (collectionRequest.current === requestId) {
+          setCollection(result);
+          setCollectionKind(kind);
+        }
+      } catch (error) {
+        if (collectionRequest.current === requestId) setCollectionError(error instanceof Error ? error.message : '精灵收集数据暂时不可用，请稍后重试。');
+      } finally {
+        if (collectionRequest.current === requestId) setCollectionBusy(false);
+        if (collectionInFlight.current.get(cacheKey) === request) collectionInFlight.current.delete(cacheKey);
+      }
+    })();
+    collectionInFlight.current.set(cacheKey, request);
+    return request;
+  }, [credentials, loggedIn, ready, uid]);
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+  useEffect(() => {
+    if (loggedIn && uid) void refreshProfile(true);
+  }, [loggedIn, uid, refreshProfile]);
+
+  const accountValue = useMemo<AccountContextValue>(() => ({
+    ready,
+    apiKeyConfigured,
+    loggedIn,
+    loginBusy,
+    authMessage,
+    beginLogin,
+    logout,
+    qrModalVisible,
+    qrDisplay,
+    qrTitle: loginTicket?.provider === 'wechat' ? '微信扫码登录' : 'QQ 扫码登录',
+    qrMessage,
+    closeQrModal,
+  }), [
+    ready, apiKeyConfigured, loggedIn, loginBusy, authMessage,
+    beginLogin, logout, qrModalVisible, qrDisplay, loginTicket, qrMessage, closeQrModal,
+  ]);
+
+  const homeValue = useMemo<HomeContextValue>(() => ({
+    ready,
+    uid,
+    setUid,
+    bindUid,
+    homeAllowed,
+    setHomeAllowed,
+    homeResult,
+    homeBusy,
+    homeError,
+    queryHomeData,
+  }), [ready, uid, setUid, bindUid, homeAllowed, setHomeAllowed, homeResult, homeBusy, homeError, queryHomeData]);
+
+  const dashboardValue = useMemo<DashboardContextValue>(() => ({
+    apiKeyConfigured,
+    merchant,
+    merchantBusy,
+    merchantError,
+    refreshMerchant,
+    eggBusy,
+    eggError,
+    eggProgress,
+    queryEgg,
+    breedBusy,
+    breedError,
+    breedProgress,
+    queryBreed,
+  }), [
+    apiKeyConfigured, merchant, merchantBusy, merchantError, refreshMerchant, eggBusy, eggError, eggProgress, queryEgg, breedBusy, breedError, breedProgress, queryBreed,
+  ]);
+
+  const eggResultsValue = useMemo<EggResultsContextValue>(() => ({ eggResult, eggBusy, eggError }), [eggResult, eggBusy, eggError]);
+  const eggBreedResultsValue = useMemo<EggBreedResultsContextValue>(() => ({ breedResult, breedBusy, breedError }), [breedResult, breedBusy, breedError]);
+  const profileValue = useMemo<ProfileContextValue>(() => ({ profile, profileBusy, profileError, refreshProfile }), [profile, profileBusy, profileError, refreshProfile]);
+
+  const worldValue = useMemo<WorldContextValue>(() => ({ ready, uid, world, worldBusy, worldError, refreshWorld }), [ready, uid, world, worldBusy, worldError, refreshWorld]);
+
+  return (
+    <WorldContext.Provider value={worldValue}>
+    <AccountContext.Provider value={accountValue}>
+      <AuthSessionContext.Provider value={loggedIn}>
+        <HomeContext.Provider value={homeValue}>
+          <DashboardContext.Provider value={dashboardValue}>
+            <EggResultsContext.Provider value={eggResultsValue}>
+            <EggBreedResultsContext.Provider value={eggBreedResultsValue}>
+              <ProfileContext.Provider value={profileValue}>
+                <CollectionContext.Provider value={{ collection, collectionKind, collectionBusy, collectionError, loadCollection }}>
+                <SettingsActionsContext.Provider value={settingsActions}>
+                  <SettingsVisibilityContext.Provider value={settingsVisible}>{children}</SettingsVisibilityContext.Provider>
+                </SettingsActionsContext.Provider>
+                </CollectionContext.Provider>
+              </ProfileContext.Provider>
+            </EggBreedResultsContext.Provider>
+            </EggResultsContext.Provider>
+          </DashboardContext.Provider>
+        </HomeContext.Provider>
+      </AuthSessionContext.Provider>
+    </AccountContext.Provider>
+    </WorldContext.Provider>
+  );
+}
+
+export function useAccount() {
+  const context = useContext(AccountContext);
+  if (!context) throw new Error('useAccount must be used inside AppProvider.');
+  return context;
+}
+
+export function useHomeData() {
+  const context = useContext(HomeContext);
+  if (!context) throw new Error('useHomeData must be used inside AppProvider.');
+  return context;
+}
+
+export function useProfileData() {
+  const context = useContext(ProfileContext);
+  if (!context) throw new Error('useProfileData must be used inside AppProvider.');
+  return context;
+}
+
+export function useCollectionData() {
+  const context = useContext(CollectionContext);
+  if (!context) throw new Error('useCollectionData must be used inside AppProvider.');
+  return context;
+}
+
+export function useDashboardData() {
+  const context = useContext(DashboardContext);
+  if (!context) throw new Error('useDashboardData must be used inside AppProvider.');
+  return context;
+}
+
+export function useEggResults() {
+  const context = useContext(EggResultsContext);
+  if (!context) throw new Error('useEggResults must be used inside AppProvider.');
+  return context;
+}
+
+export function useEggBreedResults() {
+  const context = useContext(EggBreedResultsContext);
+  if (!context) throw new Error('useEggBreedResults must be used inside AppProvider.');
+  return context;
+}
+
+export function useAuthSession() {
+  return useContext(AuthSessionContext);
+}
+
+export function useSettingsActions() {
+  const context = useContext(SettingsActionsContext);
+  if (!context) throw new Error('useSettingsActions must be used inside AppProvider.');
+  return context;
+}
+
+export function useSettingsVisible() {
+  return useContext(SettingsVisibilityContext);
+}
+
+export function useWorldData() {
+  const context = useContext(WorldContext);
+  if (!context) throw new Error('useWorldData must be used inside AppProvider.');
+  return context;
+}

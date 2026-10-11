@@ -1,0 +1,26 @@
+[
+  {
+    "egg_conf_id": 3227001, "pet_id": 3227,
+    "egg_type": { "precious_egg_type": 0 }, "has_glass_probability": true, "has_ride_talent": false,
+    "egg_size": { "height": { "min_cm": 27, "max_cm": 37, "min_m": 0.27, "max_m": 0.37 }, "weight": { "min_g": 1470, "max_g": 2320, "min_kg": 1.47, "max_kg": 2.32 } },
+    "pet": { "pet_id": 3227, "name": "菊花梨", "type_names": ["萌"], "egg_group_names": ["植物组"], "body_size": { "height": { "min_cm": 63, "max_cm": 90, "min_m": 0.63, "max_m": 0.9 }, "weight": { "min_g": 4200, "max_g": 5800, "min_kg": 4.2, "max_kg": 5.8 } } }
+  },
+  {
+    "egg_conf_id": 3257001, "pet_id": 3257,
+    "egg_type": { "precious_egg_type": 0 }, "has_glass_probability": true, "has_ride_talent": true,
+    "egg_size": { "height": { "min_cm": 23, "max_cm": 32, "min_m": 0.23, "max_m": 0.32 }, "weight": { "min_g": 840, "max_g": 1840, "min_kg": 0.84, "max_kg": 1.84 } },
+    "pet": { "pet_id": 3257, "name": "布鲁斯", "type_names": ["冰"], "egg_group_names": ["软体组", "海洋组"], "body_size": { "height": { "min_cm": 53, "max_cm": 76, "min_m": 0.53, "max_m": 0.76 }, "weight": { "min_g": 2400, "max_g": 4600, "min_kg": 2.4, "max_kg": 4.6 } } }
+  },
+  {
+    "egg_conf_id": 3430001, "pet_id": 3430,
+    "egg_type": { "precious_egg_type": 0 }, "has_glass_probability": true, "has_ride_talent": false,
+    "egg_size": { "height": { "min_cm": 32, "max_cm": 35, "min_m": 0.32, "max_m": 0.35 }, "weight": { "min_g": 1229, "max_g": 2728, "min_kg": 1.229, "max_kg": 2.728 } },
+    "pet": { "pet_id": 3430, "name": "海枝枝", "form": "碧蓝珊瑚", "body_size": { "height": { "min_m": 0.75, "max_m": 0.85 }, "weight": { "min_kg": 3.51, "max_kg": 6.82 } } }
+  },
+  {
+    "egg_conf_id": 3431001, "pet_id": 3431,
+    "egg_type": { "precious_egg_type": 0 }, "has_glass_probability": true, "has_ride_talent": false,
+    "egg_size": { "height": { "min_cm": 32, "max_cm": 35, "min_m": 0.32, "max_m": 0.35 }, "weight": { "min_g": 1229, "max_g": 2728, "min_kg": 1.229, "max_kg": 2.728 } },
+    "pet": { "pet_id": 3431, "name": "海枝枝", "form": "杏黄百合", "body_size": { "height": { "min_m": 0.75, "max_m": 0.85 }, "weight": { "min_kg": 3.51, "max_kg": 6.82 } } }
+  }
+]

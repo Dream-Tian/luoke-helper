@@ -1,0 +1,172 @@
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { router } from 'expo-router';
+import { ActionButton, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
+import { useHomeData, useProfileData, useSettingsActions } from '../../context/AppContext';
+import { colors } from '../../theme';
+
+export default function MineScreen() {
+  const { ready, uid, bindUid, homeError } = useHomeData();
+  const { profile, profileBusy, profileError, refreshProfile } = useProfileData();
+  const { openSettings } = useSettingsActions();
+  const [editingUid, setEditingUid] = useState(false);
+  const [uidDraft, setUidDraft] = useState('');
+  const [bindingBusy, setBindingBusy] = useState(false);
+  const current = profile?.uid === uid ? profile : null;
+
+  useEffect(() => {
+    if (!ready || !uid) return;
+    void refreshProfile();
+    const timer = setInterval(() => void refreshProfile(), 5 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [ready, uid, refreshProfile]);
+
+  const bind = async () => {
+    setBindingBusy(true);
+    const ok = await bindUid(uidDraft);
+    setBindingBusy(false);
+    if (ok) setEditingUid(false);
+  };
+  const stats = [
+    { label: '异色', value: current?.shiningCount, source: require('../../../assets/collection/shining.png'), tint: '#f4efff', color: colors.purple, offsetY: -1 },
+    { label: '炫彩', value: current?.glassCount, source: require('../../../assets/collection/glass.png'), tint: '#fff7e9', color: '#ba852e', offsetY: 1 },
+  ];
+  const openCollection = () => router.push('/collection?kind=missing');
+
+  return (
+    <Page>
+      <PageHeader title="我的" onSettings={openSettings} compactSettings />
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <Panel style={styles.identityPanel}>
+          <View style={styles.identityRow}>
+            <View style={styles.avatar}>
+              {current?.avatarUrl ? <Image source={{ uri: current.avatarUrl }} style={styles.avatarImage} resizeMode="contain" /> : null}
+              {!current?.avatarUrl ? <Svg width={29} height={29} viewBox="0 0 24 24">
+                <Circle cx={12} cy={7.5} r={3.8} fill="none" stroke={colors.purple} strokeWidth={1.8} />
+                <Path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2" fill="none" stroke={colors.purple} strokeWidth={1.8} strokeLinecap="round" />
+              </Svg> : null}
+            </View>
+            <View style={styles.identityText}>
+              <Text style={styles.name}>{current?.name || (uid ? '我的洛克档案' : '绑定游戏 UID')}</Text>
+              <Text style={styles.uid}>{uid ? `UID ${uid}` : '绑定后自动读取角色与收集统计'}</Text>
+            </View>
+            {uid ? <Pressable accessibilityRole="button" accessibilityLabel="更换 UID" onPress={() => { setUidDraft(''); setEditingUid(true); }} style={styles.changeButton}><Text style={styles.changeText}>更换 UID</Text></Pressable> : null}
+          </View>
+          {uid ? <View style={styles.identityStats}>
+            {[
+              { label: '等级', value: current?.level === undefined ? '—' : `Lv.${current.level}` },
+              { label: '世界等级', value: current?.worldLevel === undefined ? '—' : String(current.worldLevel) },
+              { label: '状态', value: current?.online === undefined ? '—' : current.online ? '在线' : '离线' },
+            ].map((item, index) => <View key={item.label} style={[styles.identityStat, index > 0 && styles.identityStatDivider]}>
+              <Text style={styles.identityStatValue}>{item.value}</Text>
+              <Text style={styles.identityStatLabel}>{item.label}</Text>
+            </View>)}
+          </View> : null}
+          {!uid || editingUid ? (
+            <View style={styles.inputRow}>
+              <TextInput style={styles.input} value={uidDraft} onChangeText={(text) => setUidDraft(text.replace(/\D/g, '').slice(0, 12))} placeholder="输入游戏 UID" placeholderTextColor={colors.muted} keyboardType="number-pad" accessibilityLabel="绑定游戏 UID" editable={!bindingBusy} />
+              <ActionButton title={bindingBusy ? '绑定中…' : '绑定'} compact onPress={() => void bind()} disabled={!ready || !uidDraft || bindingBusy} />
+              {uid ? <ActionButton title="取消" compact tone="quiet" onPress={() => setEditingUid(false)} disabled={bindingBusy} /> : null}
+            </View>
+          ) : null}
+          {(!uid || editingUid) && homeError ? <Text accessibilityRole="alert" style={styles.error}>{homeError}</Text> : null}
+        </Panel>
+
+        <Panel>
+          <View style={styles.statsHeading}>
+            <View style={styles.statsTitle}>
+              <Image source={require('../../../assets/collection/handbook.png')} style={styles.handbookTitleIcon} resizeMode="contain" />
+              <SectionTitle title="精灵图鉴" />
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="刷新我的档案" disabled={!uid || profileBusy} onPress={() => void refreshProfile(true)} style={styles.refreshButton}>
+              <View style={styles.refreshCircle}>
+                {profileBusy ? <ActivityIndicator size="small" color="#4773d9" /> : <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M20 7v5h-5M19.5 11a7.5 7.5 0 1 0-1.8 6.1" fill="none" stroke="#4773d9" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></Svg>}
+              </View>
+            </Pressable>
+          </View>
+          <View style={styles.collectionOverview}>
+            <Pressable accessibilityRole="button" accessibilityLabel="查看未收集精灵" onPress={openCollection} style={styles.collectionBadge}>
+              <View style={styles.collectionBadgeArt}>
+                <Image source={require('../../../assets/collection/collection-badge.png')} style={styles.collectionBadgeImage} resizeMode="contain" />
+                <View style={styles.collectionBadgeValueSlot}>
+                  <Text adjustsFontSizeToFit numberOfLines={1} style={styles.collectionBadgeValue}>{current?.handbookCount === undefined ? '—/—' : `${current.handbookCount.toLocaleString()}/${current.handbookTotal === undefined ? '—' : current.handbookTotal.toLocaleString()}`}</Text>
+                </View>
+                <View style={styles.collectionBadgeCaptionSlot}>
+                  <Text adjustsFontSizeToFit numberOfLines={1} style={styles.collectionBadgeCaption}>图鉴收集</Text>
+                </View>
+              </View>
+            </Pressable>
+            <View style={styles.statsColumn}>
+              {stats.map((stat) => <View key={stat.label} style={[styles.stat, { backgroundColor: stat.tint }]}>
+                <View style={styles.variantGroup}>
+                  <Image source={stat.source} style={[styles.variantIcon, { transform: [{ translateY: stat.offsetY }] }]} resizeMode="contain" />
+                  <Text style={[styles.variantLabel, { color: stat.color }]}>{stat.label}</Text>
+                </View>
+                <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.statValue, { color: stat.color }]}>{stat.value === undefined ? '—' : stat.value.toLocaleString()}</Text>
+              </View>)}
+            </View>
+          </View>
+          {profileError ? <Text accessibilityRole="alert" style={styles.error}>{profileError}</Text> : null}
+          {current?.notice ? <Text style={styles.notice}>{current.notice}</Text> : null}
+        </Panel>
+
+        <Panel>
+          <SectionTitle title="常用功能" />
+          <Pressable accessibilityRole="button" accessibilityLabel="打开家园信息" onPress={() => router.push('/home')} style={styles.homeLink}>
+            <View style={styles.homeIcon}><HomeFeatureIcon size={22} /></View>
+            <View style={styles.linkText}><Text style={styles.linkTitle}>家园信息</Text><Text style={styles.linkNote}>查看精灵尺寸、性格和生蛋状态</Text></View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        </Panel>
+      </ScrollView>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  scrollContent: { paddingHorizontal: 11, paddingTop: 8, paddingBottom: 12, gap: 11 },
+  identityPanel: { padding: 0, overflow: 'hidden' },
+  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: '#f6f2ff' },
+  avatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.lavender, alignItems: 'center', justifyContent: 'center' },
+  avatarImage: { width: 36, height: 36, borderRadius: 12 },
+  identityText: { flex: 1 },
+  name: { color: colors.ink, fontSize: 18, fontWeight: '900' },
+  uid: { color: colors.muted, fontSize: 11, marginTop: 4 },
+  identityStats: { flexDirection: 'row', paddingVertical: 10 },
+  identityStat: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5 },
+  identityStatDivider: { borderLeftWidth: 1, borderLeftColor: colors.line },
+  identityStatValue: { color: colors.ink, fontSize: 13, fontWeight: '900' },
+  identityStatLabel: { color: colors.muted, fontSize: 10 },
+  changeButton: { paddingHorizontal: 9, minHeight: 32, borderRadius: 10, backgroundColor: colors.lavender, alignItems: 'center', justifyContent: 'center' },
+  changeText: { color: colors.purpleDark, fontSize: 10, fontWeight: '800' },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 13 },
+  input: { flex: 1, minHeight: 40, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 10, color: colors.ink, fontSize: 13 },
+  statsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  statsTitle: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  handbookTitleIcon: { width: 27, height: 27 },
+  refreshButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  refreshCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lavenderBlue, alignItems: 'center', justifyContent: 'center' },
+  collectionOverview: { flexDirection: 'row', gap: 10, marginTop: 6, alignItems: 'stretch' },
+  collectionBadge: { flex: 1.35, height: 98, borderRadius: 13, backgroundColor: '#fff8df', alignItems: 'center', justifyContent: 'center', padding: 4 },
+  collectionBadgeArt: { width: 101, height: 101 * 243 / 274, maxWidth: '100%' },
+  collectionBadgeImage: { position: 'absolute', width: '100%', height: '100%' },
+  collectionBadgeValueSlot: { position: 'absolute', top: '24%', height: '24%', left: '25%', width: '50%', justifyContent: 'center' },
+  collectionBadgeValue: { color: '#423c32', fontSize: 14, fontWeight: '900', lineHeight: 18, textAlign: 'center', includeFontPadding: false },
+  collectionBadgeCaptionSlot: { position: 'absolute', top: '60%', height: '22%', left: '12%', width: '76%', justifyContent: 'center' },
+  collectionBadgeCaption: { color: '#ffffff', fontSize: 10, fontWeight: '900', lineHeight: 14, textAlign: 'center', includeFontPadding: false },
+  statsColumn: { flex: 1.5, flexDirection: 'column', gap: 6 },
+  stat: { flex: 1, minWidth: 0, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, gap: 8 },
+  variantGroup: { width: 58, height: 36 },
+  variantIcon: { width: 36, height: 36 },
+  variantLabel: { position: 'absolute', right: 0, bottom: 0, fontSize: 9, lineHeight: 12, fontWeight: '700' },
+  statValue: { flex: 1, minWidth: 0, fontSize: 21, fontWeight: '900', textAlign: 'right' },
+  error: { color: colors.red, fontSize: 11, lineHeight: 16, marginTop: 8 },
+  notice: { color: '#8b6a29', fontSize: 10, lineHeight: 15, marginTop: 8 },
+  homeLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, marginTop: 7 },
+  homeIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#f5f4ef', alignItems: 'center', justifyContent: 'center' },
+  linkText: { flex: 1 },
+  linkTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
+  linkNote: { color: colors.muted, fontSize: 10, marginTop: 4 },
+  chevron: { color: colors.muted, fontSize: 24 },
+});

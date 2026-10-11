@@ -1,0 +1,81 @@
+import catalog from './data/shiny-eggs.json';
+
+export type ShinyEgg = typeof catalog.eggs[number];
+export type EggCounts = Record<string, number>;
+export type EggFilter = 'all' | 'missing' | 'collected';
+export const shinyEggs: ShinyEgg[] = catalog.eggs;
+export const eggSeasons = [1, 2, 3, 4] as const;
+
+export function collectionStats(eggs: ShinyEgg[], counts: EggCounts) {
+  const collected = eggs.filter((egg) => (counts[egg.id] ?? 0) > 0).length;
+  return { total: eggs.length, collected, missing: eggs.length - collected,
+    quantity: eggs.reduce((sum, egg) => sum + (counts[egg.id] ?? 0), 0) };
+}
+
+export function filterEggs(eggs: ShinyEgg[], counts: EggCounts, filter: EggFilter, query = '') {
+  const keyword = query.trim().toLowerCase();
+  return eggs.filter((egg) => (!keyword || `${egg.name} ${egg.form ?? ''}`.toLowerCase().includes(keyword))
+    && (filter === 'all' || (filter === 'collected' ? (counts[egg.id] ?? 0) > 0 : !(counts[egg.id] > 0))));
+}
+
+type Storage = {
+  getItemAsync: (key: string) => Promise<string | null>;
+  setItemAsync: (key: string, value: string) => Promise<void>;
+};
+
+// Each season is a small independent value, avoiding large iOS Keychain payloads.
+// Records belong to this device's manual checklist and are independent of game login.
+export function createEggCollectionStore(storage: Storage) {
+  const key = (season: number) => `rocom.shiny-eggs.v1.s${season}`;
+  return {
+    async load(): Promise<EggCounts> {
+      const blocks = await Promise.all(eggSeasons.map(async (season) => {
+        const raw = await storage.getItemAsync(key(season));
+        if (raw === null) return {};
+        const block: unknown = JSON.parse(raw);
+        if (!block || typeof block !== 'object' || Array.isArray(block)) throw new Error('收集记录格式异常');
+        const result: EggCounts = {};
+        for (const egg of shinyEggs.filter((egg) => egg.season === season)) {
+          const count = (block as Record<string, unknown>)[egg.id];
+          if (count === undefined) continue;
+          if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) throw new Error('收集数量格式异常');
+          if (count > 0) result[egg.id] = count;
+        }
+        return result;
+      }));
+      const counts: EggCounts = Object.assign({}, ...blocks);
+      // Firetail used to live in the pending-season block. Move its saved count
+      // before allowing edits, and clear the old value so zero stays zero later.
+      const legacyRaw = await storage.getItemAsync(key(0));
+      if (legacyRaw !== null) {
+        const legacy: unknown = JSON.parse(legacyRaw);
+        if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) throw new Error('收集记录格式异常');
+        const count = (legacy as Record<string, unknown>)['3744'];
+        if (count !== undefined) {
+          if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) throw new Error('收集数量格式异常');
+          if (count > 0 && counts['3744'] === undefined) {
+            counts['3744'] = count;
+            const firstSeason = Object.fromEntries(shinyEggs.filter((egg) => egg.season === 1 && counts[egg.id] > 0)
+              .map((egg) => [egg.id, counts[egg.id]]));
+            await storage.setItemAsync(key(1), JSON.stringify(firstSeason));
+          }
+          await storage.setItemAsync(key(0), '{}');
+        }
+      }
+      return counts;
+    },
+    async change(counts: EggCounts, id: string, delta: 1 | -1): Promise<EggCounts> {
+      const egg = shinyEggs.find((egg) => egg.id === id);
+      if (!egg) throw new Error('未找到这枚异色蛋');
+      const count = Math.max(0, (counts[id] ?? 0) + delta);
+      if (!Number.isSafeInteger(count)) throw new Error('数量已达到可记录的上限');
+      const next = { ...counts };
+      if (count === 0) delete next[id];
+      else next[id] = count;
+      const block = Object.fromEntries(shinyEggs.filter((item) => item.season === egg.season && next[item.id] > 0)
+        .map((item) => [item.id, next[item.id]]));
+      await storage.setItemAsync(key(egg.season), JSON.stringify(block));
+      return next;
+    },
+  };
+}
