@@ -2,7 +2,9 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, getMerchantInfo, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
+import { bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, getMerchantInfo, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
+
+import { GlassInventory } from '../glass';
 
 const API_KEY_STORE = 'rocom.api-key';
 const USER_ID_STORE = 'rocom.user-identifier';
@@ -91,6 +93,15 @@ type CollectionContextValue = {
   loadCollection: (kind: CollectionKind, force?: boolean) => Promise<void>;
 };
 
+type GlassContextValue = {
+  inventory: GlassInventory | null;
+  glassBusy: boolean;
+  glassError: string;
+  glassProgress: string;
+  refreshGlass: (zone: 0 | 1, force?: boolean) => Promise<void>;
+};
+const GlassContext = createContext<GlassContextValue | null>(null);
+
 const AccountContext = createContext<AccountContextValue | null>(null);
 const HomeContext = createContext<HomeContextValue | null>(null);
 const DashboardContext = createContext<DashboardContextValue | null>(null);
@@ -141,6 +152,24 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const collectionCache = useRef(new Map<string, { uid: string; kind: CollectionKind; at: number; pets: CollectionPet[] }>());
   const collectionInFlight = useRef(new Map<string, Promise<void>>());
   const collectionRequest = useRef(0);
+  const [inventory, setInventory] = useState<GlassInventory | null>(null);
+  const [glassBusy, setGlassBusy] = useState(false);
+  const [glassError, setGlassError] = useState('');
+  const [glassProgress, setGlassProgress] = useState('');
+  const glassCache = useRef(new Map<number, GlassInventory>());
+  const glassPending = useRef(new Map<number, Promise<void>>());
+  const glassRequest = useRef(0);
+  const glassSession = useRef(0);
+  const resetGlass = useCallback(() => {
+    glassSession.current += 1;
+    glassRequest.current += 1;
+    glassCache.current.clear();
+    glassPending.current.clear();
+    setInventory(null);
+    setGlassBusy(false);
+    setGlassError('');
+    setGlassProgress('');
+  }, []);
   const [world, setWorld] = useState<WorldSnapshot | null>(null);
   const [worldBusy, setWorldBusy] = useState(false);
   const [worldError, setWorldError] = useState('');
@@ -260,6 +289,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           if (cancelled) return;
           await SecureStore.setItemAsync(LOGIN_TOKEN_STORE, loginTicket.frameworkToken);
           if (cancelled) return;
+          resetGlass();
           frameworkTokenRef.current = loginTicket.frameworkToken;
           collectionCache.current.clear();
           collectionRequest.current += 1;
@@ -286,7 +316,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     };
     const timer = setInterval(check, 3000);
     return () => { cancelled = true; clearInterval(timer); };
-  }, [loginTicket, credentials]);
+  }, [loginTicket, credentials, resetGlass]);
 
   const beginLogin = useCallback(async (provider: Provider) => {
     if (!apiKeyConfigured) {
@@ -324,6 +354,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       setAuthMessage('退出登录未完成，无法清除保存的凭证，请重试。');
       return;
     }
+    resetGlass();
     frameworkTokenRef.current = '';
     setLoginTicket(null);
     setLoginBusy(false);
@@ -340,7 +371,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setHomeBusy(false);
     setHomeResult(null);
     setAuthMessage('已退出登录。');
-  }, []);
+  }, [resetGlass]);
 
   const bindUid = useCallback(async (value: string) => {
     const cleanUid = value.trim();
@@ -357,6 +388,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       await bindGameUid(await credentials(false), cleanUid);
       await SecureStore.setItemAsync(BOUND_UID_STORE, cleanUid);
       if (cleanUid !== uid) {
+        resetGlass();
         resetWorld();
         homeRequest.current += 1;
         setHomeResult(null);
@@ -380,7 +412,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       setHomeError(error instanceof Error ? error.message : 'UID 绑定失败，请检查 API Key 和网络后重试。');
       return false;
     }
-  }, [apiKeyConfigured, credentials, resetWorld, uid]);
+  }, [apiKeyConfigured, credentials, resetGlass, resetWorld, uid]);
 
   const setHomeAllowed = useCallback(async (value: boolean) => {
     setHomeAllowedState(value);
@@ -530,6 +562,49 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     return request;
   }, [credentials, ready, uid]);
 
+  const refreshGlass = useCallback(async (zone: 0 | 1, force = false) => {
+    if (!ready || !loggedIn) return;
+    const requestId = ++glassRequest.current;
+    const session = glassSession.current;
+    const token = frameworkTokenRef.current;
+    const cached = glassCache.current.get(zone);
+    setInventory(cached ?? null);
+    setGlassError('');
+    setGlassProgress('');
+    if (!force && cached && Date.now() - cached.fetchedAt < PROFILE_REFRESH_MS) {
+      setGlassBusy(false);
+      return;
+    }
+    setGlassBusy(true);
+    let pending = glassPending.current.get(zone);
+    if (!pending) {
+      let job!: Promise<void>;
+      job = (async () => {
+        try {
+          const result = await queryGlassInventory(await credentials(true), zone, (page) => {
+            if (glassSession.current === session) setGlassProgress(`正在读取第 ${page} 页…`);
+          });
+          if (glassSession.current === session && frameworkTokenRef.current === token) glassCache.current.set(zone, result);
+        } finally {
+          if (glassPending.current.get(zone) === job) glassPending.current.delete(zone);
+        }
+      })();
+      glassPending.current.set(zone, job);
+      pending = job;
+    }
+    try {
+      await pending;
+      if (glassRequest.current === requestId && glassSession.current === session) setInventory(glassCache.current.get(zone) ?? null);
+    } catch (error) {
+      if (glassRequest.current === requestId && glassSession.current === session) setGlassError(error instanceof Error ? error.message : '炫彩统计暂时不可用，请重试。');
+    } finally {
+      if (glassRequest.current === requestId && glassSession.current === session) {
+        setGlassBusy(false);
+        setGlassProgress('');
+      }
+    }
+  }, [credentials, loggedIn, ready]);
+
   const loadCollection = useCallback(async (kind: CollectionKind, force = false) => {
     if (!ready || !uid || !loggedIn) {
       setCollectionError('请先在账号设置中完成游戏登录。');
@@ -631,6 +706,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const worldValue = useMemo<WorldContextValue>(() => ({ ready, uid, world, worldBusy, worldError, refreshWorld }), [ready, uid, world, worldBusy, worldError, refreshWorld]);
 
   return (
+    <GlassContext.Provider value={{ inventory, glassBusy, glassError, glassProgress, refreshGlass }}>
     <WorldContext.Provider value={worldValue}>
     <AccountContext.Provider value={accountValue}>
       <AuthSessionContext.Provider value={loggedIn}>
@@ -652,6 +728,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       </AuthSessionContext.Provider>
     </AccountContext.Provider>
     </WorldContext.Provider>
+    </GlassContext.Provider>
   );
 }
 
@@ -714,5 +791,11 @@ export function useSettingsVisible() {
 export function useWorldData() {
   const context = useContext(WorldContext);
   if (!context) throw new Error('useWorldData must be used inside AppProvider.');
+  return context;
+}
+
+export function useGlassData() {
+  const context = useContext(GlassContext);
+  if (!context) throw new Error('useGlassData must be used inside AppProvider.');
   return context;
 }

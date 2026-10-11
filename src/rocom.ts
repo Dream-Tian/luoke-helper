@@ -1,5 +1,6 @@
 import natureOptions from './data/pet-natures.json';
 import legendaryNpcOptions from './data/legendary-npcs.json';
+import { GlassInventory, GlassPet, parseGlassPet } from './glass';
 
 // RoCom wiki/options pet.natures snapshot; unknown IDs remain unknown.
 const NATURES: Record<string, { name: string; summary: string }> = natureOptions;
@@ -1073,6 +1074,50 @@ export async function queryCollectionPets(credentials: Credentials, kind: Collec
   if (kind === 'glass') return queryCollectionSubset(credentials, 3);
   // Inventory does not represent previously unlocked handbook entries.
   throw new Error('暂未接通已解锁图鉴名单，无法准确查询未收集精灵。');
+}
+
+/** Read the entire account subset before publishing any statistics. */
+export async function queryGlassInventory(credentials: Credentials, zone: 0 | 1, onProgress?: (page: number) => void): Promise<GlassInventory> {
+  if (!credentials.frameworkToken) throw new Error('请先在账号设置中扫码登录游戏账号。');
+  const pets: GlassPet[] = [];
+  const seenGids = new Set<string>();
+  let expectedTotal: number | undefined;
+  let rowCount = 0;
+  for (let page = 1; page <= 100; page += 1) {
+    onProgress?.(page);
+    const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/battle/pets', {
+      params: { zone: String(zone), pet_subset: '3', page_no: String(page), page_size: '100' }, timeoutMs: 30000,
+    });
+    const root = dataFrom(payload);
+    // An absent list is a schema error, not an empty inventory.
+    const rows = ['pets', 'pet_list', 'list', 'items', 'records'].map((key) => root[key]).find(Array.isArray);
+    if (!rows) throw new Error('上游未返回可识别的炫彩列表，无法完整统计。');
+    const total = profileCount(root.total ?? root.total_count);
+    if (expectedTotal !== undefined && total !== undefined && total !== expectedTotal) throw new Error('查询期间精灵列表发生变化，请刷新重试。');
+    expectedTotal ??= total;
+    const pageNumber = profileCount(root.page_no);
+    if (pageNumber !== undefined && pageNumber !== page) throw new Error('上游返回页码异常，请刷新重试。');
+    for (const raw of rows) {
+      const pet = parseGlassPet(raw, rowCount++);
+      if (pet.key.startsWith('gid:')) {
+        if (seenGids.has(pet.key)) throw new Error('上游分页重复返回同一精灵，请刷新重试。');
+        seenGids.add(pet.key);
+      }
+      pets.push(pet);
+    }
+    if (expectedTotal !== undefined && rowCount > expectedTotal) throw new Error('上游列表总数与明细不一致，请刷新重试。');
+    const totalPages = profileCount(root.total_pages);
+    const pageSize = profileCount(root.page_size) || 100;
+    const more = typeof root.has_more === 'boolean' ? root.has_more
+      : totalPages !== undefined ? page < totalPages
+        : expectedTotal !== undefined ? rowCount < expectedTotal : rows.length >= pageSize;
+    if (!more) {
+      if (expectedTotal !== undefined && rowCount !== expectedTotal) throw new Error('炫彩分页尚未完整返回，请刷新重试。');
+      return { pets, zone, fetchedAt: Date.now() };
+    }
+    if (!rows.length) throw new Error('炫彩分页中断，无法展示不完整统计。');
+  }
+  throw new Error('炫彩列表超出单次读取范围，未展示不完整统计。');
 }
 
 export async function queryPlayerProfile(credentials: Credentials, uid: string): Promise<PlayerProfile> {

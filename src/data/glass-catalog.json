@@ -1,0 +1,307 @@
+{
+  "source": {
+    "date": "2026-10-11",
+    "gameVersion": "1.111.0.112",
+    "tables": [
+      "COLOR_RANDOM_CONF",
+      "PARTICLE_RANDOM_CONF",
+      "HIDDEN_GLASS_CONF"
+    ],
+    "scope": "当前安装国服客户端配置快照，不代表未来赛季或所有历史版本"
+  },
+  "colors": [
+    {
+      "id": 1,
+      "name": "亮X亮 - 蓝绿",
+      "color1": "#3c32cf",
+      "color2": "#83d256"
+    },
+    {
+      "id": 2,
+      "name": "亮X亮 - 蓝青",
+      "color1": "#3c32cf",
+      "color2": "#3ed7d7"
+    },
+    {
+      "id": 3,
+      "name": "亮X亮 - 蓝紫",
+      "color1": "#3c32cf",
+      "color2": "#b869ed"
+    },
+    {
+      "id": 4,
+      "name": "亮X亮 - 蓝红",
+      "color1": "#3c32cf",
+      "color2": "#e5576f"
+    },
+    {
+      "id": 5,
+      "name": "亮X亮 - 蓝橙",
+      "color1": "#3c32cf",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 6,
+      "name": "亮X亮 - 绿青",
+      "color1": "#83d256",
+      "color2": "#3ed7d7"
+    },
+    {
+      "id": 7,
+      "name": "亮X亮 - 绿紫",
+      "color1": "#83d256",
+      "color2": "#b869ed"
+    },
+    {
+      "id": 8,
+      "name": "亮X亮 - 绿红",
+      "color1": "#83d256",
+      "color2": "#e5576f"
+    },
+    {
+      "id": 9,
+      "name": "亮X亮 - 绿橙",
+      "color1": "#83d256",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 10,
+      "name": "亮X亮 - 青紫",
+      "color1": "#3ed7d7",
+      "color2": "#b869ed"
+    },
+    {
+      "id": 11,
+      "name": "亮X亮 - 青红",
+      "color1": "#3ed7d7",
+      "color2": "#e5576f"
+    },
+    {
+      "id": 12,
+      "name": "亮X亮 - 青橙",
+      "color1": "#3ed7d7",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 13,
+      "name": "亮X亮 - 紫红",
+      "color1": "#b869ed",
+      "color2": "#e5576f"
+    },
+    {
+      "id": 14,
+      "name": "亮X亮 - 紫橙",
+      "color1": "#b869ed",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 15,
+      "name": "亮X亮 - 红橙",
+      "color1": "#e5576f",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 16,
+      "name": "亮X暗 - 浅蓝蓝",
+      "color1": "#bac8fb",
+      "color2": "#3c32cf"
+    },
+    {
+      "id": 17,
+      "name": "亮X暗 - 浅蓝绿",
+      "color1": "#bac8fb",
+      "color2": "#83d256"
+    },
+    {
+      "id": 18,
+      "name": "亮X暗 - 浅蓝青",
+      "color1": "#bac8fb",
+      "color2": "#3ed7d7"
+    },
+    {
+      "id": 19,
+      "name": "亮X暗 - 浅蓝紫",
+      "color1": "#bac8fb",
+      "color2": "#b869ed"
+    },
+    {
+      "id": 20,
+      "name": "亮X暗 - 浅蓝红",
+      "color1": "#bac8fb",
+      "color2": "#e5576f"
+    },
+    {
+      "id": 21,
+      "name": "亮X暗 - 浅蓝橙",
+      "color1": "#bac8fb",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 22,
+      "name": "亮X暗 - 浅绿蓝",
+      "color1": "#aedfae",
+      "color2": "#3c32cf"
+    },
+    {
+      "id": 23,
+      "name": "亮X暗 - 浅绿青",
+      "color1": "#aedfae",
+      "color2": "#3ed7d7"
+    },
+    {
+      "id": 24,
+      "name": "亮X暗 - 浅绿紫",
+      "color1": "#aedfae",
+      "color2": "#b869ed"
+    },
+    {
+      "id": 25,
+      "name": "亮X暗 - 浅绿红",
+      "color1": "#aedfae",
+      "color2": "#e5576f"
+    },
+    {
+      "id": 26,
+      "name": "亮X暗 - 浅青绿",
+      "color1": "#a8e5e5",
+      "color2": "#83d256"
+    },
+    {
+      "id": 27,
+      "name": "亮X暗 - 浅青紫",
+      "color1": "#a8e5e5",
+      "color2": "#b869ed"
+    },
+    {
+      "id": 28,
+      "name": "亮X暗 - 浅青红",
+      "color1": "#a8e5e5",
+      "color2": "#e5576f"
+    },
+    {
+      "id": 29,
+      "name": "亮X暗 - 浅青橙",
+      "color1": "#a8e5e5",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 30,
+      "name": "亮X暗 - 浅紫青",
+      "color1": "#dbbceb",
+      "color2": "#3ed7d7"
+    },
+    {
+      "id": 31,
+      "name": "亮X暗 - 浅紫紫",
+      "color1": "#dbbceb",
+      "color2": "#b869ed"
+    },
+    {
+      "id": 32,
+      "name": "亮X暗 - 浅紫红",
+      "color1": "#dbbceb",
+      "color2": "#e5576f"
+    },
+    {
+      "id": 33,
+      "name": "亮X暗 - 浅紫橙",
+      "color1": "#dbbceb",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 34,
+      "name": "亮X暗 - 浅红蓝",
+      "color1": "#fdcdd3",
+      "color2": "#3c32cf"
+    },
+    {
+      "id": 35,
+      "name": "亮X暗 - 浅红紫",
+      "color1": "#fdcdd3",
+      "color2": "#b869ed"
+    },
+    {
+      "id": 36,
+      "name": "亮X暗 - 浅红橙",
+      "color1": "#fdcdd3",
+      "color2": "#f9c924"
+    },
+    {
+      "id": 37,
+      "name": "亮X暗 - 浅橙蓝",
+      "color1": "#f1d397",
+      "color2": "#3c32cf"
+    },
+    {
+      "id": 38,
+      "name": "亮X暗 - 浅橙绿",
+      "color1": "#f1d397",
+      "color2": "#83d256"
+    },
+    {
+      "id": 39,
+      "name": "亮X暗 - 浅橙青",
+      "color1": "#f1d397",
+      "color2": "#3ed7d7"
+    }
+  ],
+  "particles": [
+    {
+      "id": 1,
+      "name": "四角星",
+      "sort": 4
+    },
+    {
+      "id": 2,
+      "name": "爱心",
+      "sort": 3
+    },
+    {
+      "id": 3,
+      "name": "方块",
+      "sort": 2
+    },
+    {
+      "id": 4,
+      "name": "镂空五角星",
+      "sort": 1
+    }
+  ],
+  "hidden": [
+    {
+      "id": 1,
+      "name": "暗夜拾光",
+      "nameColor": "#eebf31",
+      "season": 1,
+      "resident": false
+    },
+    {
+      "id": 2,
+      "name": "狂欢怪谈",
+      "nameColor": "#c63e2c",
+      "season": 2,
+      "resident": false
+    },
+    {
+      "id": 3,
+      "name": "铅字幻梦",
+      "nameColor": "#c9d828",
+      "season": 3,
+      "resident": false
+    },
+    {
+      "id": 4,
+      "name": "月涌狂想",
+      "nameColor": "#d9b85e",
+      "season": 4,
+      "resident": false
+    },
+    {
+      "id": 1000,
+      "name": "黑白",
+      "nameColor": "#f4eee1",
+      "season": 0,
+      "resident": true
+    }
+  ]
+}
