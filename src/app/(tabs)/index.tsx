@@ -92,18 +92,18 @@ function HomeFeatureTile() {
   };
 
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
+    <Animated.View style={[styles.featureTile, { transform: [{ scale }] }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="打开家园信息"
         onPress={() => router.push('/home')}
         onPressIn={() => { setPressed(true); animateScale(0.985); }}
         onPressOut={() => { setPressed(false); animateScale(1); }}
-        style={styles.featureTile}>
+        style={styles.featureTileInner}>
         <View style={[styles.featureIcon, pressed && styles.featureIconSelected]}>
           <HomeFeatureIcon />
         </View>
-        <Text style={styles.featureLabel}>家园信息</Text>
+        <Text numberOfLines={1} style={styles.featureLabel}>家园信息</Text>
       </Pressable>
     </Animated.View>
   );
@@ -118,7 +118,7 @@ function BreedFeatureTile() {
           <Path d="M12 8.5v7M8.5 12h7" fill="none" stroke="#27272d" strokeWidth={1.6} strokeLinecap="round" />
         </Svg>
       </View>
-      <Text style={styles.featureLabel}>可繁殖查询</Text>
+      <Text numberOfLines={1} style={styles.featureLabel}>可繁殖查询</Text>
     </Pressable>
   );
 }
@@ -191,20 +191,20 @@ export default function DashboardScreen() {
                     <Path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20Z" fill="none" stroke="#27272d" strokeWidth={1.7} />
                   </Svg>
                 </View>
-                <Text style={styles.featureLabel}>世界信息</Text>
+                <Text numberOfLines={1} style={styles.featureLabel}>世界信息</Text>
               </Pressable>
               <BreedFeatureTile />
               <Pressable accessibilityRole="button" accessibilityLabel="打开异色蛋收集" onPress={() => router.push('/shiny-eggs')} style={styles.featureTile}>
                 <View style={styles.featureIcon}>
                   <Image source={require('../../../assets/shiny-eggs/3011.png')} style={{ width: 25, height: 25 }} resizeMode="contain" />
                 </View>
-                <Text style={styles.featureLabel}>异色蛋收集</Text>
+                <Text numberOfLines={1} style={styles.featureLabel}>异色蛋收集</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="打开炫彩统计" onPress={() => router.push('/glass-stats')} style={styles.featureTile}>
                 <View style={[styles.featureIcon, { backgroundColor: '#fff7e9', borderColor: '#f0dfb4' }]}>
                   <Image source={require('../../../assets/collection/glass.png')} style={{ width: 24, height: 24 }} resizeMode="contain" />
                 </View>
-                <Text style={styles.featureLabel}>炫彩统计</Text>
+                <Text numberOfLines={1} style={styles.featureLabel}>炫彩统计</Text>
               </Pressable>
             </View>
           </Panel>
@@ -246,6 +246,7 @@ const styles = StyleSheet.create({
   featuresPanel: { padding: 12 },
   featureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 8, rowGap: 7 },
   featureTile: { width: '19%', alignItems: 'center', minHeight: 48 },
+  featureTileInner: { width: '100%', alignItems: 'center' },
   featureIcon: { width: 26, height: 26, borderRadius: 8, backgroundColor: '#f5f4ef', borderWidth: 1, borderColor: '#e7e4d9', alignItems: 'center', justifyContent: 'center' },
   featureIconSelected: { backgroundColor: '#e8f3ff', borderColor: '#c9e1fb' },
   featureLabel: { color: colors.ink, fontSize: 9, fontWeight: '800', marginTop: 3, textAlign: 'center' },
