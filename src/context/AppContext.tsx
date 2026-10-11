@@ -11,6 +11,7 @@ const USER_ID_STORE = 'rocom.user-identifier';
 const BOUND_UID_STORE = 'rocom.bound-uid';
 const HOME_PERMISSION_STORE = 'rocom.allow-home-view';
 const LOGIN_TOKEN_STORE = 'rocom.framework-token';
+const LOGIN_PROVIDER_STORE = 'rocom.login-provider';
 const PROFILE_REFRESH_MS = 5 * 60 * 1000;
 
 export type QrDisplay = { value: string; mode: 'image' | 'code' };
@@ -26,6 +27,7 @@ type AccountContextValue = {
   ready: boolean;
   apiKeyConfigured: boolean;
   loggedIn: boolean;
+  loginProvider: Provider | null;
   loginBusy: boolean;
   authMessage: string;
   beginLogin: (provider: Provider) => Promise<void>;
@@ -98,7 +100,9 @@ type GlassContextValue = {
   glassBusy: boolean;
   glassError: string;
   glassProgress: string;
-  refreshGlass: (zone: 0 | 1, force?: boolean) => Promise<void>;
+  zone: 0 | 1;
+  zoneLabel: string;
+  refreshGlass: (force?: boolean) => Promise<void>;
 };
 const GlassContext = createContext<GlassContextValue | null>(null);
 
@@ -122,6 +126,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [ready, setReady] = useState(false);
   const [apiKeyConfigured, setApiKeyConfigured] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [loginProvider, setLoginProvider] = useState<Provider | null>(null);
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginTicket, setLoginTicket] = useState<(LoginTicket & { provider: Provider; expiresAt: number }) | null>(null);
   const [qrDisplay, setQrDisplay] = useState<QrDisplay | null>(null);
@@ -222,17 +227,20 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         }
         userIdentifierRef.current = userIdentifier;
         await SecureStore.setItemAsync(API_KEY_STORE, apiKeyRef.current);
-        const [savedUid, savedPermission, savedFrameworkToken] = await Promise.all([
+        const [savedUid, savedPermission, savedFrameworkToken, savedProvider] = await Promise.all([
           SecureStore.getItemAsync(BOUND_UID_STORE),
           SecureStore.getItemAsync(HOME_PERMISSION_STORE),
           SecureStore.getItemAsync(LOGIN_TOKEN_STORE),
+          SecureStore.getItemAsync(LOGIN_PROVIDER_STORE),
         ]);
         if (savedFrameworkToken) frameworkTokenRef.current = savedFrameworkToken;
+        const provider = savedProvider === 'wechat' || savedProvider === 'qq' ? savedProvider : null;
         if (mounted) {
           setUidState(savedUid || '');
           setHomeAllowedState(savedPermission === 'true');
           setApiKeyConfigured(Boolean(apiKeyRef.current));
           setLoggedIn(Boolean(savedFrameworkToken));
+          setLoginProvider(provider);
           setReady(true);
         }
       } catch {
@@ -288,6 +296,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           await bindLoginSession(auth, loginTicket.frameworkToken);
           if (cancelled) return;
           await SecureStore.setItemAsync(LOGIN_TOKEN_STORE, loginTicket.frameworkToken);
+          await SecureStore.setItemAsync(LOGIN_PROVIDER_STORE, loginTicket.provider);
           if (cancelled) return;
           resetGlass();
           frameworkTokenRef.current = loginTicket.frameworkToken;
@@ -296,6 +305,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           setCollection([]);
           setCollectionKind(null);
           setLoggedIn(true);
+          setLoginProvider(loginTicket.provider);
           setLoginTicket(null);
           setLoginBusy(false);
           setQrModalVisible(false);
@@ -350,6 +360,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const logout = useCallback(async () => {
     try {
       await SecureStore.deleteItemAsync(LOGIN_TOKEN_STORE);
+      await SecureStore.deleteItemAsync(LOGIN_PROVIDER_STORE);
     } catch {
       setAuthMessage('退出登录未完成，无法清除保存的凭证，请重试。');
       return;
@@ -367,6 +378,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setCollectionBusy(false);
     setCollectionError('');
     setLoggedIn(false);
+    setLoginProvider(null);
     homeRequest.current += 1;
     setHomeBusy(false);
     setHomeResult(null);
@@ -550,7 +562,14 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       setProfile((previous) => previous?.uid === uid ? previous : null);
       try {
         const result = await queryPlayerProfile(await credentials(true), uid);
-        if (profileRequest.current === requestId) setProfile(result);
+        if (profileRequest.current === requestId) {
+          setProfile(result);
+          if (!loginProvider && result.loginChannel) {
+            const provider: Provider = result.loginChannel === 2 ? 'wechat' : 'qq';
+            setLoginProvider(provider);
+            void SecureStore.setItemAsync(LOGIN_PROVIDER_STORE, provider);
+          }
+        }
       } catch (error) {
         if (profileRequest.current === requestId) setProfileError(error instanceof Error ? error.message : '档案查询失败，请重试。');
       } finally {
@@ -560,10 +579,13 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     })();
     profileInFlight.current = { uid, promise: request };
     return request;
-  }, [credentials, ready, uid]);
+  }, [credentials, loginProvider, ready, uid]);
 
-  const refreshGlass = useCallback(async (zone: 0 | 1, force = false) => {
-    if (!ready || !loggedIn) return;
+  const glassZone: 0 | 1 = loginProvider === 'wechat' ? 1 : 0;
+  const glassZoneLabel = loginProvider === 'wechat' ? '微信区' : 'QQ区';
+  const refreshGlass = useCallback(async (force = false) => {
+    if (!ready || !loggedIn || !loginProvider) return;
+    const zone: 0 | 1 = loginProvider === 'wechat' ? 1 : 0;
     const requestId = ++glassRequest.current;
     const session = glassSession.current;
     const token = frameworkTokenRef.current;
@@ -603,7 +625,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         setGlassProgress('');
       }
     }
-  }, [credentials, loggedIn, ready]);
+  }, [credentials, loggedIn, loginProvider, ready]);
 
   const loadCollection = useCallback(async (kind: CollectionKind, force = false) => {
     if (!ready || !uid || !loggedIn) {
@@ -654,6 +676,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     ready,
     apiKeyConfigured,
     loggedIn,
+    loginProvider,
     loginBusy,
     authMessage,
     beginLogin,
@@ -664,7 +687,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     qrMessage,
     closeQrModal,
   }), [
-    ready, apiKeyConfigured, loggedIn, loginBusy, authMessage,
+    ready, apiKeyConfigured, loggedIn, loginProvider, loginBusy, authMessage,
     beginLogin, logout, qrModalVisible, qrDisplay, loginTicket, qrMessage, closeQrModal,
   ]);
 
@@ -706,7 +729,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const worldValue = useMemo<WorldContextValue>(() => ({ ready, uid, world, worldBusy, worldError, refreshWorld }), [ready, uid, world, worldBusy, worldError, refreshWorld]);
 
   return (
-    <GlassContext.Provider value={{ inventory, glassBusy, glassError, glassProgress, refreshGlass }}>
+    <GlassContext.Provider value={{ inventory, glassBusy, glassError, glassProgress, zone: glassZone, zoneLabel: glassZoneLabel, refreshGlass }}>
     <WorldContext.Provider value={worldValue}>
     <AccountContext.Provider value={accountValue}>
       <AuthSessionContext.Provider value={loggedIn}>

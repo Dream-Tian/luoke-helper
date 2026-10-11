@@ -26,12 +26,13 @@ assert.equal(decodeGlass({ glass_type: 2, glass_value: 999 }).known, false);
 const pets = [
   parseGlassPet({ pet_gid: 1, pet_base_id: 11, pet_name: '测试精灵', glass_info: { glass_type: 1, glass_value: 4 * 2 ** 20 + 33 } }, 0),
   parseGlassPet({ pet_gid: 2, pet_base_id: 11, pet_name: '测试精灵', pet_count: 2, mutation_type: 1, glass_info: { glass_type: 2, glass_value: 1 } }, 1),
+  parseGlassPet({ pet_gid: 3, pet_info: { base_conf_id: 11, name: '嵌套精灵', mutation_type: 8, display_info: { glass_info: { glass_type: 1, glass_value: 4 * 2 ** 20 + 33 } } } }, 2),
 ];
 const summary = summarizeGlass(pets);
-assert.equal(summary.quantity, 3);
+assert.equal(summary.quantity, 4);
 assert.equal(summary.species.length, 1);
-assert.equal(summary.duplicateQuantity, 2);
-assert.equal(summary.colors.find((item) => item.id === 33).quantity, 1);
-assert.equal(summary.particles.find((item) => item.id === 4).quantity, 1);
+assert.equal(summary.duplicateQuantity, 3);
+assert.equal(summary.colors.find((item) => item.id === 33).quantity, 2);
+assert.equal(summary.particles.find((item) => item.id === 4).quantity, 2);
 assert.equal(summary.hidden.find((item) => item.id === 1).quantity, 2);
 console.log('PASS: glass catalog decoding, hidden/common variants and duplicate distribution statistics.');
