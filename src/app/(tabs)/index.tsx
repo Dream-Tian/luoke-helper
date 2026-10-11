@@ -200,6 +200,12 @@ export default function DashboardScreen() {
                 </View>
                 <Text style={styles.featureLabel}>异色蛋收集</Text>
               </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="打开炫彩统计" onPress={() => router.push('/glass-stats')} style={styles.featureTile}>
+                <View style={[styles.featureIcon, { backgroundColor: '#fff7e9', borderColor: '#f0dfb4' }]}>
+                  <Image source={require('../../../assets/collection/glass.png')} style={{ width: 24, height: 24 }} resizeMode="contain" />
+                </View>
+                <Text style={styles.featureLabel}>炫彩统计</Text>
+              </Pressable>
             </View>
           </Panel>
 

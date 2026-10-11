@@ -59,7 +59,9 @@ export function decodeGlass(info: unknown): GlassAppearance {
 
 export function parseGlassPet(value: unknown, index: number): GlassPet {
   const outer = object(value);
-  const raw = { ...outer, ...object(outer.display_info), ...object(outer.pet) };
+  const nestedPet = object(outer.pet ?? outer.pet_info ?? outer.pet_data ?? outer.npc_pet);
+  const nestedDisplay = object(outer.display_info ?? outer.pet_display_info ?? nestedPet.display_info);
+  const raw = { ...outer, ...nestedPet, ...nestedDisplay };
   if (!Object.keys(raw).length) throw new Error('炫彩列表含无法识别的记录，请刷新重试。');
   const base = integer(raw.pet_base_id ?? raw.base_conf_id ?? raw.pet_cfg_id ?? raw.base_id ?? raw.conf_id);
   const speciesId = base && base > 0 ? String(base < 3000 ? base + 3000 : base) : undefined;
@@ -80,7 +82,10 @@ export function parseGlassPet(value: unknown, index: number): GlassPet {
     level: integer(raw.pet_level ?? raw.level),
     image: typeof image === 'string' && /^https?:\/\//i.test(image) ? image
       : speciesId ? `https://game.gtimg.cn/images/rocom/rocodata/jingling/${speciesId}/${shiny ? 'icon_yise' : 'icon'}.png` : undefined,
-    appearance: decodeGlass(raw.glass_info),
+    appearance: decodeGlass(raw.glass_info ?? raw.pet_glass_info ?? {
+      glass_type: raw.glass_type ?? raw.pet_glass_type,
+      glass_value: raw.glass_value ?? raw.pet_glass_value,
+    }),
   };
 }
 

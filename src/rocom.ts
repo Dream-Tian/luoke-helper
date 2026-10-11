@@ -108,6 +108,7 @@ export type PlayerProfile = {
   handbookTotal?: number;
   shiningCount?: number;
   glassCount?: number;
+  loginChannel?: 1 | 2;
   fetchedAt: number;
   notice?: string;
 };
@@ -1019,7 +1020,7 @@ function collectionCount(root: Record<string, any>, ...keys: string[]): number |
 function collectionArray(value: unknown): Record<string, any>[] {
   if (Array.isArray(value)) return value.filter((item): item is Record<string, any> => Boolean(item && typeof item === 'object'));
   const root = asObject(value);
-  for (const key of ['pets', 'pet_list', 'list', 'items', 'records', 'data', 'results', 'result']) {
+  for (const key of ['pets', 'pet_list', 'pet_summary', 'backpack', 'pet_info', 'list', 'items', 'records', 'data', 'results', 'result']) {
     if (Array.isArray(root[key])) return collectionArray(root[key]);
     if (root[key] && typeof root[key] === 'object') {
       const nested = collectionArray(root[key]);
@@ -1083,6 +1084,25 @@ export async function queryGlassInventory(credentials: Credentials, zone: 0 | 1,
   const seenGids = new Set<string>();
   let expectedTotal: number | undefined;
   let rowCount = 0;
+  // The account summary carries glass_info on clients that expose appearance
+  // details. The battle list is retained as a fallback for older servers.
+  try {
+    onProgress?.(1);
+    const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/profile/pet-summary', {
+      params: { account_type: String(zone + 1) }, timeoutMs: 30000,
+    });
+    const summaryRows = collectionArray(dataFrom(payload));
+    const detailedRows = summaryRows.filter((row) => {
+      const nested = asObject(row.pet ?? row.pet_info ?? row.pet_data ?? row.display_info);
+      return Object.keys(asObject(row.glass_info)).length > 0 || Object.keys(asObject(nested.glass_info)).length > 0;
+    });
+    if (detailedRows.length > 0) {
+      for (const raw of detailedRows) pets.push(parseGlassPet(raw, rowCount++));
+      return { pets, zone, fetchedAt: Date.now() };
+    }
+  } catch {
+    // Fall through to the paginated backpack endpoint.
+  }
   for (let page = 1; page <= 100; page += 1) {
     onProgress?.(page);
     const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/battle/pets', {
@@ -1149,6 +1169,8 @@ export async function queryPlayerProfile(credentials: Credentials, uid: string):
     handbookTotal: collectionCount(collection, 'total_collection_count', 'totalCollectionCount', 'collection_total_count'),
     shiningCount: profileCount(petStats.collected_shining_pet_count),
     glassCount: profileCount(petStats.collected_glass_pet_count),
+    loginChannel: profileCount(player.cli_login_channel) === 1 || profileCount(player.cli_login_channel) === 2
+      ? profileCount(player.cli_login_channel) as 1 | 2 : undefined,
     fetchedAt: Date.now(),
     notice: !Object.keys(card).length ? '部分收集统计暂时未返回，可刷新重试。'
       : !Object.keys(player).length ? '昵称和等级暂时未返回，收集统计仍可查看。' : undefined,
