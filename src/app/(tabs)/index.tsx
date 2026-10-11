@@ -244,9 +244,9 @@ const styles = StyleSheet.create({
   countdownPill: { overflow: 'hidden', borderRadius: 99, color: '#4973d4', backgroundColor: '#edf3ff', paddingHorizontal: 8, paddingVertical: 4, fontSize: 9, fontWeight: '800' },
   updateText: { color: '#a0a3ad', fontSize: 8, flex: 1, textAlign: 'right' },
   featuresPanel: { padding: 12 },
-  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', marginTop: 10, rowGap: 10 },
-  featureTile: { width: 68, alignItems: 'center', minHeight: 52 },
-  featureIcon: { width: 28, height: 28, borderRadius: 9, backgroundColor: '#f5f4ef', borderWidth: 1, borderColor: '#e7e4d9', alignItems: 'center', justifyContent: 'center' },
+  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 8, rowGap: 7 },
+  featureTile: { width: '19%', alignItems: 'center', minHeight: 48 },
+  featureIcon: { width: 26, height: 26, borderRadius: 8, backgroundColor: '#f5f4ef', borderWidth: 1, borderColor: '#e7e4d9', alignItems: 'center', justifyContent: 'center' },
   featureIconSelected: { backgroundColor: '#e8f3ff', borderColor: '#c9e1fb' },
-  featureLabel: { color: colors.ink, fontSize: 10, fontWeight: '800', marginTop: 4 },
+  featureLabel: { color: colors.ink, fontSize: 9, fontWeight: '800', marginTop: 3, textAlign: 'center' },
 });
