@@ -1,0 +1,160 @@
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActionButton, Page, PageHeader, Panel } from '../components/ui';
+import { shinyEggImages } from '../data/shiny-egg-images';
+import { useEggCollection } from '../hooks/useEggCollection';
+import { collectionStats, EggFilter, eggSeasons, filterEggs, ShinyEgg, shinyEggs } from '../shiny-eggs';
+import { colors } from '../theme';
+
+const filters: { key: EggFilter; label: string }[] = [
+  { key: 'all', label: '全部' }, { key: 'missing', label: '未收集' }, { key: 'collected', label: '已收集' },
+];
+
+export default function ShinyEggsScreen() {
+  const { counts, ready, busy, error, load, change } = useEggCollection();
+  const insets = useSafeAreaInsets();
+  const [filter, setFilter] = useState<EggFilter>('all');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<ShinyEgg | null>(null);
+  const summary = useMemo(() => collectionStats(shinyEggs, counts), [counts]);
+  const sections = useMemo(() => eggSeasons.map((season) => {
+    const eggs = shinyEggs.filter((egg) => egg.season === season);
+    return { season, stats: collectionStats(eggs, counts), eggs: filterEggs(eggs, counts, filter, query) };
+  }), [counts, filter, query]);
+  const selectedCount = selected ? counts[selected.id] ?? 0 : 0;
+  const close = () => { if (!busy) setSelected(null); };
+  const save = async (delta: 1 | -1) => {
+    if (selected && await change(selected.id, delta)) setSelected(null);
+  };
+
+  return (
+    <Page>
+      <PageHeader title="异色蛋收集" back />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
+        <Panel style={styles.summary}>
+          <View style={styles.summaryHeading}>
+            <Image source={shinyEggImages['3011'].color} style={styles.summaryEgg} resizeMode="contain" />
+            <View style={styles.summaryText}><Text style={styles.title}>我的异色蛋图鉴</Text><Text style={styles.caption}>S1–S4 · 点击蛋图标，确认后收集 +1</Text></View>
+          </View>
+          <View style={styles.stats}>
+            {[
+              { label: '已收集种类', value: `${summary.collected}/${summary.total}`, color: colors.purple },
+              { label: '未收集种类', value: String(summary.missing), color: colors.ink },
+              { label: '累计数量', value: String(summary.quantity), color: colors.ink },
+            ].map((stat) => <View key={stat.label} style={styles.stat}><Text style={[styles.statNumber, { color: stat.color }]}>{ready ? stat.value : '—'}</Text><Text style={styles.statLabel}>{stat.label}</Text></View>)}
+          </View>
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${ready ? summary.collected / summary.total * 100 : 0}%` }]} /></View>
+          <Text style={styles.note}>手动记录，保存在本机；已收集亮色，未收集灰色。</Text>
+        </Panel>
+
+        <View style={styles.filters}>
+          {filters.map((option) => <Pressable key={option.key} accessibilityRole="button" accessibilityState={{ selected: filter === option.key }} onPress={() => setFilter(option.key)} style={[styles.filter, filter === option.key && styles.filterActive]}><Text style={[styles.filterText, filter === option.key && styles.filterTextActive]}>{option.label}</Text></Pressable>)}
+        </View>
+        <TextInput accessibilityLabel="搜索异色蛋名称或形态" value={query} onChangeText={setQuery} placeholder="搜索精灵名称或形态" placeholderTextColor={colors.muted} style={styles.search} clearButtonMode="while-editing" />
+
+        {!ready ? <Panel style={styles.state}>{busy ? <><ActivityIndicator color={colors.purple} /><Text style={styles.note}>正在读取收集记录…</Text></> : <><Text style={styles.error}>{error}</Text><ActionButton title="重新读取" tone="soft" onPress={() => void load()} compact /></>}</Panel> : <>
+          {error && !selected ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+          {sections.map((section) => <Panel key={section.season} style={styles.seasonPanel}>
+            <View style={styles.seasonHeader}>
+              <View style={styles.seasonBadge}><Text style={styles.seasonBadgeText}>S{section.season}</Text></View>
+              <View style={styles.seasonText}><Text style={styles.seasonTitle}>第 {section.season} 赛季</Text><Text style={styles.seasonDetail}>已收集 {section.stats.collected}/{section.stats.total} 种 · 共 {section.stats.quantity} 枚</Text></View>
+              <Text style={styles.missingPill}>还差 {section.stats.missing} 种</Text>
+            </View>
+            <View style={styles.eggGrid}>
+              {section.eggs.map((egg) => {
+                const count = counts[egg.id] ?? 0;
+                return <View key={egg.id} style={styles.eggSlot}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${egg.name}${egg.form ? `，${egg.form}` : ''}，${count > 0 ? `已收集 ${count} 枚` : '未收集'}，点击记录数量`} disabled={busy} onPress={() => setSelected(egg)} style={({ pressed }) => [styles.eggCard, count > 0 && styles.eggCardCollected, pressed && styles.pressed]}>
+                    <Image source={count > 0 ? shinyEggImages[egg.id].color : shinyEggImages[egg.id].gray} style={[styles.eggImage, count === 0 && styles.uncollectedImage]} resizeMode="contain" />
+                    {count > 0 ? <View style={styles.quantityBadge}><Text adjustsFontSizeToFit numberOfLines={1} style={styles.quantityText}>x{count}</Text></View> : <Text style={styles.missingLabel}>未收集</Text>}
+                  </Pressable>
+                  <Text style={[styles.eggName, count === 0 && styles.uncollectedName]} numberOfLines={2}>{egg.name}</Text>
+                  {egg.form ? <Text style={styles.form} numberOfLines={2}>{egg.form}</Text> : null}
+                </View>;
+              })}
+            </View>
+            {section.eggs.length === 0 ? <Text style={styles.empty}>{query.trim() ? '本赛季没有匹配的异色蛋' : filter === 'missing' ? '本赛季已全部收集！' : '本赛季还没有收集记录'}</Text> : null}
+          </Panel>)}
+        </>}
+      </ScrollView>
+
+      <Modal visible={selected !== null} transparent animationType="fade" onRequestClose={close}>
+        <View style={styles.backdrop}>
+          <Pressable accessibilityLabel="关闭收集确认框" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close} disabled={busy} />
+          <View accessibilityViewIsModal style={styles.dialog}>
+            {selected ? <>
+              <Image source={shinyEggImages[selected.id].color} style={styles.dialogImage} resizeMode="contain" />
+              <Text style={styles.dialogTitle}>收集这枚异色蛋？</Text>
+              <Text style={styles.dialogName}>{selected.name}{selected.form ? ` · ${selected.form}` : ''}</Text>
+              <Text style={styles.dialogNote}>S{selected.season} · 当前 {selectedCount} 枚，确认后为 {selectedCount + 1} 枚</Text>
+              {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+              <View style={styles.dialogActions}>
+                <View style={styles.dialogButton}><ActionButton title="取消" tone="quiet" onPress={close} disabled={busy} /></View>
+                <View style={styles.dialogButton}><ActionButton title={busy ? '保存中…' : '确认收集 +1'} onPress={() => void save(1)} disabled={busy} /></View>
+              </View>
+              {selectedCount > 0 ? <Pressable accessibilityRole="button" accessibilityLabel={`减少一枚${selected.name}，更正为 ${selectedCount - 1} 枚`} disabled={busy} onPress={() => void save(-1)} style={styles.subtract}><Text style={styles.subtractText}>记多了？减去 1 枚</Text></Pressable> : null}
+            </> : null}
+          </View>
+        </View>
+      </Modal>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: 11, paddingTop: 4, gap: 10 },
+  summary: { padding: 14 },
+  summaryHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  summaryEgg: { width: 46, height: 46 },
+  summaryText: { flex: 1 },
+  title: { color: colors.ink, fontSize: 17, fontWeight: '900' },
+  caption: { color: colors.muted, fontSize: 11, marginTop: 4, lineHeight: 17 },
+  stats: { flexDirection: 'row', marginTop: 17, marginBottom: 13 },
+  stat: { flex: 1, alignItems: 'center' },
+  statNumber: { fontSize: 23, fontWeight: '900' },
+  statLabel: { color: colors.muted, fontSize: 10, marginTop: 4 },
+  progressTrack: { height: 5, backgroundColor: colors.lavender, borderRadius: 4, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: colors.purple, borderRadius: 4 },
+  note: { color: colors.muted, fontSize: 10, lineHeight: 16, marginTop: 9 },
+  filters: { flexDirection: 'row', backgroundColor: '#eeedf4', padding: 4, borderRadius: 13, gap: 4 },
+  filter: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  filterActive: { backgroundColor: '#fff' },
+  filterText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+  filterTextActive: { color: colors.purple, fontWeight: '900' },
+  search: { backgroundColor: '#fff', color: colors.ink, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, paddingVertical: 11, fontSize: 12, minHeight: 44 },
+  seasonPanel: { padding: 12 },
+  seasonHeader: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 13 },
+  seasonBadge: { backgroundColor: colors.lavender, width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  seasonBadgeText: { color: colors.purple, fontSize: 15, fontWeight: '900' },
+  seasonText: { flex: 1 },
+  seasonTitle: { color: colors.ink, fontSize: 14, fontWeight: '900' },
+  seasonDetail: { color: colors.muted, fontSize: 10, marginTop: 3 },
+  missingPill: { color: colors.purpleDark, fontSize: 10, fontWeight: '700', backgroundColor: colors.lavender, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9, overflow: 'hidden' },
+  eggGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
+  eggSlot: { width: '25%', paddingHorizontal: 4, marginBottom: 12 },
+  eggCard: { aspectRatio: 1, borderRadius: 13, backgroundColor: '#f3f3f6', borderWidth: 1, borderColor: '#e7e7ed', alignItems: 'center', justifyContent: 'center', padding: 4 },
+  eggCardCollected: { backgroundColor: '#f7f0ff', borderColor: '#dcc7fa' },
+  eggImage: { width: '95%', height: '95%' },
+  uncollectedImage: { opacity: 0.58 },
+  quantityBadge: { position: 'absolute', top: 3, right: 3, backgroundColor: colors.purple, borderRadius: 7, minWidth: 24, maxWidth: '90%', paddingHorizontal: 5, paddingVertical: 2 },
+  quantityText: { color: '#fff', fontSize: 10, fontWeight: '900', textAlign: 'center' },
+  missingLabel: { position: 'absolute', bottom: 4, color: '#9295a2', backgroundColor: '#f3f3f6dd', borderRadius: 5, paddingHorizontal: 4, fontSize: 8, lineHeight: 14 },
+  eggName: { color: colors.ink, textAlign: 'center', fontSize: 10, fontWeight: '800', marginTop: 5, lineHeight: 15 },
+  uncollectedName: { color: '#858897' },
+  form: { color: colors.muted, fontSize: 8, lineHeight: 12, textAlign: 'center', marginTop: 1 },
+  pressed: { opacity: 0.7 },
+  empty: { color: colors.muted, fontSize: 11, textAlign: 'center', paddingVertical: 20 },
+  state: { alignItems: 'center', paddingVertical: 24, gap: 12 },
+  error: { color: colors.red, fontSize: 12, lineHeight: 18, textAlign: 'center' },
+  backdrop: { flex: 1, backgroundColor: '#17122288', justifyContent: 'center', alignItems: 'center', padding: 22 },
+  dialog: { width: '100%', maxWidth: 360, backgroundColor: '#fff', borderRadius: 24, padding: 22, alignItems: 'center', gap: 10 },
+  dialogImage: { width: 100, height: 100 },
+  dialogTitle: { color: colors.ink, fontSize: 19, fontWeight: '900' },
+  dialogName: { color: colors.purpleDark, fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  dialogNote: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center' },
+  dialogActions: { flexDirection: 'row', gap: 9, width: '100%', marginTop: 7 },
+  dialogButton: { flex: 1 },
+  subtract: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 12 },
+  subtractText: { color: colors.muted, fontSize: 11 },
+});

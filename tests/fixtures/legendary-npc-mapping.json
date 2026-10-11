@@ -1,0 +1,38 @@
+{
+  "source": "Installed com.tencent.nrc APK: NPC_CONF + NPC_REFRESH_CONTENT_CONF + LEGENDARY_BATTLE_EVENT; names verified via RoCom wiki profile",
+  "verified_at": "2026-10-10",
+  "entries": [
+    {
+      "npc_cfg_id": 58003,
+      "npc_name": "传说精灵虚影/实体_龙息帕尔",
+      "content_cfg_id": 2400122,
+      "event_id": 4000002,
+      "pet_base_id": 3182,
+      "name": "龙息帕尔"
+    },
+    {
+      "npc_cfg_id": 58007,
+      "npc_name": "传说精灵虚影/实体_翼王",
+      "content_cfg_id": 2400190,
+      "event_id": 4000003,
+      "pet_base_id": 3397,
+      "name": "圣羽翼王"
+    },
+    {
+      "npc_cfg_id": 58003,
+      "npc_name": "传说精灵虚影/实体_龙息帕尔",
+      "content_cfg_id": 32000011,
+      "event_id": 4000005,
+      "pet_base_id": 3182,
+      "name": "龙息帕尔"
+    },
+    {
+      "npc_cfg_id": 58013,
+      "npc_name": "传说精灵-银月狼王入口",
+      "content_cfg_id": 32000010,
+      "event_id": 4000008,
+      "pet_base_id": 3763,
+      "name": "银月狼王"
+    }
+  ]
+}

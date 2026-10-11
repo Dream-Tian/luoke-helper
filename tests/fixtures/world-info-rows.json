@@ -1,0 +1,3520 @@
+{
+  "rows": [
+    {
+      "field": "ret_info",
+      "label": "返回码",
+      "level": 0,
+      "value": "(2B)"
+    },
+    {
+      "field": "ret_info.ret_code",
+      "label": "返回码",
+      "level": 1,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs",
+      "label": "花种NPC",
+      "level": 0,
+      "value": "(1591B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs",
+      "label": "BOSS列表",
+      "level": 1,
+      "value": "repeated × 23"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20128"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "1"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3035"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[0].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[0].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2100019"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130309"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[0].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20131"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "4"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3439"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[1].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[1].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652598"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "140149"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[1].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20128"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "1"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3035"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[2].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[2].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "140426"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130308"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[2].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20139"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "12"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3368"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[3].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[3].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "140305"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130311"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[3].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20131"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "4"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3405"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[4].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[4].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2100401"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "140150"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[4].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20134"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "7"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3117"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[5].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[5].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2100079"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130312"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[5].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20137"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "10"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3100"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[6].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[6].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2100118"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "140147"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[6].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20142"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "15"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3063"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[7].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[7].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2100141"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "140143"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[7].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20132"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3252"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[8].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[8].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652563"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130165"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[8].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20133"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "6"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3346"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[9].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[9].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652474"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130176"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[9].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20143"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "16"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3069"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[10].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[10].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652394"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130171"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[10].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20142"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "15"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3535"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[11].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[11].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652105"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130173"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[11].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20138"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "11"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3092"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[12].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[12].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652065"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130156"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[12].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20137"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "10"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3551"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[13].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[13].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652028"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130159"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[13].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20142"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "15"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3491"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[14].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[14].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652285"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130158"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[14].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20141"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "14"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3074"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[15].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[15].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652266"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130158"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[15].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20144"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "17"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3350"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[16].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[16].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652881"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "5400471"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[16].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20142"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "15"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3377"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[17].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[17].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652843"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "5400470"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[17].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20139"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "12"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3144"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[18].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[18].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652750"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "5400467"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[18].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "20129"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].star",
+      "label": "星级",
+      "level": 3,
+      "value": "5"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3615"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[19].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[19].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "652704"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1791662400 (2026-10-11 04:00:00 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "5400476"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[19].select_flower_owner_id",
+      "label": "已选花种归属ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(72B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "700017"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].star",
+      "label": "星级",
+      "level": 3,
+      "value": "7"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "17"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3617"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[20].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[20].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2606583"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1792699199 (2026-10-23 03:59:59 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].spec_flower_seed_id",
+      "label": "花种ID",
+      "level": 3,
+      "value": "20051"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].activity_id",
+      "label": "活动ID",
+      "level": 3,
+      "value": "2000016"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130157"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[20].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(72B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "700008"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].star",
+      "label": "星级",
+      "level": 3,
+      "value": "7"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "8"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3748"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[21].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[21].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2606584"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1792699199 (2026-10-23 03:59:59 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].spec_flower_seed_id",
+      "label": "花种ID",
+      "level": 3,
+      "value": "20052"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].activity_id",
+      "label": "活动ID",
+      "level": 3,
+      "value": "2000016"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130168"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[21].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(72B)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "700013"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].star",
+      "label": "星级",
+      "level": 3,
+      "value": "7"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].blood",
+      "label": "血量",
+      "level": 3,
+      "value": "13"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "3664"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[22].npc_logic_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-flower_npcs.boss_npcs[22].npc_obj_id"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2606585"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].end_timestamp",
+      "label": "结束时间",
+      "level": 3,
+      "value": "1792699199 (2026-10-23 03:59:59 CST)"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].spec_flower_seed_id",
+      "label": "花种ID",
+      "level": 3,
+      "value": "20053"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].activity_id",
+      "label": "活动ID",
+      "level": 3,
+      "value": "2000016"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130169"
+    },
+    {
+      "field": "flower_npcs.boss_npcs[22].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs",
+      "label": "世界首领NPC",
+      "level": 0,
+      "value": "(1427B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs",
+      "label": "BOSS列表",
+      "level": 1,
+      "value": "repeated × 21"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(65B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "65516"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4020"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[0].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[0].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1200809"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130310"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<10B hex=08efd11810a89c291840>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1775624326 (2026-04-08 12:58:46 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[0].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "65514"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4021"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[1].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[1].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1200807"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130312"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08a7aa1b10cbfe2518fe1a>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1776185134 (2026-04-15 00:45:34 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[1].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "65515"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4022"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[2].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[2].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1200808"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130308"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08e9d8191084be2618860d>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1776653768 (2026-04-20 10:56:08 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[2].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "120012"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4085"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[3].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[3].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1200820"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "1200492"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<12B hex=08b1f41a10f2f71f189c8f02>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1791609348 (2026-10-10 13:15:48 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[3].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "120017"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4078"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[4].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[4].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1200811"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130309"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=0895e11a10ffa22718f805>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1779585952 (2026-05-24 09:25:52 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[4].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "65518"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4074"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[5].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[5].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1200806"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "140147"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<12B hex=0899ad171094a924189da101>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1780405361 (2026-06-02 21:02:41 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[5].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(67B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "65517"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4072"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[6].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[6].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1200805"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "140145"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<12B hex=08b1d51a10f1f82118b98501>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1780447542 (2026-06-03 08:45:42 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[6].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(63B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "67044"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4104"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[7].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[7].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1002657"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "5400469"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08edf72010aea62118a16c>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[7].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "否"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(63B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "67045"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4102"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[8].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[8].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1002656"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "5400471"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08d6a32010bbee1f18bd29>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[8].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "否"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(63B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "67043"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4101"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[9].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[9].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1002655"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "5400466"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08979a2410dfae2018e11d>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[9].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "否"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(64B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "120015"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4083"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[10].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[10].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001686"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08d3d9171088ed1f18a374>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1790467919 (2026-09-27 08:11:59 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "否"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[10].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53043"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4087"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[11].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[11].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001089"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130163"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08d6832110e5c72318d808>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1789317753 (2026-09-14 00:42:33 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[11].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53042"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4084"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[12].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[12].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001088"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130176"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=088bd92310b3ae2718804b>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1775747659 (2026-04-09 23:14:19 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[12].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53041"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4011"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[13].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[13].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001087"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130161"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=0899b51d10d98a2218b807>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1789525522 (2026-09-16 10:25:22 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[13].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53040"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4064"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[14].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[14].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001086"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130162"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08e9d41f10aab822189a09>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1789318140 (2026-09-14 00:49:00 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[14].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53039"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4089"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[15].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[15].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001085"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130171"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=0895842210f2e02718c120>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1775267315 (2026-04-04 09:48:35 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[15].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53038"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4019"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[16].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[16].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001084"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130173"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08bc9c2010b78c2718b357>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1780406006 (2026-06-02 21:13:26 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[16].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53037"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4079"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[17].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[17].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001083"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130159"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08cffc1f10bcd72418e71b>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1775376535 (2026-04-05 16:08:55 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[17].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53036"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4086"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[18].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[18].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001082"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130166"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08dae02510c0f82318c53e>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1776138245 (2026-04-14 11:44:05 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[18].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(66B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53035"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4088"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[19].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[19].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001081"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130169"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=08e6842310cabf2a18c711>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1775019811 (2026-04-01 13:03:31 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[19].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(74B)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "53034"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].battle_petbase_id",
+      "label": "宠物基础ID",
+      "level": 3,
+      "value": "4090"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[20].npc_logic_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-world_leader_npcs.boss_npcs[20].npc_obj_id"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "1001080"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130164"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<19B hex=08badb2210fb962518c1d6ffffffffff...>"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].status",
+      "label": "状态",
+      "level": 3,
+      "value": "2"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].next_refresh_time",
+      "label": "下次刷新时间",
+      "level": 3,
+      "value": "1775368742 (2026-04-05 13:59:02 CST)"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].is_camp_unlock",
+      "label": "阵营是否解锁",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "world_leader_npcs.boss_npcs[20].is_world_boss_defeated",
+      "label": "世界BOSS是否已击败",
+      "level": 3,
+      "value": "是"
+    },
+    {
+      "field": "legendary_npcs",
+      "label": "传说NPC",
+      "level": 0,
+      "value": "(166B)"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs",
+      "label": "BOSS列表",
+      "level": 1,
+      "value": "repeated × 3"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[0]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(49B)"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[0].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "58003"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[0].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-legendary_npcs.boss_npcs[0].npc_logic_id"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[0].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-legendary_npcs.boss_npcs[0].npc_obj_id"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[0].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "32000011"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[0].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "130162"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[0].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<11B hex=0891991f10959c2218ed07>"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[0].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[1]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(49B)"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[1].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "58007"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[1].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-legendary_npcs.boss_npcs[1].npc_logic_id"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[1].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-legendary_npcs.boss_npcs[1].npc_obj_id"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[1].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "2400190"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[1].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "1200492"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[1].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<12B hex=08fc941810a8c92118bcf702>"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[1].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[2]",
+      "label": "BOSS列表",
+      "level": 2,
+      "value": "(54B)"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[2].npc_cfg_id",
+      "label": "NPC配置ID",
+      "level": 3,
+      "value": "58013"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[2].npc_logic_id",
+      "label": "NPC逻辑ID",
+      "level": 3,
+      "value": "fixture-legendary_npcs.boss_npcs[2].npc_logic_id"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[2].npc_obj_id",
+      "label": "NPC对象ID",
+      "level": 3,
+      "value": "fixture-legendary_npcs.boss_npcs[2].npc_obj_id"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[2].content_cfg_id",
+      "label": "内容配置ID",
+      "level": 3,
+      "value": "32000010"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[2].camp_cfg_id",
+      "label": "阵营配置ID",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[2].pos",
+      "label": "坐标",
+      "level": 3,
+      "value": "<18B hex=08a184c6ffffffffffff0110b5801a18...>"
+    },
+    {
+      "field": "legendary_npcs.boss_npcs[2].level",
+      "label": "等级",
+      "level": 3,
+      "value": "0"
+    },
+    {
+      "field": "legendary_npcs.remain_time",
+      "label": "剩余时间",
+      "level": 1,
+      "value": "1791748800"
+    },
+    {
+      "field": "legendary_npcs.available_challenge_num_via_star",
+      "label": "可挑战次数",
+      "level": 1,
+      "value": "3"
+    }
+  ]
+}
