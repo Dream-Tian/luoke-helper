@@ -56,10 +56,15 @@ export function ActionButton({
 }
 
 export function PageHeader({ title, back = false, onSettings, compactSettings = false }: { title: string; back?: boolean; onSettings?: () => void; compactSettings?: boolean }) {
+  // 深链或冷启动直接落在该页时，导航栈里没有上一页，router.back() 会变成静默空操作，表现为“返回按钮点不动”。兜底回首页。
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
   return (
     <View style={styles.pageHeader}>
       {back ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={() => router.back()} style={styles.backButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel="返回" hitSlop={8} onPress={goBack} style={styles.backButton}>
           <Svg width={20} height={20} viewBox="0 0 20 20" pointerEvents="none">
             <Path d="m12.5 4.5-5 5.5 5 5.5" fill="none" stroke={colors.purpleDark} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
           </Svg>

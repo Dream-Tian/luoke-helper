@@ -40,13 +40,8 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
 
   return (
     <Panel style={styles.panel}>
-      <View style={styles.heading}>
-        <View style={styles.headingCopy}>
-          <SectionTitle title="查可繁殖精灵" detail="按名称查询共享蛋组" />
-          <Text style={styles.subheading}>输入精灵名称，查看同蛋组的精灵</Text>
-        </View>
-        <View style={styles.badge}><Text style={styles.badgeText}>♧</Text></View>
-      </View>
+      <SectionTitle title="查可繁殖精灵" />
+      <Text style={styles.subheading}>输入精灵名称，查看同蛋组的精灵</Text>
       <TextInput
         value={name}
         onChangeText={setName}
@@ -77,11 +72,7 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
 
 const styles = StyleSheet.create({
   panel: { padding: 14 },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  headingCopy: { flex: 1 },
   subheading: { color: colors.muted, fontSize: 10, marginTop: 4 },
-  badge: { width: 35, height: 35, borderRadius: 12, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: colors.green, fontSize: 20, fontWeight: '900' },
   input: { minHeight: 43, borderWidth: 1, borderColor: '#e2e3ea', borderRadius: 11, backgroundColor: '#fbfbfd', paddingHorizontal: 11, color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: 12, marginBottom: 10 },
   genderLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
   genderLabel: { color: '#6f7380', fontSize: 10, fontWeight: '800' },

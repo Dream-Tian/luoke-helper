@@ -10,6 +10,7 @@ import { colors } from '../theme';
 const filters: { key: EggFilter; label: string }[] = [
   { key: 'all', label: '全部' }, { key: 'missing', label: '未收集' }, { key: 'collected', label: '已收集' },
 ];
+const MAX_EGG_SLOT_WIDTH = 76;
 
 export default function ShinyEggsScreen() {
   const { counts, ready, busy, error, load, change } = useEggCollection();
@@ -17,6 +18,9 @@ export default function ShinyEggsScreen() {
   const [filter, setFilter] = useState<EggFilter>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<ShinyEgg | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
+  const columnCount = Math.max(5, Math.ceil(gridWidth / MAX_EGG_SLOT_WIDTH));
+  const eggSlotWidth = `${100 / columnCount}%` as const;
   const summary = useMemo(() => collectionStats(shinyEggs, counts), [counts]);
   const sections = useMemo(() => eggSeasons.map((season) => {
     const eggs = shinyEggs.filter((egg) => egg.season === season);
@@ -60,10 +64,10 @@ export default function ShinyEggsScreen() {
               <View style={styles.seasonText}><Text style={styles.seasonTitle}>第 {section.season} 赛季</Text><Text style={styles.seasonDetail}>已收集 {section.stats.collected}/{section.stats.total} 种 · 共 {section.stats.quantity} 枚</Text></View>
               <Text style={styles.missingPill}>还差 {section.stats.missing} 种</Text>
             </View>
-            <View style={styles.eggGrid}>
+            <View style={styles.eggGrid} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>
               {section.eggs.map((egg) => {
                 const count = counts[egg.id] ?? 0;
-                return <View key={egg.id} style={styles.eggSlot}>
+                return <View key={egg.id} style={[styles.eggSlot, { width: eggSlotWidth }]}>
                   <Pressable accessibilityRole="button" accessibilityLabel={`${egg.name}${egg.form ? `，${egg.form}` : ''}，${count > 0 ? `已收集 ${count} 枚` : '未收集'}，点击记录数量`} disabled={busy} onPress={() => setSelected(egg)} style={({ pressed }) => [styles.eggCard, count > 0 && styles.eggCardCollected, pressed && styles.pressed]}>
                     <Image source={count > 0 ? shinyEggImages[egg.id].color : shinyEggImages[egg.id].gray} style={[styles.eggImage, count === 0 && styles.uncollectedImage]} resizeMode="contain" />
                     {count > 0 ? <View style={styles.quantityBadge}><Text adjustsFontSizeToFit numberOfLines={1} style={styles.quantityText}>x{count}</Text></View> : <Text style={styles.missingLabel}>未收集</Text>}
@@ -131,10 +135,10 @@ const styles = StyleSheet.create({
   seasonDetail: { color: colors.muted, fontSize: 10, marginTop: 3 },
   missingPill: { color: colors.purpleDark, fontSize: 10, fontWeight: '700', backgroundColor: colors.lavender, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9, overflow: 'hidden' },
   eggGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
-  eggSlot: { width: '25%', paddingHorizontal: 4, marginBottom: 12 },
-  eggCard: { aspectRatio: 1, borderRadius: 13, backgroundColor: '#f3f3f6', borderWidth: 1, borderColor: '#e7e7ed', alignItems: 'center', justifyContent: 'center', padding: 4 },
+  eggSlot: { maxWidth: MAX_EGG_SLOT_WIDTH, paddingHorizontal: 4, marginBottom: 10 },
+  eggCard: { aspectRatio: 1, borderRadius: 10, backgroundColor: '#f3f3f6', borderWidth: 1, borderColor: '#e7e7ed', alignItems: 'center', justifyContent: 'center', padding: 3 },
   eggCardCollected: { backgroundColor: '#f7f0ff', borderColor: '#dcc7fa' },
-  eggImage: { width: '95%', height: '95%' },
+  eggImage: { width: '84%', height: '84%', maxWidth: 56, maxHeight: 56 },
   uncollectedImage: { opacity: 0.58 },
   quantityBadge: { position: 'absolute', top: 3, right: 3, backgroundColor: colors.purple, borderRadius: 7, minWidth: 24, maxWidth: '90%', paddingHorizontal: 5, paddingVertical: 2 },
   quantityText: { color: '#fff', fontSize: 10, fontWeight: '900', textAlign: 'center' },

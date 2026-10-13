@@ -1,6 +1,6 @@
 import natureOptions from './data/pet-natures.json';
 import legendaryNpcOptions from './data/legendary-npcs.json';
-import { GlassInventory, GlassPet, parseGlassPet } from './glass';
+import { GlassInventory, GlassPet, GlassTotals, parseGlassPet } from './glass';
 import { createReferenceCache } from './reference-cache';
 
 // RoCom wiki/options pet.natures snapshot; unknown IDs remain unknown.
@@ -1081,32 +1081,20 @@ export async function queryCollectionPets(credentials: Credentials, kind: Collec
   throw new Error('暂未接通已解锁图鉴名单，无法准确查询未收集精灵。');
 }
 
-/** Read the entire account subset before publishing any statistics. */
+
+/**
+ * 读取账号炫彩背包。
+ *
+ * 上游 battle/pets?pet_subset=3 每行只返回 pet_base_id / pet_img_url /
+ * pet_level / pet_mutation / pet_name / pet_talent_level / pet_types_info，
+ * 不含配色与粒子；配色与粒子只在家园场景精灵数据中出现，故此处不做承诺。
+ */
 export async function queryGlassInventory(credentials: Credentials, zone: 0 | 1, onProgress?: (page: number) => void): Promise<GlassInventory> {
   if (!credentials.frameworkToken) throw new Error('请先在账号设置中扫码登录游戏账号。');
   const pets: GlassPet[] = [];
-  const seenGids = new Set<string>();
   let expectedTotal: number | undefined;
   let rowCount = 0;
-  // The account summary carries glass_info on clients that expose appearance
-  // details. The battle list is retained as a fallback for older servers.
-  try {
-    onProgress?.(1);
-    const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/profile/pet-summary', {
-      params: { account_type: String(zone + 1) }, timeoutMs: 30000,
-    });
-    const summaryRows = collectionArray(dataFrom(payload));
-    const detailedRows = summaryRows.filter((row) => {
-      const nested = asObject(row.pet ?? row.pet_info ?? row.pet_data ?? row.display_info);
-      return Object.keys(asObject(row.glass_info)).length > 0 || Object.keys(asObject(nested.glass_info)).length > 0;
-    });
-    if (detailedRows.length > 0) {
-      for (const raw of detailedRows) pets.push(parseGlassPet(raw, rowCount++));
-      return { pets, zone, fetchedAt: Date.now() };
-    }
-  } catch {
-    // Fall through to the paginated backpack endpoint.
-  }
+  let totals: GlassTotals = {};
   for (let page = 1; page <= 100; page += 1) {
     onProgress?.(page);
     const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/battle/pets', {
@@ -1116,20 +1104,22 @@ export async function queryGlassInventory(credentials: Credentials, zone: 0 | 1,
     // An absent list is a schema error, not an empty inventory.
     const rows = ['pets', 'pet_list', 'list', 'items', 'records'].map((key) => root[key]).find(Array.isArray);
     if (!rows) throw new Error('上游未返回可识别的炫彩列表，无法完整统计。');
+    if (page === 1) {
+      totals = {
+        dazzling: profileCount(root.dazzling_pet_count),
+        shiny: profileCount(root.shiny_pet_count),
+        great: profileCount(root.great_pet_count),
+        averageLevel: finiteNumber(root.average_pet_level),
+        listTotal: profileCount(root.total) ?? profileCount(root.total_count),
+      };
+          }
     const total = profileCount(root.total ?? root.total_count);
     if (expectedTotal !== undefined && total !== undefined && total !== expectedTotal) throw new Error('查询期间精灵列表发生变化，请刷新重试。');
     expectedTotal ??= total;
     const pageNumber = profileCount(root.page_no);
     if (pageNumber !== undefined && pageNumber !== page) throw new Error('上游返回页码异常，请刷新重试。');
-    for (const raw of rows) {
-      const pet = parseGlassPet(raw, rowCount++);
-      if (pet.key.startsWith('gid:')) {
-        if (seenGids.has(pet.key)) throw new Error('上游分页重复返回同一精灵，请刷新重试。');
-        seenGids.add(pet.key);
-      }
-      pets.push(pet);
-    }
-    if (expectedTotal !== undefined && rowCount > expectedTotal) throw new Error('上游列表总数与明细不一致，请刷新重试。');
+    for (const raw of rows) pets.push(parseGlassPet(raw, rowCount++));
+        if (expectedTotal !== undefined && rowCount > expectedTotal) throw new Error('上游列表总数与明细不一致，请刷新重试。');
     const totalPages = profileCount(root.total_pages);
     const pageSize = profileCount(root.page_size) || 100;
     const more = typeof root.has_more === 'boolean' ? root.has_more
@@ -1137,7 +1127,7 @@ export async function queryGlassInventory(credentials: Credentials, zone: 0 | 1,
         : expectedTotal !== undefined ? rowCount < expectedTotal : rows.length >= pageSize;
     if (!more) {
       if (expectedTotal !== undefined && rowCount !== expectedTotal) throw new Error('炫彩分页尚未完整返回，请刷新重试。');
-      return { pets, zone, fetchedAt: Date.now() };
+      return { pets, zone, fetchedAt: Date.now(), totals };
     }
     if (!rows.length) throw new Error('炫彩分页中断，无法展示不完整统计。');
   }

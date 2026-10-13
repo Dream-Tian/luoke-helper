@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { createEggCollectionStore, EggCounts } from '../shiny-eggs';
 
@@ -35,9 +36,13 @@ export function useEggCollection() {
 
   useEffect(() => {
     mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  useFocusEffect(useCallback(() => {
     const timer = setTimeout(() => { void load(); }, 0);
-    return () => { mounted.current = false; clearTimeout(timer); };
-  }, [load]);
+    return () => clearTimeout(timer);
+  }, [load]));
 
   const change = useCallback(async (id: string, delta: 1 | -1) => {
     if (!ready || pending.current) return false;

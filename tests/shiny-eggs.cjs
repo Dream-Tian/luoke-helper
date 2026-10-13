@@ -12,6 +12,9 @@ function screen(storage, options = {}) {
   let effects = [];
   let tree;
   let stopped = false;
+  let focused = true;
+  let focusEffect;
+  let focusCleanup;
   const same = (a, b) => a && b && a.length === b.length && a.every((item, i) => Object.is(item, b[i]));
   const react = {
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false) }),
@@ -43,6 +46,13 @@ function screen(storage, options = {}) {
     getItemAsync: async (key) => { if (options.readFails) throw new Error('read failed'); return storage.get(key) ?? null; },
     setItemAsync: async (key, value) => { if (options.writeFails) throw new Error('write failed'); storage.set(key, value); },
   };
+  const router = {
+    useFocusEffect: (effect) => react.useEffect(() => {
+      focusEffect = effect;
+      if (focused) focusCleanup = effect();
+      return () => { focusCleanup?.(); focusCleanup = undefined; focusEffect = undefined; };
+    }, [effect]),
+  };
   function load(file) {
     if (file.endsWith('.png')) return file;
     if (file.endsWith('.json')) return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -56,12 +66,17 @@ function screen(storage, options = {}) {
     vm.runInNewContext(source, { module, exports: module.exports, setTimeout, clearTimeout,
       require: (name) => name === 'react' ? react : name === 'react-native' ? rn : name === 'expo-secure-store' ? secureStore
         : name === 'react-native-safe-area-context' ? { useSafeAreaInsets: () => ({ bottom: 0 }) }
+          : name === 'expo-router' ? router
+          : name.endsWith('context/AppContext') ? { useEggBreedResults: () => ({ breedResult: options.breedResult, breedBusy: false }) }
+          : name.endsWith('components/BreedQueryPanel') ? { BreedQueryPanel: 'BreedQueryPanel' }
+          : name.endsWith('components/EggBreedViews') ? { EggBreedCard: 'EggBreedCard', EggBreedRow: 'EggBreedRow' }
+          : name.endsWith('components/ResultsList') ? { ResultsList: 'ResultsList' }
           : name.endsWith('components/ui') ? { ActionButton: 'ActionButton', Page: 'Page', PageHeader: 'PageHeader', Panel: 'Panel' }
             : load(path.resolve(path.dirname(resolved), name)),
     }, { filename: resolved });
     return module.exports;
   }
-  const Component = load(path.resolve(__dirname, '../src/app/shiny-eggs.tsx')).default;
+  const Component = load(path.resolve(__dirname, `../src/app/${options.screen === 'breed' ? 'breed-results' : 'shiny-eggs'}.tsx`)).default;
   const render = () => { position = 0; dirty = false; effects = []; tree = Component(); effects.forEach((effect) => effect()); };
   const flush = async () => {
     for (let i = 0; i < 15; i++) {
@@ -71,13 +86,19 @@ function screen(storage, options = {}) {
   };
   const nodes = (root = tree) => {
     if (!root || typeof root !== 'object' || root.type === 'Modal' && !root.props.visible) return [];
-    return [root, ...root.children.flatMap((child) => nodes(child))];
+    const children = root.type === 'ResultsList'
+      ? [...root.children, root.props.header, root.props.footer, ...(root.props.items.length ? [] : [root.props.empty])]
+      : root.children;
+    return [root, ...children.flatMap((child) => nodes(child))];
   };
   const label = (node) => node.props.accessibilityLabel || node.props.title;
   const find = (value) => nodes().find((node) => typeof label(node) === 'string' && label(node).startsWith(value));
   const text = () => nodes().filter((node) => node.type === 'Text').map((node) => node.children.join('')).join('\n');
   render();
-  return { flush, find, text, tree: () => tree, stop: () => { stopped = true; slots.forEach((slot) => slot?.cleanup?.()); } };
+  return { flush, find, text, nodes, tree: () => tree,
+    blur: () => { focused = false; focusCleanup?.(); focusCleanup = undefined; },
+    focus: () => { focused = true; focusCleanup = focusEffect?.(); },
+    stop: () => { stopped = true; slots.forEach((slot) => slot?.cleanup?.()); } };
 }
 
 (async () => {
@@ -203,6 +224,83 @@ function screen(storage, options = {}) {
   await instance.flush();
   assert.ok(instance.find('火红尾，已收集 2 枚'), 'retrying migration must not add the count twice');
   instance.stop();
+  const breedStorage = new Map([
+    ['rocom.shiny-eggs.v1.s1', JSON.stringify({ '3011': 2, '3029': 0 })],
+    ['rocom.shiny-eggs.v1.s3', JSON.stringify({ '3020': 1 })],
+  ]);
+  const breedOptions = { screen: 'breed', breedResult: {
+    query: '恶魔狼', targetName: '恶魔狼', gender: '雄性', partnerGender: '雌性', targetGroups: ['动物组'], notice: '',
+    matches: [
+      { id: '3011', eggConfId: '3011001', name: '恶魔狼', hasShiningProbability: true },
+      { id: '3011', eggConfId: '3011006', name: '恶魔狼', hasShiningProbability: true },
+      { id: '3029', eggConfId: '3029007', name: '奇丽草', hasShiningProbability: true },
+      { id: '3020', eggConfId: '3020004', name: '地鼠', formLabel: '枯水期的样子', hasShiningProbability: true },
+      { id: '3454', eggConfId: '3454004', name: '地鼠', formLabel: '储水时的样子', hasShiningProbability: true },
+      { id: '3072', eggConfId: '3072001', name: '普通精灵', hasShiningProbability: false },
+      { id: '9999', eggConfId: '9999001', name: '尚未列入收集图鉴的精灵', hasShiningProbability: true },
+    ],
+  } };
+  instance = screen(breedStorage, breedOptions);
+  const shinySwitch = () => instance.find('筛选出有异色的精灵');
+  const missingSwitch = () => instance.find('筛选没有对应异色蛋的精灵');
+  const resultList = () => instance.nodes().find((node) => node.type === 'ResultsList');
+  const resultIds = () => Array.from(resultList().props.items, (item) => item.id);
+  assert.equal(missingSwitch().props.disabled, true, 'collection records must be read before missing-egg filtering is available');
+  await instance.flush();
+  assert.equal(missingSwitch().props.disabled, false);
+  assert.equal(resultIds().length, 7);
+  missingSwitch().props.onValueChange(true);
+  await instance.flush();
+  assert.equal(shinySwitch().props.value, true, 'enabling missing-egg filtering also enables the shiny filter');
+  assert.equal(missingSwitch().props.value, true);
+  assert.deepEqual(resultIds(), ['3029', '3454', '9999'], 'match saved counts by pet/form ID, combining egg configurations while separating same-name forms');
+  assert.match(instance.text(), /共找到 3 个精灵形态/);
+  shinySwitch().props.onValueChange(false);
+  await instance.flush();
+  assert.equal(missingSwitch().props.value, false, 'disabling the shiny filter also disables missing-egg filtering');
+  assert.equal(resultIds().length, 7);
+  shinySwitch().props.onValueChange(true);
+  await instance.flush();
+  assert.equal(missingSwitch().props.value, false, 'enabling the shiny filter alone must not enable missing-egg filtering');
+  assert.equal(resultIds().length, 6);
+  missingSwitch().props.onValueChange(true);
+  await instance.flush();
+  missingSwitch().props.onValueChange(false);
+  await instance.flush();
+  assert.equal(shinySwitch().props.value, true, 'disabling missing-egg filtering preserves the shiny filter');
+  assert.equal(resultIds().length, 6);
+  missingSwitch().props.onValueChange(true);
+  await instance.flush();
+  instance.nodes().find((node) => node.type === 'Pressable' && node.children.some((child) => child.type === 'Text' && child.children.join('') === '列表')).props.onPress();
+  await instance.flush();
+  assert.equal(resultList().props.columns, 1);
+  assert.deepEqual(resultIds(), ['3029', '3454', '9999'], 'list and card modes share the same filtered results');
+  assert.equal(resultList().props.renderItem(resultList().props.items[0]).type, 'EggBreedRow');
+  instance.blur();
+  breedStorage.set('rocom.shiny-eggs.v1.s1', JSON.stringify({ '3011': 2, '3029': 1 }));
+  breedStorage.set('rocom.shiny-eggs.v1.s3', JSON.stringify({ '3020': 1, '3454': 1 }));
+  instance.focus();
+  await instance.flush();
+  assert.deepEqual(resultIds(), ['9999'], 'returning from the collection page refreshes newly collected eggs');
+  instance.blur();
+  breedStorage.set('rocom.shiny-eggs.v1.s1', JSON.stringify({ '3011': 2 }));
+  instance.focus();
+  await instance.flush();
+  assert.deepEqual(resultIds(), ['3029', '9999'], 'decrementing a collected egg to zero makes the species eligible again');
+  instance.stop();
+  breedOptions.readFails = true;
+  instance = screen(breedStorage, breedOptions);
+  await instance.flush();
+  assert.equal(missingSwitch().props.disabled, true, 'a failed collection read must not classify saved eggs as missing');
+  assert.match(instance.text(), /无法读取收集记录/);
+  assert.equal(resultIds().length, 7);
+  instance.blur();
+  breedOptions.readFails = false;
+  instance.focus();
+  await instance.flush();
+  assert.equal(missingSwitch().props.disabled, false, 're-entering the screen retries a failed read');
+  instance.stop();
   console.log('PASS: egg confirmation, cancellation, duplicate taps, x1/x2, season isolation, restart, filters, decrement, and storage failure/retry.');
   console.log('PASS: Firetail moves into S1, preserving saved counts without double counting or restoring cleared counts.');
+  console.log('PASS: breeding switches enforce dependent shiny filters, distinguish forms, read saved egg counts, refresh on focus, and recover from storage failures.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });
