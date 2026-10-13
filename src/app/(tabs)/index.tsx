@@ -7,6 +7,7 @@ import { EggQueryPanel } from '../../components/EggQueryPanel';
 import { useDashboardData } from '../../context/AppContext';
 import { MerchantGood } from '../../rocom';
 import { colors } from '../../theme';
+import { CachedImage } from '../../components/CachedImage';
 
 function countdownToMerchant(now: number, nextRefreshAt?: number): { label: string; time: string } {
   if (nextRefreshAt && nextRefreshAt > now) {
@@ -69,12 +70,12 @@ function MerchantFooter({ nextRefreshAt, updatedAt, fetchedAt }: {
 }
 
 function MerchantItemCard({ item }: { item: MerchantGood }) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImage, setFailedImage] = useState<string>();
   return (
     <View style={styles.merchantItem}>
       <View style={styles.merchantImageBox}>
-        {item.image && !imageFailed ? (
-          <Image source={{ uri: item.image }} style={styles.merchantImage} resizeMode="contain" onError={() => setImageFailed(true)} />
+        {item.image && item.image !== failedImage ? (
+          <CachedImage source={{ uri: item.image }} style={styles.merchantImage} onError={() => setFailedImage(item.image)} />
         ) : (
           <Text style={styles.merchantFallback}>✦</Text>
         )}
@@ -174,6 +175,7 @@ export default function DashboardScreen() {
                 <Text style={styles.mutedText}>{apiKeyConfigured ? '当前没有可展示的在售商品' : '正在准备查询服务…'}</Text>
               </View>
             )}
+            {merchant?.goods.length && merchantError ? <Text style={styles.mutedText}>{merchantError}</Text> : null}
             <MerchantFooter
               nextRefreshAt={merchant?.nextRefreshAt}
               updatedAt={merchant?.updatedAt}
@@ -244,8 +246,8 @@ const styles = StyleSheet.create({
   countdownPill: { overflow: 'hidden', borderRadius: 99, color: '#4973d4', backgroundColor: '#edf3ff', paddingHorizontal: 8, paddingVertical: 4, fontSize: 9, fontWeight: '800' },
   updateText: { color: '#a0a3ad', fontSize: 8, flex: 1, textAlign: 'right' },
   featuresPanel: { padding: 12 },
-  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 8, rowGap: 7 },
-  featureTile: { width: '19%', alignItems: 'center', minHeight: 48 },
+  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, rowGap: 7 },
+  featureTile: { width: '20%', maxWidth: 72, alignItems: 'center', minHeight: 48 },
   featureTileInner: { width: '100%', alignItems: 'center' },
   featureIcon: { width: 26, height: 26, borderRadius: 8, backgroundColor: '#f5f4ef', borderWidth: 1, borderColor: '#e7e4d9', alignItems: 'center', justifyContent: 'center' },
   featureIconSelected: { backgroundColor: '#e8f3ff', borderColor: '#c9e1fb' },

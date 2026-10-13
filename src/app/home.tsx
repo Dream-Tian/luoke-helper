@@ -7,6 +7,7 @@ import { ActionButton, AppTabBar, HomeFeatureIcon, Page, PageHeader, Panel, Sect
 import { useHomeData } from '../context/AppContext';
 import { HomeEggState, homeEggStatusText, PetDetail, PetMedal } from '../rocom';
 import { colors } from '../theme';
+import { CachedImage } from '../components/CachedImage';
 
 const tutorialSteps = [
   '在“我的”页面绑定游戏 UID，打开家园查询后自动读取。',
@@ -52,7 +53,7 @@ function PetAvatar({ image: primary, fallbackImage, baseId, full = false, small 
     .find((url) => url && !failedImages.includes(url));
   return (
     <View style={[styles.avatarFrame, full && styles.avatarFrameFull, small && styles.avatarFrameSmall]}>
-      {image ? <Image source={{ uri: image }} style={[styles.avatar, full && styles.avatarFull, small && styles.avatarSmall]} resizeMode="contain" onError={() => setFailedImages((failed) => [...failed, image])} /> : <Text style={styles.avatarFallback}>✦</Text>}
+      {image ? <CachedImage source={{ uri: image }} style={[styles.avatar, full && styles.avatarFull, small && styles.avatarSmall]} onError={() => setFailedImages((failed) => [...failed, image])} /> : <Text style={styles.avatarFallback}>✦</Text>}
     </View>
   );
 }

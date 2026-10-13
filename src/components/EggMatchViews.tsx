@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { EggMatch } from '../rocom';
 import { colors } from '../theme';
+import { CachedImage } from './CachedImage';
 
 const typeColors: Record<string, string> = { 萌: '#ef78a5', 冰: '#79c4e4', 水: '#68b8e4', 幽: '#a956d4', 火: '#ea7949', 翼: '#60c1b9', 草: '#67b77b', 机械: '#56bbae', 魔: '#d65b72', 普通: '#aaa399', 土: '#bc945a', 电: '#e4b833', 毒: '#a76fbc', 武: '#c58265', 龙: '#7f7bcc', 石: '#a5a083', 虫: '#a5be5d' };
 
 function PetImage({ item, size }: { item: EggMatch; size: number }) {
-  const [failed, setFailed] = useState(false);
-  return item.image && !failed
-    ? <Image source={{ uri: item.image }} resizeMode="contain" style={{ width: size, height: size }} onError={() => setFailed(true)} accessibilityLabel={item.name} />
+  const [failed, setFailed] = useState<string>();
+  return item.image && failed !== item.image
+    ? <CachedImage source={{ uri: item.image }} style={{ width: size, height: size }} onError={() => setFailed(item.image)} accessibilityLabel={item.name} />
     : <Text style={styles.fallback}>✦</Text>;
 }
 
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
   sizeBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.cream, borderWidth: 1, borderColor: '#efdfc7', borderRadius: 99, paddingHorizontal: 5, paddingVertical: 2 },
   medalIcon: { width: 13, height: 13 },
   sizeText: { color: '#92652f', fontSize: 9, fontWeight: '700' },
-  listRow: { flexDirection: 'row', gap: 11, paddingVertical: 17, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  listRow: { flex: 1, flexDirection: 'row', gap: 11, paddingVertical: 17, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   listAvatar: { width: 69, height: 69, borderRadius: 35, backgroundColor: colors.lavender, justifyContent: 'center', alignItems: 'center' },
   listBody: { flex: 1, minWidth: 0, justifyContent: 'center' },
   listTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 5 },

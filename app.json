@@ -18,7 +18,8 @@
           "configureAndroidBackup": true
         }
       ],
-      "expo-router"
+      "expo-router",
+      "expo-image"
     ],
     "ios": {
       "supportsTablet": false,

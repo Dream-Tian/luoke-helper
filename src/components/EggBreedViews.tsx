@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { EggPartner } from '../rocom';
 import { colors } from '../theme';
+import { CachedImage } from './CachedImage';
 
 function PartnerImage({ item, size }: { item: EggPartner; size: number }) {
-  const [failed, setFailed] = useState(false);
-  return item.image && !failed
-    ? <Image source={{ uri: item.image }} resizeMode="contain" style={{ width: size, height: size }} onError={() => setFailed(true)} accessibilityLabel={item.name} />
+  const [failed, setFailed] = useState<string>();
+  return item.image && failed !== item.image
+    ? <CachedImage source={{ uri: item.image }} style={{ width: size, height: size }} onError={() => setFailed(item.image)} accessibilityLabel={item.name} />
     : <Text style={styles.fallback}>✦</Text>;
 }
 
@@ -55,7 +56,7 @@ const styles = StyleSheet.create({
   targetBadge: { alignSelf: 'flex-start', color: colors.green, backgroundColor: colors.mint, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1, fontSize: 8, fontWeight: '800' },
   shinyBadge: { alignSelf: 'flex-start', color: '#9b6a24', backgroundColor: '#fff3d8', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1, fontSize: 8, fontWeight: '800' },
   groupText: { color: colors.muted, fontSize: 8, lineHeight: 11 },
-  row: { flexDirection: 'row', gap: 8, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  row: { flex: 1, flexDirection: 'row', gap: 8, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   rowAvatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.mint, justifyContent: 'center', alignItems: 'center' },
   rowBody: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
   rowTitle: { flexDirection: 'row', alignItems: 'center', gap: 5 },

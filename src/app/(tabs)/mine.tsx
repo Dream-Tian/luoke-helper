@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { ActionButton, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
 import { useHomeData, useProfileData, useSettingsActions } from '../../context/AppContext';
 import { colors } from '../../theme';
+import { CachedImage } from '../../components/CachedImage';
 
 export default function MineScreen() {
   const { ready, uid, bindUid, homeError } = useHomeData();
@@ -41,7 +42,7 @@ export default function MineScreen() {
         <Panel style={styles.identityPanel}>
           <View style={styles.identityRow}>
             <View style={styles.avatar}>
-              {current?.avatarUrl ? <Image source={{ uri: current.avatarUrl }} style={styles.avatarImage} resizeMode="contain" /> : null}
+              {current?.avatarUrl ? <CachedImage source={{ uri: current.avatarUrl }} style={styles.avatarImage} /> : null}
               {!current?.avatarUrl ? <Svg width={29} height={29} viewBox="0 0 24 24">
                 <Circle cx={12} cy={7.5} r={3.8} fill="none" stroke={colors.purple} strokeWidth={1.8} />
                 <Path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2" fill="none" stroke={colors.purple} strokeWidth={1.8} strokeLinecap="round" />

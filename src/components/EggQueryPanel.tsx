@@ -23,13 +23,8 @@ export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQ
 
   return (
     <Panel style={styles.panel}>
-      <View style={styles.heading}>
-        <View style={styles.headingCopy}>
-          <SectionTitle title="查蛋鉴定" detail="按尺寸反查精灵" />
-          <Text style={styles.subheading}>输入精灵蛋显示的身高和体重</Text>
-        </View>
-        <View style={styles.badge}><Text style={styles.badgeText}>✦</Text></View>
-      </View>
+      <SectionTitle title="查蛋鉴定" />
+      <Text style={styles.subheading}>输入精灵蛋显示的身高和体重</Text>
       <View style={styles.inputRow}>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>蛋身高 / m</Text>
@@ -56,11 +51,7 @@ export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQ
 
 const styles = StyleSheet.create({
   panel: { padding: 14 },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  headingCopy: { flex: 1 },
   subheading: { color: colors.muted, fontSize: 10, marginTop: 4 },
-  badge: { width: 35, height: 35, borderRadius: 12, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#da9b32', fontSize: 20, fontWeight: '900' },
   inputRow: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 11 },
   inputGroup: { flex: 1 },
   inputLabel: { color: '#6f7380', fontSize: 10, fontWeight: '800', marginBottom: 5 },

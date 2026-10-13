@@ -16,7 +16,7 @@ function client(handler) {
   const requests = [];
   vm.runInNewContext(source, {
     module, exports: module.exports,
-    require: (name) => { if (name === './glass') { const glassSource = ts.transpileModule(fs.readFileSync(`${__dirname}/../src/glass.ts`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText; const glassModule = { exports: {} }; vm.runInNewContext(glassSource, { module: glassModule, exports: glassModule.exports, require: () => JSON.parse(fs.readFileSync(`${__dirname}/../src/data/glass-catalog.json`, 'utf8')) }); return glassModule.exports; } return require(`${__dirname}/../src/${name}`); }, URL, AbortController, Date: FixtureDate,
+    require: (name) => { if (name === './reference-cache') return require('./helpers/load-source.cjs')()('reference-cache'); if (name === './glass') { const glassSource = ts.transpileModule(fs.readFileSync(`${__dirname}/../src/glass.ts`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText; const glassModule = { exports: {} }; vm.runInNewContext(glassSource, { module: glassModule, exports: glassModule.exports, require: () => JSON.parse(fs.readFileSync(`${__dirname}/../src/data/glass-catalog.json`, 'utf8')) }); return glassModule.exports; } return require(`${__dirname}/../src/${name}`); }, URL, AbortController, Date: FixtureDate,
     setTimeout: (callback, delay) => delay === 5000 ? setTimeout(callback, 0) : setTimeout(callback, delay), clearTimeout,
     fetch: async (url, options) => {
       const request = { path: new URL(url).pathname, options };

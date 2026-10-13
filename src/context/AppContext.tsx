@@ -2,7 +2,8 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, getMerchantInfo, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
+import { bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
+import { useMerchant } from '../hooks/useMerchant';
 
 import { GlassInventory } from '../glass';
 
@@ -181,9 +182,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const worldRef = useRef<WorldSnapshot | null>(null);
   const worldRequest = useRef(0);
   const worldInFlight = useRef<{ uid: string; promise: Promise<void> } | null>(null);
-  const [merchant, setMerchant] = useState<MerchantSnapshot | null>(null);
-  const [merchantBusy, setMerchantBusy] = useState(false);
-  const [merchantError, setMerchantError] = useState('');
   const [eggResult, setEggResult] = useState<EggSizeResult | null>(null);
   const [eggBusy, setEggBusy] = useState(false);
   const [eggError, setEggError] = useState('');
@@ -253,27 +251,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     return () => { mounted = false; };
   }, []);
 
-  const refreshMerchant = useCallback(async (refresh = false) => {
-    if (!apiKeyRef.current) {
-      setMerchantError('此安装包未配置有效的 API Key，请重新构建。');
-      return;
-    }
-    setMerchantBusy(true);
-    setMerchantError('');
-    try {
-      setMerchant(await getMerchantInfo(await credentials(false), refresh));
-    } catch (error) {
-      setMerchantError(error instanceof Error ? error.message : '远行商人数据暂时不可用。');
-    } finally {
-      setMerchantBusy(false);
-    }
-  }, [credentials]);
-
-  useEffect(() => {
-    if (!ready || !apiKeyConfigured) return;
-    const timer = setTimeout(() => void refreshMerchant(false), 0);
-    return () => clearTimeout(timer);
-  }, [ready, apiKeyConfigured, refreshMerchant]);
+  const { merchant, merchantBusy, merchantError, refreshMerchant } = useMerchant(ready && apiKeyConfigured, credentials);
 
   useEffect(() => {
     if (!loginTicket) return;

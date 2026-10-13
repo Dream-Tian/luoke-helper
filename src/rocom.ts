@@ -1,6 +1,7 @@
 import natureOptions from './data/pet-natures.json';
 import legendaryNpcOptions from './data/legendary-npcs.json';
 import { GlassInventory, GlassPet, parseGlassPet } from './glass';
+import { createReferenceCache } from './reference-cache';
 
 // RoCom wiki/options pet.natures snapshot; unknown IDs remain unknown.
 const NATURES: Record<string, { name: string; summary: string }> = natureOptions;
@@ -128,6 +129,9 @@ export type MerchantGood = {
   category?: string;
   price?: string | number;
   limit?: string | number;
+  startsAt?: number;
+  endsAt?: number;
+  round?: number;
 };
 
 export type MerchantSnapshot = {
@@ -179,6 +183,7 @@ export type EggSizeResult = {
 
 export type EggPartner = {
   id: string;
+  eggConfId: string;
   name: string;
   formLabel?: string;
   image?: string;
@@ -660,30 +665,29 @@ function petMedals(pet: PetDetail, profile: Record<string, any>): Pick<PetDetail
   };
 }
 
-const speciesProfileCache = new Map<string, { value: Record<string, any>; expiresAt: number }>();
-const speciesProfilePending = new Map<string, Promise<Record<string, any>>>();
+const REFERENCE_TTL_MS = 24 * 60 * 60 * 1000;
+const speciesProfiles = createReferenceCache<Record<string, any>>('pet-profiles', REFERENCE_TTL_MS,
+  (value, id): value is Record<string, any> => {
+    const profile = asObject(value);
+    return ['pet_id', 'name', 'icon', 'body_size', 'egg_groups', 'egg_group_names', 'gender_ratio'].some((key) => key in profile)
+      && (profile.pet_id === undefined || petWikiId(profile.pet_id) === id);
+  });
+const speciesProfileFailures = new Map<string, number>();
 
 async function petSpeciesProfile(credentials: Credentials, id: string): Promise<Record<string, any>> {
-  const cached = speciesProfileCache.get(id);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
-  const pending = speciesProfilePending.get(id);
-  if (pending) return pending;
-  const request = (async () => {
-    try {
+  if ((speciesProfileFailures.get(id) ?? 0) > Date.now()) return {};
+  try {
+    return await speciesProfiles.get(id, async () => {
       const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', `/api/v1/games/rocom/wiki/pets/${encodeURIComponent(id)}/profile`, { timeoutMs: 15000 });
       const value = dataFrom(payload);
       if (value.pet_id !== undefined && petWikiId(value.pet_id) !== id) throw new Error('图鉴形态不匹配');
-      speciesProfileCache.set(id, { value, expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
+      speciesProfileFailures.delete(id);
       return value;
-    } catch {
-      speciesProfileCache.set(id, { value: {}, expiresAt: Date.now() + 60 * 1000 });
-      return {};
-    } finally {
-      speciesProfilePending.delete(id);
-    }
-  })();
-  speciesProfilePending.set(id, request);
-  return request;
+    });
+  } catch {
+    speciesProfileFailures.set(id, Date.now() + 60 * 1000);
+    return {};
+  }
 }
 
 async function enrichPetDetails(credentials: Credentials, pets: PetDetail[]): Promise<PetDetail[]> {
@@ -1192,6 +1196,11 @@ function firstValue(...values: unknown[]): unknown {
 function normalizeMerchantGood(raw: Record<string, any>, category: string, activity: Record<string, any>, now: number): MerchantGood | null {
   const start = toTimestamp(firstValue(raw.start_time, raw.startTime, activity.start_time, activity.startTime));
   const end = toTimestamp(firstValue(raw.end_time, raw.endTime, activity.end_time, activity.endTime));
+  const rawRound = finiteNumber(raw.round);
+  const round = rawRound !== undefined && Number.isInteger(rawRound) && rawRound >= 0 && rawRound <= 4 ? rawRound : undefined;
+  const hour = new Date(now + 8 * 60 * 60 * 1000).getUTCHours();
+  const currentRound = hour < 8 ? 0 : Math.floor((hour - 8) / 4) + 1;
+  if (round !== undefined && round > 0 && round !== currentRound) return null;
   if (start !== undefined && now < start) return null;
   if (end !== undefined && now >= end) return null;
   return {
@@ -1200,6 +1209,9 @@ function normalizeMerchantGood(raw: Record<string, any>, category: string, activ
     category,
     price: firstValue(raw.price, raw.cost) as string | number | undefined,
     limit: firstValue(raw.buy_limit_num, raw.buyLimitNum, raw.limit) as string | number | undefined,
+    startsAt: start,
+    endsAt: end,
+    round,
   } satisfies MerchantGood;
 }
 
@@ -1229,32 +1241,33 @@ export async function getMerchantInfo(credentials: Credentials, refresh = false)
     .map((item) => normalizeMerchantGood(item, category, activity, now))
     .filter((item): item is MerchantGood => item !== null));
 
-  // Some legacy responses expose only the activity array, without per-item dates.
-  // Keep those items visible when the service has not supplied any time bounds.
+  // Legacy responses can omit all time bounds. Keep their display behavior, while
+  // the round cache validator still refuses to treat unbounded data as a new round.
   const activityHasBounds = toTimestamp(activity.start_time ?? activity.startTime) !== undefined
     || toTimestamp(activity.end_time ?? activity.endTime) !== undefined;
   const itemHasBounds = entries.some(([, items]) => items.some((item) => {
     if (!item || typeof item !== 'object') return false;
     const raw = item as Record<string, any>;
-    return toTimestamp(raw.start_time ?? raw.startTime) !== undefined || toTimestamp(raw.end_time ?? raw.endTime) !== undefined;
+    return toTimestamp(raw.start_time ?? raw.startTime) !== undefined
+      || toTimestamp(raw.end_time ?? raw.endTime) !== undefined
+      || finiteNumber(raw.round) !== undefined;
   }));
   if (!goods.length && activities.length && !activityHasBounds && !itemHasBounds) {
-    goods = [
-      ...(['get_props', 'get_extra_props', 'get_pets'] as const).flatMap((key, index) => {
-        const category = ['道具', '额外道具', '精灵'][index];
-        const items = Array.isArray(activity[key]) ? activity[key] : [];
-        return items
-          .filter((item: unknown): item is Record<string, any> => Boolean(item) && typeof item === 'object')
-          .map((item: Record<string, any>) => ({
-            name: String(firstValue(item.name, item.goods_name, item.item_name, item.title) || '未知商品'),
-            image: firstValue(item.icon_url, item.iconUrl, item.image_url, item.image) as string | undefined,
-            category,
-            price: firstValue(item.price, item.cost) as string | number | undefined,
-            limit: firstValue(item.buy_limit_num, item.buyLimitNum, item.limit) as string | number | undefined,
-          }));
-      }),
-    ];
+    goods = (['get_props', 'get_extra_props', 'get_pets'] as const).flatMap((key, index) => {
+      const category = ['道具', '额外道具', '精灵'][index];
+      const items = Array.isArray(activity[key]) ? activity[key] : [];
+      return items
+        .filter((item: unknown): item is Record<string, any> => Boolean(item) && typeof item === 'object')
+        .map((item: Record<string, any>) => ({
+          name: String(firstValue(item.name, item.goods_name, item.item_name, item.title) || '未知商品'),
+          image: firstValue(item.icon_url, item.iconUrl, item.image_url, item.image) as string | undefined,
+          category,
+          price: firstValue(item.price, item.cost) as string | number | undefined,
+          limit: firstValue(item.buy_limit_num, item.buyLimitNum, item.limit) as string | number | undefined,
+        }));
+    });
   }
+
   const unique = new Map<string, MerchantGood>();
   goods.forEach((item) => unique.set(`${item.category}:${item.name}`, item));
   const updatedAt = firstValue(root.updated_at, root.update_time, root.updatedAt, root.timestamp);
@@ -1328,10 +1341,21 @@ function normalizeEggMatch(raw: Record<string, any>, boundaryMatch: boolean, hei
   };
 }
 
-let eggCatalogCache: { apiKey: string; expiresAt: number; items: Record<string, any>[] } | undefined;
+function validEggCatalog(value: unknown): value is Record<string, any>[] {
+  return Array.isArray(value) && value.length > 0 && value.every((item) => {
+    const confId = finiteNumber(item?.egg_conf_id);
+    return confId !== undefined && Number.isSafeInteger(confId) && confId > 0
+      && Boolean(sizeRange(item.egg_size?.height, 'height') && sizeRange(item.egg_size?.weight, 'weight'));
+  });
+}
+
+const eggCatalog = createReferenceCache('egg-catalog', REFERENCE_TTL_MS, validEggCatalog, 2);
 
 async function getEggCatalog(credentials: Credentials, onProgress?: (completed: number, total: number) => void): Promise<Record<string, any>[]> {
-  if (eggCatalogCache?.apiKey === credentials.apiKey && eggCatalogCache.expiresAt > Date.now()) return eggCatalogCache.items;
+  return eggCatalog.get(credentials.apiKey, () => fetchEggCatalog(credentials, onProgress));
+}
+
+async function fetchEggCatalog(credentials: Credentials, onProgress?: (completed: number, total: number) => void): Promise<Record<string, any>[]> {
   const items = new Map<string, Record<string, any>>();
   let page = 1;
   while (true) {
@@ -1354,7 +1378,6 @@ async function getEggCatalog(credentials: Credentials, onProgress?: (completed: 
   }
   if (!items.size) throw new Error('精灵蛋图鉴暂时为空，请稍后重试。');
   const catalog = [...items.values()];
-  eggCatalogCache = { apiKey: credentials.apiKey, expiresAt: Date.now() + 15 * 60 * 1000, items: catalog };
   return catalog;
 }
 
@@ -1461,6 +1484,7 @@ function normalizeEggPartner(raw: Record<string, any>, sharedGroups: string[], i
   const groups = eggGroupNames(raw);
   return {
     id: String(id),
+    eggConfId: String(raw.egg_conf_id),
     name: String(firstValue(pet.name, raw.name) || '未知精灵'),
     formLabel: pet.form && pet.form !== '本来的样子' ? String(pet.form) : undefined,
     image: firstValue(pet.icon, raw.icon, pet.small_icon, raw.small_icon, raw.pet_img_url, raw.pet_icon_url, raw.petImage) as string | undefined,

@@ -1,4 +1,5 @@
 import React from 'react';
+import '../reference-storage';
 import { Stack } from 'expo-router';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';

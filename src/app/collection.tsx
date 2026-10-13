@@ -5,6 +5,7 @@ import { useAccount, useCollectionData, useHomeData } from '../context/AppContex
 import { CollectionKind } from '../rocom';
 import { Page, PageHeader, Panel } from '../components/ui';
 import { colors } from '../theme';
+import { CachedImage } from '../components/CachedImage';
 
 const titles: Record<CollectionKind, string> = {
   missing: '未收集精灵',
@@ -61,7 +62,7 @@ export default function CollectionScreen() {
           </View>}
           ListEmptyComponent={collectionBusy ? <View style={styles.state}><ActivityIndicator color={colors.purple} /><Text style={styles.stateMessage}>正在读取收集数据…</Text></View> : collectionError ? <View style={styles.state}><Text style={styles.error}>{collectionError}</Text><Pressable accessibilityRole="button" onPress={() => void loadCollection(kind, true)} style={styles.backAction}><Text style={styles.backActionText}>重试</Text></Pressable></View> : <View style={styles.state}><Text style={styles.stateTitle}>{kind === 'missing' ? '暂无未收集精灵' : '暂无记录'}</Text><Text style={styles.stateMessage}>{kind === 'missing' ? '当前图鉴已经全部收集。' : '上游暂未返回该分类数据。'}</Text></View>}
           renderItem={({ item }) => <View style={styles.petCard}>
-            <View style={styles.petImageBox}>{item.image ? <Image source={{ uri: item.image }} style={styles.petImage} resizeMode="contain" /> : <Image source={icons[kind]} style={styles.fallbackImage} resizeMode="contain" />}</View>
+            <View style={styles.petImageBox}>{item.image ? <CachedImage source={{ uri: item.image }} style={styles.petImage} /> : <Image source={icons[kind]} style={styles.fallbackImage} resizeMode="contain" />}</View>
             <Text style={styles.petName} numberOfLines={2}>{item.name}</Text>
             {item.level !== undefined ? <Text style={styles.petLevel}>Lv.{item.level}</Text> : null}
           </View>}

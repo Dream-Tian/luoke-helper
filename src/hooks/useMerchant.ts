@@ -1,0 +1,117 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import { Credentials, getMerchantInfo, MerchantSnapshot } from '../rocom';
+import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, MERCHANT_RETRY_MS, MerchantCache, merchantPeriod, readMerchantCache } from '../merchant';
+
+export function useMerchant(enabled: boolean, credentials: (withToken?: boolean) => Promise<Credentials>) {
+  const [merchant, setMerchant] = useState<MerchantSnapshot | null>(null);
+  const [merchantBusy, setMerchantBusy] = useState(false);
+  const [merchantError, setMerchantError] = useState('');
+  const [cacheLoaded, setCacheLoaded] = useState(false);
+  const cache = useRef<MerchantCache | null>(null);
+  const inFlight = useRef<Promise<void> | null>(null);
+  const mounted = useRef(false);
+  const active = useRef(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const saved = readMerchantCache(await SecureStore.getItemAsync(MERCHANT_CACHE_KEY));
+        if (cancelled) return;
+        if (isCurrentMerchantCache(saved)) {
+          cache.current = saved;
+          setMerchant(saved.snapshot);
+        }
+      } catch {
+        // A cache read failure must not stop the current round from being fetched.
+      } finally {
+        if (!cancelled) setCacheLoaded(true);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [enabled]);
+
+  const refreshMerchant = useCallback(async (refresh = false) => {
+    if (!enabled || !cacheLoaded) return;
+    const now = Date.now();
+    const period = merchantPeriod(now);
+    const current = isCurrentMerchantCache(cache.current, now);
+    if (!current) setMerchant(null);
+    if (inFlight.current) return inFlight.current;
+    if (!refresh && current) return;
+    setMerchantBusy(true);
+    setMerchantError('');
+    let request!: Promise<void>;
+    request = (async () => {
+      try {
+        const result = await getMerchantInfo(await credentials(false), refresh || period.round > 0);
+        const receivedAt = Date.now();
+        if (!mounted.current || merchantPeriod(receivedAt).start !== period.start) return;
+        if (!isCurrentMerchant(result, receivedAt)) {
+          setMerchantError('本轮商品尚未更新，稍后自动重试…');
+          return;
+        }
+        const snapshot = { ...result, nextRefreshAt: period.round > 0 ? period.end : result.nextRefreshAt };
+        cache.current = { periodStart: period.start, snapshot };
+        setMerchant(snapshot);
+        try {
+          await SecureStore.setItemAsync(MERCHANT_CACHE_KEY, JSON.stringify(cache.current));
+        } catch {
+          if (mounted.current && merchantPeriod().start === period.start) {
+            setMerchantError('本轮商品已读取，但本机缓存保存失败，重启后需重新获取。');
+          }
+        }
+      } catch (error) {
+        if (mounted.current && merchantPeriod().start === period.start) {
+          setMerchantError(error instanceof Error ? error.message : '远行商人数据暂时不可用。');
+        }
+      } finally {
+        if (inFlight.current === request) inFlight.current = null;
+        if (mounted.current) setMerchantBusy(false);
+      }
+    })();
+    inFlight.current = request;
+    return request;
+  }, [enabled, cacheLoaded, credentials]);
+
+  useEffect(() => {
+    if (!enabled || !cacheLoaded) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    active.current = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
+    const sync = async () => {
+      if (cancelled || !active.current) return;
+      const attemptedPeriod = merchantPeriod();
+      await refreshMerchant();
+      if (cancelled || !active.current) return;
+      const now = Date.now();
+      const period = merchantPeriod(now);
+      const delay = attemptedPeriod.start !== period.start ? 0
+        : isCurrentMerchantCache(cache.current, now) || period.round === 0 ? period.end - now
+          : Math.min(MERCHANT_RETRY_MS, period.end - now);
+      clearTimeout(timer);
+      timer = setTimeout(() => { void sync(); }, Math.max(0, delay));
+    };
+    timer = setTimeout(() => { void sync(); }, 0);
+    const subscription = AppState.addEventListener('change', (state) => {
+      active.current = state === 'active';
+      clearTimeout(timer);
+      if (active.current) timer = setTimeout(() => { void sync(); }, 0);
+    });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [enabled, cacheLoaded, refreshMerchant]);
+
+  return { merchant, merchantBusy, merchantError, refreshMerchant };
+}

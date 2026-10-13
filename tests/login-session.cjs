@@ -67,6 +67,7 @@ function app(storage, options = {}) {
     module, exports: module.exports, Map, Date, Error,
     require: (name) => name === 'react' ? react : name === 'expo-secure-store' ? secureStore
       : name === 'expo-crypto' ? { randomUUID: () => 'test-uuid' }
+        : name.endsWith('/hooks/useMerchant') ? { useMerchant: () => ({ merchant: null, merchantBusy: false, merchantError: '', refreshMerchant: async () => {} }) }
         : name.endsWith('private-config.json') ? { apiKey: 'test-key' } : api,
     setTimeout: () => 1, clearTimeout: () => {},
     setInterval: (callback) => { const id = intervals.size + 1; intervals.set(id, callback); return id; },

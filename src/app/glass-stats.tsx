@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Page, PageHeader, Panel } from '../components/ui';
 import { useAccount, useGlassData } from '../context/AppContext';
 import { glassDescription, summarizeGlass } from '../glass';
 import { colors } from '../theme';
+import { CachedImage } from '../components/CachedImage';
 
 export default function GlassStatsScreen() {
   const { loggedIn, loginProvider } = useAccount();
@@ -30,7 +31,7 @@ export default function GlassStatsScreen() {
         <View style={styles.tabs}>{[['pets', '我的精灵'], ['catalog', '配色目录']] .map(([key, label]) => <Pressable key={key} onPress={() => setTab(key as 'pets' | 'catalog')} style={[styles.tab, tab === key && styles.tabActive]}><Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label}</Text></Pressable>)}</View>
         {tab === 'pets' ? <>
           <Panel><Text style={styles.sectionTitle}>账号炫彩精灵</Text><Text style={styles.sectionHint}>共 {summary.species.length} 种 · {summary.duplicateSpecies} 种存在重复</Text>
-            {summary.species.map((species) => <View key={species.id} style={styles.petRow}><Image source={{ uri: species.image }} style={styles.petImage} /><View style={styles.petInfo}><Text style={styles.petName}>{species.name}</Text><Text style={styles.petDetail}>{species.pets.map((pet) => `${glassDescription(pet.appearance)}${pet.quantity > 1 ? ` ×${pet.quantity}` : ''}`).join('；')}</Text></View><Text style={styles.petCount}>×{species.quantity}</Text></View>)}
+            {summary.species.map((species) => <View key={species.id} style={styles.petRow}><CachedImage source={{ uri: species.image }} style={styles.petImage} contentFit="cover" /><View style={styles.petInfo}><Text style={styles.petName}>{species.name}</Text><Text style={styles.petDetail}>{species.pets.map((pet) => `${glassDescription(pet.appearance)}${pet.quantity > 1 ? ` ×${pet.quantity}` : ''}`).join('；')}</Text></View><Text style={styles.petCount}>×{species.quantity}</Text></View>)}
           </Panel>
           <Panel><Text style={styles.sectionTitle}>分布统计</Text><Distribution title="普通配色" rows={colorsWithPets.map((entry) => ({ name: entry.name, value: entry.quantity, color: entry.color2 }))} /><Distribution title="粒子" rows={particlesWithPets.map((entry) => ({ name: entry.name, value: entry.quantity }))} /><Distribution title="隐藏炫彩" rows={hiddenWithPets.map((entry) => ({ name: entry.name, value: entry.quantity }))} /></Panel>
         </> : <Panel><Text style={styles.sectionTitle}>当前客户端炫彩目录</Text><Text style={styles.sectionHint}>39 种配色 · 4 种粒子 · 5 款隐藏炫彩；账号背包只会标记已拥有项目。</Text><Text style={styles.catalogTitle}>普通配色</Text>{summary.colors.map((entry) => <View key={entry.id} style={styles.catalogRow}><View style={[styles.swatch, { backgroundColor: entry.color1 }]} /><View style={[styles.swatch, { backgroundColor: entry.color2 }]} /><Text style={styles.catalogName}>{entry.name}</Text><Text style={styles.catalogCount}>{entry.quantity ? `×${entry.quantity}` : '—'}</Text></View>)}<Text style={styles.catalogTitle}>粒子</Text>{summary.particles.map((entry) => <View key={entry.id} style={styles.catalogRow}><Text style={styles.particleDot}>✦</Text><Text style={styles.catalogName}>{entry.name}</Text><Text style={styles.catalogCount}>{entry.quantity ? `×${entry.quantity}` : '—'}</Text></View>)}<Text style={styles.catalogTitle}>隐藏炫彩</Text>{summary.hidden.map((entry) => <View key={entry.id} style={styles.catalogRow}><View style={[styles.hiddenDot, { backgroundColor: entry.nameColor }]} /><Text style={styles.catalogName}>{entry.name}{entry.resident ? ' · 常驻' : entry.season ? ` · S${entry.season}` : ''}</Text><Text style={styles.catalogCount}>{entry.quantity ? `×${entry.quantity}` : '—'}</Text></View>)}</Panel>}

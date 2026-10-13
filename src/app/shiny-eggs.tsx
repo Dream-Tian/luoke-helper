@@ -45,7 +45,6 @@ export default function ShinyEggsScreen() {
             ].map((stat) => <View key={stat.label} style={styles.stat}><Text style={[styles.statNumber, { color: stat.color }]}>{ready ? stat.value : '—'}</Text><Text style={styles.statLabel}>{stat.label}</Text></View>)}
           </View>
           <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${ready ? summary.collected / summary.total * 100 : 0}%` }]} /></View>
-          <Text style={styles.note}>手动记录，保存在本机；已收集亮色，未收集灰色。</Text>
         </Panel>
 
         <View style={styles.filters}>
@@ -117,10 +116,10 @@ const styles = StyleSheet.create({
   progressTrack: { height: 5, backgroundColor: colors.lavender, borderRadius: 4, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: colors.purple, borderRadius: 4 },
   note: { color: colors.muted, fontSize: 10, lineHeight: 16, marginTop: 9 },
-  filters: { flexDirection: 'row', backgroundColor: '#eeedf4', padding: 4, borderRadius: 13, gap: 4 },
-  filter: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  filters: { alignSelf: 'flex-end', width: '45%', maxWidth: 210, flexDirection: 'row', backgroundColor: '#eeedf4', padding: 3, borderRadius: 11, gap: 3 },
+  filter: { flex: 1, minHeight: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   filterActive: { backgroundColor: '#fff' },
-  filterText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+  filterText: { color: colors.muted, fontSize: 11, fontWeight: '700' },
   filterTextActive: { color: colors.purple, fontWeight: '900' },
   search: { backgroundColor: '#fff', color: colors.ink, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, paddingVertical: 11, fontSize: 12, minHeight: 44 },
   seasonPanel: { padding: 12 },

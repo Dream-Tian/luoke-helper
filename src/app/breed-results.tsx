@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppTabBar, Page, PageHeader, Panel } from '../components/ui';
 import { BreedQueryPanel } from '../components/BreedQueryPanel';
 import { EggBreedCard, EggBreedRow } from '../components/EggBreedViews';
 import { useEggBreedResults } from '../context/AppContext';
 import { colors } from '../theme';
+import { ResultsList } from '../components/ResultsList';
 
 export default function BreedResultsScreen() {
   const { breedResult, breedBusy } = useEggBreedResults();
@@ -13,16 +14,25 @@ export default function BreedResultsScreen() {
   const [gridWidth, setGridWidth] = useState(330);
   const columns = Math.max(3, Math.min(5, Math.floor((gridWidth + 7) / 105)));
   const cardWidth = Math.floor((gridWidth - (columns - 1) * 7) / columns);
-  const matches = breedResult?.matches.filter((item) => !shinyOnly || item.hasShiningProbability) || [];
+  const matches = useMemo(() => breedResult?.matches.filter((item) => !shinyOnly || item.hasShiningProbability) || [], [breedResult, shinyOnly]);
 
   return (
     <Page>
       <PageHeader title="可繁殖精灵" back />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <BreedQueryPanel initialName={breedResult?.query} initialGender={breedResult?.gender} />
-          {breedResult ? (
-            <>
+        <ResultsList
+          items={matches}
+          columns={viewMode === '卡片' ? columns : 1}
+          itemKey={(item) => item.eggConfId}
+          renderItem={(item) => viewMode === '卡片' ? <EggBreedCard item={item} width={cardWidth} /> : <EggBreedRow item={item} />}
+          columnGap={7}
+          rowGap={viewMode === '卡片' ? 8 : 0}
+          rowStyle={styles.resultRow}
+          contentContainerStyle={styles.scrollContent}
+          onLayout={(event) => setGridWidth(Math.max(1, event.nativeEvent.layout.width - 42))}
+          header={<View style={styles.headerContent}>
+            <BreedQueryPanel initialName={breedResult?.query} initialGender={breedResult?.gender} />
+            {breedResult ? <>
               <Panel style={styles.summary}>
                 <Text style={styles.summaryTitle}>{breedResult.targetName} 的可繁殖对象</Text>
                 <Text style={styles.summarySubtitle}>查询性别：{breedResult.gender} · 配对需要：{breedResult.partnerGender}</Text>
@@ -36,7 +46,7 @@ export default function BreedResultsScreen() {
                   <Switch value={shinyOnly} onValueChange={setShinyOnly} trackColor={{ false: colors.line, true: '#c9b0ff' }} thumbColor={shinyOnly ? colors.purple : '#fff'} accessibilityLabel="筛选出有异色的精灵" />
                 </View>
               </Panel>
-              <View style={styles.resultsPanel}>
+              <View style={[styles.resultsPanel, styles.resultsTop]}>
                 <View style={styles.resultsHeader}><Text style={styles.resultsTitle}>共享蛋组</Text><Text style={styles.resultsCount}>{matches.length} 个</Text></View>
                 <View style={styles.resultsBody}>
                   <View style={styles.toolbar}>
@@ -49,25 +59,19 @@ export default function BreedResultsScreen() {
                     </View>
                     <Text style={styles.modelHint}>按蛋组匹配</Text>
                   </View>
-                  {matches.length ? (
-                    viewMode === '卡片'
-                      ? <View style={styles.grid} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>{matches.map((item) => <EggBreedCard key={`${item.id}-${item.formLabel || ''}`} item={item} width={cardWidth} />)}</View>
-                      : <View>{matches.map((item) => <EggBreedRow key={`${item.id}-${item.formLabel || ''}`} item={item} />)}</View>
-                  ) : (
-                    <View style={styles.emptyState}><Text style={styles.emptyIcon}>🥚</Text><Text style={styles.emptyTitle}>没有找到共享蛋组的精灵</Text></View>
-                  )}
                 </View>
               </View>
-              <Text style={styles.notice}>{breedResult.notice}</Text>
-            </>
-          ) : (
-            <Panel style={styles.emptyState}>
+            </> : null}
+          </View>}
+          empty={breedResult ? <View style={[styles.resultRow, styles.emptyState]}><Text style={styles.emptyIcon}>🥚</Text><Text style={styles.emptyTitle}>没有找到共享蛋组的精灵</Text></View> : (
+            <Panel style={[styles.emptyState, styles.noResults]}>
               <Text style={styles.emptyIcon}>{breedBusy ? '…' : '🥚'}</Text>
               <Text style={styles.emptyTitle}>{breedBusy ? '正在查询' : '还没有查询结果'}</Text>
               <Text style={styles.emptyCopy}>{breedBusy ? '查询完成后将在这里显示结果。' : '在上方输入精灵名称即可查询。'}</Text>
             </Panel>
           )}
-        </ScrollView>
+          footer={breedResult ? <><View style={styles.resultsBottom} /><Text style={styles.notice}>{breedResult.notice}</Text></> : undefined}
+        />
       </KeyboardAvoidingView>
       <AppTabBar />
     </Page>
@@ -76,8 +80,8 @@ export default function BreedResultsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { backgroundColor: colors.page },
-  scrollContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18, gap: 12 },
+  scrollContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18 },
+  headerContent: { gap: 12 },
   summary: { padding: 14, borderRadius: 17 },
   summaryTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
   summarySubtitle: { color: colors.green, fontSize: 12, fontWeight: '800', marginTop: 6 },
@@ -88,6 +92,9 @@ const styles = StyleSheet.create({
   shinyFilterTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   shinyFilterHint: { color: colors.muted, fontSize: 9, marginTop: 2 },
   resultsPanel: { borderRadius: 17, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  resultsTop: { borderBottomWidth: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  resultRow: { paddingHorizontal: 8, backgroundColor: colors.card, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.line },
+  resultsBottom: { height: 8, backgroundColor: colors.card, borderWidth: 1, borderTopWidth: 0, borderColor: colors.line, borderBottomLeftRadius: 17, borderBottomRightRadius: 17 },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 11, paddingTop: 11, paddingBottom: 4 },
   resultsTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
   resultsCount: { color: colors.muted, fontSize: 10, fontWeight: '700' },
@@ -99,9 +106,9 @@ const styles = StyleSheet.create({
   segmentText: { fontSize: 11, color: colors.muted, fontWeight: '700' },
   segmentTextActive: { color: '#25734a', fontWeight: '900' },
   modelHint: { fontSize: 10, color: colors.muted },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 7, rowGap: 8 },
-  notice: { color: colors.muted, fontSize: 10, lineHeight: 16, paddingHorizontal: 5 },
+  notice: { color: colors.muted, fontSize: 10, lineHeight: 16, paddingHorizontal: 5, marginTop: 12 },
   emptyState: { alignItems: 'center', paddingVertical: 25, gap: 8 },
+  noResults: { marginTop: 12 },
   emptyIcon: { fontSize: 34 },
   emptyTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
   emptyCopy: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginBottom: 4 },

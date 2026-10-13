@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppTabBar, Page, PageHeader, Panel } from '../components/ui';
 import { EggGridCard, EggListRow } from '../components/EggMatchViews';
 import { EggQueryPanel } from '../components/EggQueryPanel';
 import { useEggResults, useSettingsActions } from '../context/AppContext';
 import { colors } from '../theme';
+import { ResultsList } from '../components/ResultsList';
 
 export default function EggResultsScreen() {
   const { openSettings } = useSettingsActions();
@@ -23,10 +24,19 @@ export default function EggResultsScreen() {
     <Page>
       <PageHeader title="查蛋鉴定结果" back onSettings={openSettings} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <EggQueryPanel initialQuery={eggResult ? { height: String(eggResult.heightMeters), weight: String(eggResult.weightKg), pool: eggResult.poolFilter } : undefined} />
-        {eggResult ? (
-          <>
+      <ResultsList
+        items={matches}
+        columns={viewMode === '卡片' ? columns : 1}
+        itemKey={(item) => item.eggConfId}
+        renderItem={(item) => viewMode === '卡片' ? <EggGridCard item={item} width={cardWidth} showSize={showSize} /> : <EggListRow item={item} showSize={showSize} />}
+        columnGap={9}
+        rowGap={viewMode === '卡片' ? 10 : 0}
+        rowStyle={styles.resultRow}
+        contentContainerStyle={styles.scrollContent}
+        onLayout={(event) => setGridWidth(Math.max(1, event.nativeEvent.layout.width - 48))}
+        header={<View style={styles.headerContent}>
+          <EggQueryPanel initialQuery={eggResult ? { height: String(eggResult.heightMeters), weight: String(eggResult.weightKg), pool: eggResult.poolFilter } : undefined} />
+          {eggResult ? <>
             <Panel style={styles.summary}>
               <Text style={styles.summaryTitle}>找到 {matches.length} 个候选结果</Text>
               <Text style={styles.summarySubtitle}>{eggResult.sourceLabel}</Text>
@@ -36,7 +46,7 @@ export default function EggResultsScreen() {
               </View>
             </Panel>
 
-            <View style={styles.resultsPanel}>
+            <View style={[styles.resultsPanel, styles.resultsTop]}>
               <View style={styles.resultsHeader}><Text style={styles.resultsTitle}>可能孵化的精灵</Text><Text style={styles.resultsCount}>{matches.length} 个</Text></View>
               <View style={styles.resultsBody}>
                 <View style={styles.toolbar}>
@@ -49,29 +59,23 @@ export default function EggResultsScreen() {
                   </View>
                   <Text style={styles.modelHint}>模型推测 · 供参考</Text>
                 </View>
-                {matches.length ? (
-                  viewMode === '卡片'
-                    ? <View style={styles.grid} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>{matches.map((item) => <EggGridCard key={item.eggConfId} item={item} width={cardWidth} showSize={showSize} />)}</View>
-                    : <View>{matches.map((item) => <EggListRow key={item.eggConfId} item={item} showSize={showSize} />)}</View>
-                ) : (
-                  <View style={styles.emptyState}>
-                    <Text style={styles.emptyIcon}>🥚</Text>
-                    <Text style={styles.emptyTitle}>没有匹配到候选精灵</Text>
-                    <Text style={styles.emptyCopy}>请核对输入或切换蛋的筛选条件。</Text>
-                  </View>
-                )}
               </View>
             </View>
-            <Text style={styles.notice}>{eggResult.notice}</Text>
-          </>
-        ) : (
-          <Panel style={styles.emptyState}>
+          </> : null}
+        </View>}
+        empty={eggResult ? <View style={[styles.resultRow, styles.emptyState]}>
+          <Text style={styles.emptyIcon}>🥚</Text>
+          <Text style={styles.emptyTitle}>没有匹配到候选精灵</Text>
+          <Text style={styles.emptyCopy}>请核对输入或切换蛋的筛选条件。</Text>
+        </View> : (
+          <Panel style={[styles.emptyState, styles.noResults]}>
             <Text style={styles.emptyIcon}>{eggBusy ? '…' : '🥚'}</Text>
             <Text style={styles.emptyTitle}>{eggBusy ? '正在查询' : '还没有查蛋结果'}</Text>
             <Text style={styles.emptyCopy}>{eggBusy ? '查询完成后将在这里显示结果。' : '在上方输入蛋的身高和体重即可查询。'}</Text>
           </Panel>
         )}
-      </ScrollView>
+        footer={eggResult ? <><View style={styles.resultsBottom} /><Text style={styles.notice}>{eggResult.notice}</Text></> : undefined}
+      />
       </KeyboardAvoidingView>
       <AppTabBar />
     </Page>
@@ -80,14 +84,17 @@ export default function EggResultsScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { backgroundColor: colors.page },
-  scrollContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18, gap: 12 },
+  scrollContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18 },
+  headerContent: { gap: 12 },
   summary: { padding: 14, borderRadius: 17 },
   summaryTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
   summarySubtitle: { color: colors.muted, fontSize: 11, marginTop: 6 },
   sizeControl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: 6, marginTop: 10 },
   sizeControlText: { color: colors.purpleDark, fontSize: 13, fontWeight: '700' },
   resultsPanel: { borderRadius: 17, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  resultsTop: { borderBottomWidth: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  resultRow: { paddingHorizontal: 11, backgroundColor: colors.card, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.line },
+  resultsBottom: { height: 11, backgroundColor: colors.card, borderWidth: 1, borderTopWidth: 0, borderColor: colors.line, borderBottomLeftRadius: 17, borderBottomRightRadius: 17 },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 14, paddingBottom: 5 },
   resultsTitle: { color: colors.ink, fontSize: 17, fontWeight: '900' },
   resultsCount: { color: colors.muted, fontSize: 11, fontWeight: '700' },
@@ -99,9 +106,9 @@ const styles = StyleSheet.create({
   segmentText: { fontSize: 13, color: colors.muted, fontWeight: '700' },
   segmentTextActive: { color: colors.purpleDark, fontWeight: '900' },
   modelHint: { fontSize: 10, color: colors.muted },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 9, rowGap: 10 },
-  notice: { color: colors.muted, fontSize: 10, lineHeight: 16, paddingHorizontal: 5 },
+  notice: { color: colors.muted, fontSize: 10, lineHeight: 16, paddingHorizontal: 5, marginTop: 12 },
   emptyState: { alignItems: 'center', paddingVertical: 25, gap: 8 },
+  noResults: { marginTop: 12 },
   emptyIcon: { fontSize: 34 },
   emptyTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
   emptyCopy: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginBottom: 4 },

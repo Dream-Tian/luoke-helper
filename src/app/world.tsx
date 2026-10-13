@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { ActionButton, AppTabBar, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
 import { useWorldData } from '../context/AppContext';
 import { WorldEntry, WorldSection } from '../rocom';
 import { colors } from '../theme';
+import { CachedImage } from '../components/CachedImage';
 
 function WorldPortrait({ entry }: { entry: WorldEntry }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
   return (
     <View style={styles.portraitFrame}>
-      {entry.image && !failed ? <Image source={{ uri: entry.image }} resizeMode="contain" style={styles.portrait} onError={() => setFailed(true)} /> : <Text style={styles.portraitFallback}>✦</Text>}
+      {entry.image && failed !== entry.image ? <CachedImage source={{ uri: entry.image }} style={styles.portrait} onError={() => setFailed(entry.image)} /> : <Text style={styles.portraitFallback}>✦</Text>}
     </View>
   );
 }
