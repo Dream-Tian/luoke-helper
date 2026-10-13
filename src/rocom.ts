@@ -1,7 +1,14 @@
 import natureOptions from './data/pet-natures.json';
 import legendaryNpcOptions from './data/legendary-npcs.json';
 import { GlassInventory, GlassPet, GlassTotals, parseGlassPet } from './glass';
+import {
+  ActivityItem, AnnouncementDetail, AnnouncementItem,
+  normalizeActivities, normalizeAnnouncementDetail, normalizeAnnouncementList,
+} from './news';
 import { createReferenceCache } from './reference-cache';
+
+// 供页面直接 `from '../rocom'` 取用，避免到处记住这些类型出自哪个模块。
+export type { ActivityItem, AnnouncementDetail, AnnouncementItem } from './news';
 
 // RoCom wiki/options pet.natures snapshot; unknown IDs remain unknown.
 const NATURES: Record<string, { name: string; summary: string }> = natureOptions;
@@ -1542,4 +1549,39 @@ export async function searchEggPartners(credentials: Credentials, name: string, 
     catalogCount: catalog.length,
     notice: '结果按共享蛋组筛选；性别、无性别精灵和特殊繁殖规则需以游戏内实际规则为准。',
   };
+}
+
+// ---------------------------------------------------------------------------
+// 公告与活动（只需要 API Key，不要求登录或绑定 UID）
+// ---------------------------------------------------------------------------
+
+export type AnnouncementPage = { items: AnnouncementItem[]; hasMore: boolean; page: number };
+
+export async function queryAnnouncements(credentials: Credentials, page = 1, limit = 20): Promise<AnnouncementPage> {
+  const size = Math.min(50, Math.max(1, Math.round(limit)));
+  const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/announcement/list', {
+    timeoutMs: 15000,
+    params: { page: String(Math.max(1, Math.round(page))), limit: String(size) },
+  });
+  return normalizeAnnouncementList(dataFrom(payload));
+}
+
+export async function queryAnnouncementDetail(credentials: Credentials, threadId: string): Promise<AnnouncementDetail> {
+  const id = threadId.trim();
+  if (!id) throw new Error('缺少公告编号。');
+  const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/announcement/detail', {
+    timeoutMs: 15000,
+    params: { thread_id: id },
+  });
+  const detail = normalizeAnnouncementDetail(dataFrom(payload));
+  if (!detail) throw new Error('公告详情返回格式异常。');
+  return detail;
+}
+
+export async function queryActivities(credentials: Credentials, refresh = false): Promise<ActivityItem[]> {
+  const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/activities/info', {
+    timeoutMs: 15000,
+    params: refresh ? { refresh: 'true' } : undefined,
+  });
+  return normalizeActivities(dataFrom(payload));
 }

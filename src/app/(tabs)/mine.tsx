@@ -115,13 +115,22 @@ export default function MineScreen() {
         <Panel>
           <SectionTitle title="常用功能" />
           <Pressable accessibilityRole="button" accessibilityLabel="打开炫彩统计" onPress={() => router.push('/glass-stats')} style={styles.homeLink}>
-            <View style={[styles.homeIcon, { backgroundColor: '#fff7e9' }]}><Image source={require('../../../assets/collection/glass.png')} style={{ width: 23, height: 23 }} resizeMode="contain" /></View>
+            <View style={styles.homeIcon}><Image source={require('../../../assets/collection/glass.png')} style={{ width: 23, height: 23 }} resizeMode="contain" /></View>
             <View style={styles.linkText}><Text style={styles.linkTitle}>炫彩统计</Text><Text style={styles.linkNote}>查看账号精灵、重复项、配色与粒子分布</Text></View>
             <Text style={styles.chevron}>›</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="打开家园信息" onPress={() => router.push('/home')} style={styles.homeLink}>
             <View style={styles.homeIcon}><HomeFeatureIcon size={22} /></View>
             <View style={styles.linkText}><Text style={styles.linkTitle}>家园信息</Text><Text style={styles.linkNote}>查看精灵尺寸、性格和生蛋状态</Text></View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="打开公告与活动" onPress={() => router.push('/news')} style={styles.homeLink}>
+            <View style={styles.homeIcon}>
+              <Svg width={20} height={20} viewBox="0 0 24 24">
+                <Path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H7l4.5 3.2V6.3L7 9.5H5.5A1.5 1.5 0 0 0 4 11Zm11.5-3.4a6 6 0 0 1 0 10.8M17.8 4.4a10 10 0 0 1 0 15.2" fill="none" stroke="#27272d" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </View>
+            <View style={styles.linkText}><Text style={styles.linkTitle}>公告与活动</Text><Text style={styles.linkNote}>官方公告、限时活动与奖励一览</Text></View>
             <Text style={styles.chevron}>›</Text>
           </Pressable>
         </Panel>

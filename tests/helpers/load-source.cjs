@@ -8,6 +8,7 @@ module.exports = function createLoader(globals = {}, overrides = {}) {
   function load(name) {
     const file = path.resolve(__dirname, '../../src', name);
     const resolved = [file, `${file}.ts`, `${file}.tsx`].find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+    if (!resolved) throw new Error(`load-source: cannot resolve "${name}" from ${path.dirname(file)}`);
     if (resolved.endsWith('.json')) return JSON.parse(fs.readFileSync(resolved, 'utf8'));
     if (loaded.has(resolved)) return loaded.get(resolved).exports;
     const sourceModule = { exports: {} };

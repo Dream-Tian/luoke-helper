@@ -102,7 +102,7 @@ function HomeFeatureTile() {
         onPressOut={() => { setPressed(false); animateScale(1); }}
         style={styles.featureTileInner}>
         <View style={[styles.featureIcon, pressed && styles.featureIconSelected]}>
-          <HomeFeatureIcon />
+          <HomeFeatureIcon size={26} />
         </View>
         <Text numberOfLines={1} style={styles.featureLabel}>家园信息</Text>
       </Pressable>
@@ -114,7 +114,7 @@ function BreedFeatureTile() {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="打开可繁殖精灵查询" onPress={() => router.push('/breed-results')} style={styles.featureTile}>
       <View style={styles.featureIcon}>
-        <Svg width={20} height={20} viewBox="0 0 24 24">
+        <Svg width={27} height={27} viewBox="0 0 24 24">
           <Path d="M12 5.5c1.5-2.5 5.2-1.8 5.2 1.1 2.9-.4 4.4 3.4 1.9 5.1 2.1 2.1-.2 5.3-2.8 3.8-.8 2.9-4.8 2.9-5.6 0-2.6 1.5-4.9-1.7-2.8-3.8-2.5-1.7-1-5.5 1.9-5.1C9.8 3.7 11.3 3 12 5.5Z" fill="none" stroke="#27272d" strokeWidth={1.6} />
           <Path d="M12 8.5v7M8.5 12h7" fill="none" stroke="#27272d" strokeWidth={1.6} strokeLinecap="round" />
         </Svg>
@@ -189,7 +189,7 @@ export default function DashboardScreen() {
               <HomeFeatureTile />
               <Pressable accessibilityRole="button" accessibilityLabel="打开世界信息" onPress={() => router.push('/world')} style={styles.featureTile}>
                 <View style={styles.featureIcon}>
-                  <Svg width={19} height={19} viewBox="0 0 24 24">
+                  <Svg width={26} height={26} viewBox="0 0 24 24">
                     <Path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20Z" fill="none" stroke="#27272d" strokeWidth={1.7} />
                   </Svg>
                 </View>
@@ -198,15 +198,23 @@ export default function DashboardScreen() {
               <BreedFeatureTile />
               <Pressable accessibilityRole="button" accessibilityLabel="打开异色蛋收集" onPress={() => router.push('/shiny-eggs')} style={styles.featureTile}>
                 <View style={styles.featureIcon}>
-                  <Image source={require('../../../assets/shiny-eggs/3011.png')} style={{ width: 25, height: 25 }} resizeMode="contain" />
+                  <Image source={require('../../../assets/shiny-eggs/3011.png')} style={{ width: 33, height: 33 }} resizeMode="contain" />
                 </View>
                 <Text numberOfLines={1} style={styles.featureLabel}>异色蛋收集</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="打开炫彩统计" onPress={() => router.push('/glass-stats')} style={styles.featureTile}>
-                <View style={[styles.featureIcon, { backgroundColor: '#fff7e9', borderColor: '#f0dfb4' }]}>
-                  <Image source={require('../../../assets/collection/glass.png')} style={{ width: 24, height: 24 }} resizeMode="contain" />
+                <View style={styles.featureIcon}>
+                  <Image source={require('../../../assets/collection/glass.png')} style={{ width: 32, height: 32 }} resizeMode="contain" />
                 </View>
                 <Text numberOfLines={1} style={styles.featureLabel}>炫彩统计</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="打开公告与活动" onPress={() => router.push('/news')} style={styles.featureTile}>
+                <View style={styles.featureIcon}>
+                  <Svg width={26} height={26} viewBox="0 0 24 24">
+                    <Path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H7l4.5 3.2V6.3L7 9.5H5.5A1.5 1.5 0 0 0 4 11Zm11.5-3.4a6 6 0 0 1 0 10.8M17.8 4.4a10 10 0 0 1 0 15.2" fill="none" stroke="#27272d" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
+                </View>
+                <Text numberOfLines={1} style={styles.featureLabel}>公告活动</Text>
               </Pressable>
             </View>
           </Panel>
@@ -246,10 +254,10 @@ const styles = StyleSheet.create({
   countdownPill: { overflow: 'hidden', borderRadius: 99, color: '#4973d4', backgroundColor: '#edf3ff', paddingHorizontal: 8, paddingVertical: 4, fontSize: 9, fontWeight: '800' },
   updateText: { color: '#a0a3ad', fontSize: 8, flex: 1, textAlign: 'right' },
   featuresPanel: { padding: 12 },
-  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, rowGap: 7 },
-  featureTile: { width: '20%', maxWidth: 72, alignItems: 'center', minHeight: 48 },
+  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, columnGap: 14, rowGap: 10 },
+  featureTile: { width: 46, alignItems: 'center', minHeight: 54 },
   featureTileInner: { width: '100%', alignItems: 'center' },
-  featureIcon: { width: 26, height: 26, borderRadius: 8, backgroundColor: '#f5f4ef', borderWidth: 1, borderColor: '#e7e4d9', alignItems: 'center', justifyContent: 'center' },
+  featureIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: '#f5f4ef', borderWidth: 1, borderColor: '#e7e4d9', alignItems: 'center', justifyContent: 'center' },
   featureIconSelected: { backgroundColor: '#e8f3ff', borderColor: '#c9e1fb' },
   featureLabel: { color: colors.ink, fontSize: 9, fontWeight: '800', marginTop: 3, textAlign: 'center' },
 });

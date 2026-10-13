@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
+import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
 import { useMerchant } from '../hooks/useMerchant';
 
 import { GlassInventory } from '../glass';
@@ -14,6 +14,9 @@ const HOME_PERMISSION_STORE = 'rocom.allow-home-view';
 const LOGIN_TOKEN_STORE = 'rocom.framework-token';
 const LOGIN_PROVIDER_STORE = 'rocom.login-provider';
 const PROFILE_REFRESH_MS = 5 * 60 * 1000;
+// 公告与活动属低频变化内容，短时间内重复进页面直接用内存缓存。
+const NEWS_CACHE_MS = 5 * 60 * 1000;
+const NEWS_PAGE_SIZE = 20;
 
 export type QrDisplay = { value: string; mode: 'image' | 'code' };
 
@@ -105,7 +108,27 @@ type GlassContextValue = {
   zoneLabel: string;
   refreshGlass: (force?: boolean) => Promise<void>;
 };
+
+type NewsContextValue = {
+  announcements: AnnouncementItem[];
+  newsBusy: boolean;
+  newsError: string;
+  newsHasMore: boolean;
+  refreshNews: (force?: boolean) => Promise<void>;
+  loadMoreNews: () => Promise<void>;
+  detail: AnnouncementDetail | null;
+  detailBusy: boolean;
+  detailError: string;
+  openAnnouncement: (threadId: string) => Promise<void>;
+  closeAnnouncement: () => void;
+  activities: ActivityItem[];
+  activitiesBusy: boolean;
+  activitiesError: string;
+  refreshActivities: (force?: boolean) => Promise<void>;
+};
+
 const GlassContext = createContext<GlassContextValue | null>(null);
+const NewsContext = createContext<NewsContextValue | null>(null);
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 const HomeContext = createContext<HomeContextValue | null>(null);
@@ -643,6 +666,137 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     collectionInFlight.current.set(cacheKey, request);
     return request;
   }, [credentials, loggedIn, ready, uid]);
+
+  // ---- 公告与活动（只需 API Key，登录与否都能看） ----
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [newsBusy, setNewsBusy] = useState(false);
+  const [newsError, setNewsError] = useState('');
+  const [newsPage, setNewsPage] = useState(0);
+  const [newsHasMore, setNewsHasMore] = useState(false);
+  const [detail, setDetail] = useState<AnnouncementDetail | null>(null);
+  const [detailBusy, setDetailBusy] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [activitiesBusy, setActivitiesBusy] = useState(false);
+  const [activitiesError, setActivitiesError] = useState('');
+  const newsCache = useRef<{ at: number; items: AnnouncementItem[]; hasMore: boolean; page: number } | null>(null);
+  const activitiesCache = useRef<{ at: number; items: ActivityItem[] } | null>(null);
+  const newsInFlight = useRef<Promise<void> | null>(null);
+  const activitiesInFlight = useRef<Promise<void> | null>(null);
+  const newsRequest = useRef(0);
+  const detailRequest = useRef(0);
+
+  const refreshNews = useCallback(async (force = false) => {
+    if (!ready) return;
+    if (!apiKeyConfigured) { setNewsError('此安装包未内置有效的 API Key，请重新构建。'); return; }
+    const cached = newsCache.current;
+    if (!force && cached && Date.now() - cached.at < NEWS_CACHE_MS) {
+      setAnnouncements(cached.items);
+      setNewsPage(cached.page);
+      setNewsHasMore(cached.hasMore);
+      setNewsError('');
+      return;
+    }
+    if (newsInFlight.current) return newsInFlight.current;
+    const requestId = ++newsRequest.current;
+    setNewsBusy(true);
+    setNewsError('');
+    let request!: Promise<void>;
+    request = (async () => {
+      try {
+        const page = await queryAnnouncements(await credentials(false), 1, NEWS_PAGE_SIZE);
+        newsCache.current = { at: Date.now(), items: page.items, hasMore: page.hasMore, page: 1 };
+        if (newsRequest.current === requestId) {
+          setAnnouncements(page.items);
+          setNewsPage(1);
+          setNewsHasMore(page.hasMore);
+        }
+      } catch (error) {
+        if (newsRequest.current === requestId) setNewsError(error instanceof Error ? error.message : '公告暂时不可用，请稍后重试。');
+      } finally {
+        if (newsInFlight.current === request) newsInFlight.current = null;
+        if (newsRequest.current === requestId) setNewsBusy(false);
+      }
+    })();
+    newsInFlight.current = request;
+    return request;
+  }, [apiKeyConfigured, credentials, ready]);
+
+  const loadMoreNews = useCallback(async () => {
+    if (!ready || !newsHasMore || newsBusy) return;
+    const next = newsPage + 1;
+    const requestId = newsRequest.current;
+    setNewsBusy(true);
+    setNewsError('');
+    try {
+      const page = await queryAnnouncements(await credentials(false), next, NEWS_PAGE_SIZE);
+      if (newsRequest.current !== requestId) return;
+      setAnnouncements((previous) => {
+        const seen = new Set(previous.map((item) => item.id));
+        const merged = [...previous, ...page.items.filter((item) => !seen.has(item.id))];
+        newsCache.current = { at: Date.now(), items: merged, hasMore: page.hasMore, page: next };
+        return merged;
+      });
+      setNewsPage(next);
+      setNewsHasMore(page.hasMore);
+    } catch (error) {
+      if (newsRequest.current === requestId) setNewsError(error instanceof Error ? error.message : '公告暂时不可用，请稍后重试。');
+    } finally {
+      if (newsRequest.current === requestId) setNewsBusy(false);
+    }
+  }, [credentials, newsBusy, newsHasMore, newsPage, ready]);
+
+  const openAnnouncement = useCallback(async (threadId: string) => {
+    const requestId = ++detailRequest.current;
+    setDetail(null);
+    setDetailBusy(true);
+    setDetailError('');
+    try {
+      const result = await queryAnnouncementDetail(await credentials(false), threadId);
+      if (detailRequest.current === requestId) setDetail(result);
+    } catch (error) {
+      if (detailRequest.current === requestId) setDetailError(error instanceof Error ? error.message : '公告详情暂时不可用，请稍后重试。');
+    } finally {
+      if (detailRequest.current === requestId) setDetailBusy(false);
+    }
+  }, [credentials]);
+
+  const closeAnnouncement = useCallback(() => {
+    detailRequest.current += 1;
+    setDetail(null);
+    setDetailBusy(false);
+    setDetailError('');
+  }, []);
+
+  const refreshActivities = useCallback(async (force = false) => {
+    if (!ready) return;
+    if (!apiKeyConfigured) { setActivitiesError('此安装包未内置有效的 API Key，请重新构建。'); return; }
+    const cached = activitiesCache.current;
+    if (!force && cached && Date.now() - cached.at < NEWS_CACHE_MS) {
+      setActivities(cached.items);
+      setActivitiesError('');
+      return;
+    }
+    if (activitiesInFlight.current) return activitiesInFlight.current;
+    setActivitiesBusy(true);
+    setActivitiesError('');
+    let request!: Promise<void>;
+    request = (async () => {
+      try {
+        const items = await queryActivities(await credentials(false), force);
+        activitiesCache.current = { at: Date.now(), items };
+        setActivities(items);
+      } catch (error) {
+        setActivitiesError(error instanceof Error ? error.message : '活动信息暂时不可用，请稍后重试。');
+      } finally {
+        if (activitiesInFlight.current === request) activitiesInFlight.current = null;
+        setActivitiesBusy(false);
+      }
+    })();
+    activitiesInFlight.current = request;
+    return request;
+  }, [apiKeyConfigured, credentials, ready]);
+
   useEffect(() => {
     profileRef.current = profile;
   }, [profile]);
@@ -706,9 +860,32 @@ export function AppProvider({ children }: React.PropsWithChildren) {
 
   const worldValue = useMemo<WorldContextValue>(() => ({ ready, uid, world, worldBusy, worldError, refreshWorld }), [ready, uid, world, worldBusy, worldError, refreshWorld]);
 
+  const newsValue = useMemo<NewsContextValue>(() => ({
+    announcements,
+    newsBusy,
+    newsError,
+    newsHasMore,
+    refreshNews,
+    loadMoreNews,
+    detail,
+    detailBusy,
+    detailError,
+    openAnnouncement,
+    closeAnnouncement,
+    activities,
+    activitiesBusy,
+    activitiesError,
+    refreshActivities,
+  }), [
+    announcements, newsBusy, newsError, newsHasMore, refreshNews, loadMoreNews,
+    detail, detailBusy, detailError, openAnnouncement, closeAnnouncement,
+    activities, activitiesBusy, activitiesError, refreshActivities,
+  ]);
+
   return (
     <GlassContext.Provider value={{ inventory, glassBusy, glassError, glassProgress, zone: glassZone, zoneLabel: glassZoneLabel, refreshGlass }}>
     <WorldContext.Provider value={worldValue}>
+    <NewsContext.Provider value={newsValue}>
     <AccountContext.Provider value={accountValue}>
       <AuthSessionContext.Provider value={loggedIn}>
         <HomeContext.Provider value={homeValue}>
@@ -728,6 +905,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         </HomeContext.Provider>
       </AuthSessionContext.Provider>
     </AccountContext.Provider>
+    </NewsContext.Provider>
     </WorldContext.Provider>
     </GlassContext.Provider>
   );
@@ -798,5 +976,11 @@ export function useWorldData() {
 export function useGlassData() {
   const context = useContext(GlassContext);
   if (!context) throw new Error('useGlassData must be used inside AppProvider.');
+  return context;
+}
+
+export function useNewsData() {
+  const context = useContext(NewsContext);
+  if (!context) throw new Error('useNewsData must be used inside AppProvider.');
   return context;
 }
