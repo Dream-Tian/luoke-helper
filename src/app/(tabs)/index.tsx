@@ -121,6 +121,20 @@ function BreedFeatureTile() {
   );
 }
 
+function SceneFeatureTile() {
+  return (
+    <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel="打开家园场景详情" onPress={() => router.push('/home-scene')}>
+      <View style={[styles.featureIcon, styles.featureIconMint]}>
+        <Svg width={26} height={26} viewBox="0 0 24 24">
+          <Path d="M4 19.5 12 4l8 15.5M7.2 14h9.6M8.8 10h6.4M5.4 18h13.2" fill="none" stroke={colors.greenDark} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M12 4v15.5" fill="none" stroke={colors.greenDark} strokeWidth={1.3} strokeDasharray="2 2" />
+        </Svg>
+      </View>
+      <Text numberOfLines={1} style={styles.featureLabel}>场景详情</Text>
+    </PressableScale>
+  );
+}
+
 function MerchantSkeletonRow() {
   return (
     <View style={styles.merchantSkeleton}>
@@ -205,6 +219,7 @@ export default function DashboardScreen() {
             <SectionTitle title="更多功能" />
             <View style={styles.featureGrid}>
               <HomeFeatureTile />
+              <SceneFeatureTile />
               <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel="打开世界信息" onPress={() => router.push('/world')}>
                 <View style={[styles.featureIcon, styles.featureIconLilac]}>
                   <Svg width={26} height={26} viewBox="0 0 24 24">

@@ -6,6 +6,9 @@ import {
   normalizeActivities, normalizeAnnouncementDetail, normalizeAnnouncementList,
 } from './news';
 import { createReferenceCache } from './reference-cache';
+import { HomeSceneSnapshot, parseHomeScene } from './home-scene';
+export { parseHomeScene } from './home-scene';
+export type { HomeSceneItem, HomeSceneItemKind, HomeScenePoint, HomeScenePair, HomeSceneRoom, HomeSceneSnapshot } from './home-scene';
 
 // 供页面直接 `from '../rocom'` 取用，避免到处记住这些类型出自哪个模块。
 export type { ActivityItem, AnnouncementDetail, AnnouncementItem } from './news';
@@ -817,6 +820,58 @@ export async function queryHome(credentials: Credentials, uid: string): Promise<
     eggsError: eggResult.status === 'rejected'
       ? `独立蛋状态暂时不可用，当前使用家园摘要：${eggResult.reason instanceof Error ? eggResult.reason.message : '请稍后刷新。'}` : undefined,
   };
+}
+
+const homeFurnitureCatalog = createReferenceCache<Record<string, any>[]>('home-furniture-catalog', REFERENCE_TTL_MS,
+  (value): value is Record<string, any>[] => Array.isArray(value) && value.length > 0
+    && value.every((item) => (profileCount(item?.furniture_id) ?? 0) > 0 && typeof item?.name === 'string'));
+
+async function sceneFurnitureNames(credentials: Credentials, scene: HomeSceneSnapshot): Promise<HomeSceneSnapshot> {
+  if (!scene.items.some((item) => item.kind === 'furniture')) return scene;
+  try {
+    const catalog = await homeFurnitureCatalog.get('all', async () => {
+      const fetchPage = async (page: number) => {
+        const { payload } = await requestUpstream(credentials, 'GET', '/api/v1/games/rocom/wiki/furniture', {
+          params: { page_no: String(page), page_size: '100' }, timeoutMs: 15000,
+        });
+        const root = dataFrom(payload);
+        if (!Array.isArray(root.items) || profileCount(root.page_no) !== page) throw new Error('家具图鉴分页异常');
+        return root;
+      };
+      const first = await fetchPage(1);
+      const total = profileCount(first.total);
+      const pages = profileCount(first.total_pages);
+      if (!total || !pages || pages > 50) throw new Error('家具图鉴页数异常');
+      const entries = [...first.items];
+      for (let page = 2; page <= pages; page += 1) {
+        const next = await fetchPage(page);
+        if (next.total !== first.total || next.total_pages !== first.total_pages) throw new Error('家具图鉴分页发生变化');
+        entries.push(...next.items);
+      }
+      if (entries.length !== total || new Set(entries.map((entry) => String(entry.furniture_id))).size !== total) throw new Error('家具图鉴未完整取得');
+      return entries;
+    });
+    const byId = new Map(catalog.map((item) => [String(item.furniture_id), item]));
+    return {
+      ...scene,
+      items: scene.items.map((item) => {
+        if (item.kind !== 'furniture' || !item.configId) return item;
+        const reference = byId.get(item.configId);
+        return reference ? {
+          ...item, name: item.nameKnown ? item.name : reference.name, nameKnown: Boolean(item.nameKnown || reference.name),
+          image: typeof reference.icon === 'string' && /^https?:\/\//i.test(reference.icon) ? reference.icon : undefined,
+        } : item;
+      }),
+    };
+  } catch {
+    return { ...scene, notices: [...scene.notices, '家具名称暂时无法补全，布局和配对仍可查看。'] };
+  }
+}
+
+export async function queryHomeScene(credentials: Credentials, uid: string): Promise<HomeSceneSnapshot> {
+  if (!/^\d{5,12}$/.test(uid)) throw new Error('请先绑定有效的游戏 UID。');
+  const root = await queryInGame(credentials, '/api/v1/games/rocom/ingame/home/scene-info', uid, false, { wait_ms: 15000 });
+  return sceneFurnitureNames(credentials, parseHomeScene(root, uid));
 }
 
 const worldSectionDefinitions: { kind: WorldSection['kind']; title: string; keys: string[] }[] = [
