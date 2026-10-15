@@ -12,6 +12,7 @@ export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQ
   const [height, setHeight] = useState(initialQuery?.height || '');
   const [weight, setWeight] = useState(initialQuery?.weight || '');
   const [pool, setPool] = useState<EggPoolFilter>(initialQuery?.pool || 'all');
+  const [focused, setFocused] = useState<'height' | 'weight' | null>(null);
 
   const submit = async () => {
     if (eggBusy) return;
@@ -28,11 +29,11 @@ export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQ
       <View style={styles.inputRow}>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>蛋身高 / m</Text>
-          <TextInput value={height} onChangeText={setHeight} editable={!eggBusy} style={styles.input} placeholder="例如 0.23" placeholderTextColor="#a6a6b0" keyboardType="decimal-pad" returnKeyType="next" accessibilityLabel="孵蛋身高，米" />
+          <TextInput value={height} onChangeText={setHeight} editable={!eggBusy} style={[styles.input, focused === 'height' && styles.inputFocused]} placeholder="例如 0.23" placeholderTextColor={colors.subtle} keyboardType="decimal-pad" returnKeyType="next" accessibilityLabel="孵蛋身高，米" onFocus={() => setFocused('height')} onBlur={() => setFocused(null)} />
         </View>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>蛋体重 / kg</Text>
-          <TextInput value={weight} onChangeText={setWeight} editable={!eggBusy} style={styles.input} placeholder="例如 1.28" placeholderTextColor="#a6a6b0" keyboardType="decimal-pad" returnKeyType="search" onSubmitEditing={() => void submit()} accessibilityLabel="孵蛋体重，千克" />
+          <TextInput value={weight} onChangeText={setWeight} editable={!eggBusy} style={[styles.input, focused === 'weight' && styles.inputFocused]} placeholder="例如 1.28" placeholderTextColor={colors.subtle} keyboardType="decimal-pad" returnKeyType="search" onSubmitEditing={() => void submit()} accessibilityLabel="孵蛋体重，千克" onFocus={() => setFocused('weight')} onBlur={() => setFocused(null)} />
         </View>
       </View>
       <View style={styles.poolRow}>
@@ -54,13 +55,14 @@ const styles = StyleSheet.create({
   subheading: { color: colors.muted, fontSize: 10, marginTop: 4 },
   inputRow: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 11 },
   inputGroup: { flex: 1 },
-  inputLabel: { color: '#6f7380', fontSize: 10, fontWeight: '800', marginBottom: 5 },
-  input: { minHeight: 43, borderWidth: 1, borderColor: '#e2e3ea', borderRadius: 11, backgroundColor: '#fbfbfd', paddingHorizontal: 11, color: colors.ink, fontSize: 15, fontWeight: '700' },
+  inputLabel: { color: colors.inkSoft, fontSize: 10, fontWeight: '800', marginBottom: 5 },
+  input: { minHeight: 43, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface, paddingHorizontal: 11, color: colors.ink, fontSize: 15, fontWeight: '700' },
+  inputFocused: { borderColor: colors.primary, backgroundColor: colors.card },
   errorText: { color: colors.red, fontSize: 11, lineHeight: 16, marginTop: -4, marginBottom: 8 },
   poolRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 11 },
-  poolChip: { borderRadius: 99, paddingHorizontal: 9, paddingVertical: 7, backgroundColor: '#f2f1f6' },
-  poolChipActive: { backgroundColor: colors.lavender },
+  poolChip: { borderRadius: 99, paddingHorizontal: 9, paddingVertical: 7, backgroundColor: colors.surfaceMuted },
+  poolChipActive: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primaryBorder },
   poolText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
-  poolTextActive: { color: colors.purple },
-  note: { color: '#a0a2ab', fontSize: 9, textAlign: 'center', marginTop: 8 },
+  poolTextActive: { color: colors.primaryDark, fontWeight: '800' },
+  note: { color: colors.subtle, fontSize: 9, textAlign: 'center', marginTop: 8 },
 });

@@ -17,7 +17,7 @@ export default function RootLayout() {
           <Stack screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.page },
-            animation: 'none',
+            animation: 'slide_from_right',
           }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="home" />

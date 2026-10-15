@@ -1,17 +1,34 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { ActionButton, AppTabBar, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
 import { useWorldData } from '../context/AppContext';
 import { WorldEntry, WorldSection } from '../rocom';
 import { colors } from '../theme';
 import { CachedImage } from '../components/CachedImage';
+import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../components/motion';
 
 function WorldPortrait({ entry }: { entry: WorldEntry }) {
   const [failed, setFailed] = useState<string>();
   return (
     <View style={styles.portraitFrame}>
       {entry.image && failed !== entry.image ? <CachedImage source={{ uri: entry.image }} style={styles.portrait} onError={() => setFailed(entry.image)} /> : <Text style={styles.portraitFallback}>✦</Text>}
+    </View>
+  );
+}
+
+function WorldSkeletonList() {
+  return (
+    <View style={styles.skeletonEntries}>
+      {[0, 1, 2].map((key) => (
+        <View key={key} style={styles.skeletonEntry}>
+          <Skeleton width={45} height={45} borderRadius={11} />
+          <View style={styles.skeletonEntryCopy}>
+            <Skeleton width="45%" height={13} borderRadius={4} />
+            <Skeleton width="72%" height={10} borderRadius={4} />
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -26,23 +43,25 @@ function WorldGroup({ section }: { section: WorldSection }) {
       {section.entries?.length ? (
         <View style={[styles.entries, columns && styles.entryGrid]}>
           {section.entries.map((entry, index) => (
-            <View key={`${entry.id}-${index}`} style={[styles.entry, columns && styles.entryColumn]}>
-              <View style={styles.entryHeading}>
-                <WorldPortrait entry={entry} />
-                <View style={styles.entryCopy}>
-                  <Text style={styles.entryName}>{entry.name}</Text>
-                  {entry.star ? <Text style={styles.star}>{entry.star <= 5 ? '★'.repeat(entry.star) : '★'}<Text style={styles.starLabel}> {entry.star} 星</Text></Text> : null}
-                  {!entry.nameKnown ? <Text style={styles.muted}>名称暂未提供</Text> : null}
+            <EntranceView key={`${entry.id}-${index}`} delay={Math.min(index, 10) * 40} style={columns ? styles.entryColumn : undefined}>
+              <View style={styles.entry}>
+                <View style={styles.entryHeading}>
+                  <WorldPortrait entry={entry} />
+                  <View style={styles.entryCopy}>
+                    <Text style={styles.entryName}>{entry.name}</Text>
+                    {entry.star ? <Text style={styles.star}>{entry.star <= 5 ? '★'.repeat(entry.star) : '★'}<Text style={styles.starLabel}> {entry.star} 星</Text></Text> : null}
+                    {!entry.nameKnown ? <Text style={styles.muted}>名称暂未提供</Text> : null}
+                  </View>
+                  {entry.status ? <View style={[styles.status, entry.status === '已击败' && styles.statusDone]}><Text style={styles.statusText}>{entry.status}</Text></View> : null}
                 </View>
-                {entry.status ? <View style={[styles.status, entry.status === '已击败' && styles.statusDone]}><Text style={styles.statusText}>{entry.status}</Text></View> : null}
+                {entry.facts.length ? <View style={styles.factList}>{entry.facts.map((fact, factIndex) => (
+                  <View key={`${fact.label}-${factIndex}`} style={styles.factRow}>
+                    <Text style={styles.factLabel}>{fact.label}</Text>
+                    <Text style={styles.factValue}>{fact.value}</Text>
+                  </View>
+                ))}</View> : <Text style={styles.muted}>位置及更多详情暂未提供</Text>}
               </View>
-              {entry.facts.length ? <View style={styles.factList}>{entry.facts.map((fact, factIndex) => (
-                <View key={`${fact.label}-${factIndex}`} style={styles.factRow}>
-                  <Text style={styles.factLabel}>{fact.label}</Text>
-                  <Text style={styles.factValue}>{fact.value}</Text>
-                </View>
-              ))}</View> : <Text style={styles.muted}>位置及更多详情暂未提供</Text>}
-            </View>
+            </EntranceView>
           ))}
         </View>
       ) : <Text style={styles.empty}>{section.entries === undefined ? '暂未取得这类信息，请稍后刷新。' : '当前没有这类世界信息。'}</Text>}
@@ -54,10 +73,17 @@ function WorldGroup({ section }: { section: WorldSection }) {
 export default function WorldScreen() {
   const { ready, uid, world, worldBusy, worldError, refreshWorld } = useWorldData();
   const [selected, setSelected] = useState<WorldSection['kind']>('flowers');
+  const prevHadWorld = useRef(false);
   const selectedSection = world?.sections.find((section) => section.kind === selected);
   useEffect(() => {
     if (ready && uid) void refreshWorld();
   }, [ready, uid, refreshWorld]);
+
+  useEffect(() => {
+    // 世界信息从无到有时打开进场动画窗口；手动刷新保留内容不重播。
+    if (world && !prevHadWorld.current) beginEntrance();
+    prevHadWorld.current = Boolean(world);
+  }, [world]);
 
   return (
     <Page>
@@ -78,14 +104,14 @@ export default function WorldScreen() {
         ) : world ? (
           <>
             <View style={styles.categoryRow}>
-              {world.sections.map((section) => <Pressable key={section.kind} accessibilityRole="button" accessibilityState={{ selected: selected === section.kind }} onPress={() => setSelected(section.kind)} style={[styles.category, selected === section.kind && styles.categorySelected]}>
+              {world.sections.map((section) => <PressableScale key={section.kind} outerStyle={styles.categoryOuter} accessibilityRole="button" accessibilityState={{ selected: selected === section.kind }} onPress={() => setSelected(section.kind)} style={[styles.category, selected === section.kind && styles.categorySelected]}>
                 <Text style={[styles.categoryTitle, selected === section.kind && styles.categoryTitleSelected]}>{section.title}</Text>
-              </Pressable>)}
+              </PressableScale>)}
             </View>
             {selectedSection ? <WorldGroup section={selectedSection} /> : null}
           </>
         ) : worldBusy ? (
-          <Panel><View style={styles.loading}><ActivityIndicator color={colors.purple} /><Text style={styles.muted}>正在读取世界信息，请稍候…</Text></View></Panel>
+          <Panel><WorldSkeletonList /></Panel>
         ) : (
           <Panel><Text style={styles.empty}>查询当前账号的花种 NPC、世界首领和传说 BOSS。</Text><ActionButton title={worldError ? '重试' : '查询世界信息'} onPress={() => void refreshWorld(true)} disabled={!ready} /></Panel>
         )}
@@ -102,33 +128,36 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 17, fontWeight: '900' },
   muted: { color: colors.muted, fontSize: 11, lineHeight: 17 },
   error: { color: colors.red, fontSize: 11, lineHeight: 18, marginTop: 10 },
-  loading: { padding: 20, alignItems: 'center', gap: 10 },
   empty: { color: colors.muted, fontSize: 12, lineHeight: 20, paddingVertical: 15 },
   categoryRow: { flexDirection: 'row', gap: 8 },
-  category: { flex: 1, alignItems: 'center', borderRadius: 13, paddingVertical: 11, paddingHorizontal: 4, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, gap: 4 },
-  categorySelected: { backgroundColor: colors.lavender, borderColor: '#dac6fa' },
+  categoryOuter: { flex: 1 },
+  category: { alignItems: 'center', borderRadius: 13, paddingVertical: 11, paddingHorizontal: 4, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 4 },
+  categorySelected: { backgroundColor: colors.primarySoft, borderColor: colors.primaryBorder },
   categoryTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
-  categoryTitleSelected: { color: colors.purpleDark },
-  sectionFacts: { backgroundColor: colors.cream, borderRadius: 10, padding: 10, marginTop: 12, gap: 5 },
-  summaryFact: { color: '#806335', fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  categoryTitleSelected: { color: colors.primaryDark },
+  sectionFacts: { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.goldBorder, borderRadius: 10, padding: 10, marginTop: 12, gap: 5 },
+  summaryFact: { color: colors.goldDark, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  skeletonEntries: { gap: 9, marginTop: 2 },
+  skeletonEntry: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 11 },
+  skeletonEntryCopy: { flex: 1, gap: 6 },
   entries: { gap: 9, marginTop: 12 },
   entryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start' },
   entryColumn: { width: '49%' },
   entryHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   entryCopy: { flex: 1, gap: 3 },
-  portraitFrame: { width: 45, height: 45, borderRadius: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  portraitFrame: { width: 45, height: 45, borderRadius: 11, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   portrait: { width: 40, height: 40 },
-  portraitFallback: { color: '#b2a9bc', fontSize: 24 },
-  star: { color: '#dda72a', fontSize: 11, letterSpacing: 1 },
+  portraitFallback: { color: colors.primary, fontSize: 24 },
+  star: { color: colors.gold, fontSize: 11, letterSpacing: 1 },
   starLabel: { color: colors.muted, fontSize: 10, letterSpacing: 0 },
   status: { backgroundColor: colors.cream, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4 },
   statusDone: { backgroundColor: colors.mint },
-  statusText: { color: '#586b5f', fontSize: 10, fontWeight: '700' },
+  statusText: { color: colors.inkSoft, fontSize: 10, fontWeight: '700' },
   factList: { gap: 5, marginTop: 5 },
-  entry: { backgroundColor: '#faf8fe', borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 11, gap: 6 },
+  entry: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 11, gap: 6 },
   entryName: { color: colors.ink, fontSize: 14, fontWeight: '800', marginBottom: 2 },
   factRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   factLabel: { color: colors.muted, fontSize: 11, lineHeight: 17, width: 60 },
   factValue: { flex: 1, color: colors.ink, fontSize: 12, lineHeight: 17 },
-  notice: { color: '#8b6a29', fontSize: 11, lineHeight: 17, marginTop: 10 },
+  notice: { color: colors.goldDark, fontSize: 11, lineHeight: 17, marginTop: 10 },
 });

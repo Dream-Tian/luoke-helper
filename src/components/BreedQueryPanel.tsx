@@ -7,7 +7,7 @@ import { colors } from '../theme';
 import { ActionButton, Panel, SectionTitle } from './ui';
 
 function GenderIcon({ gender }: { gender: BreedGender }) {
-  const color = gender === '雄性' ? '#4b82d8' : '#d66fa1';
+  const color = gender === '雄性' ? colors.primary : colors.rose;
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" accessibilityLabel={gender}>
       {gender === '雄性' ? (
@@ -29,6 +29,7 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
   const { queryBreed, breedBusy, breedError, breedProgress } = useDashboardData();
   const [name, setName] = useState(initialName || '');
   const [gender, setGender] = useState<BreedGender | undefined>(initialGender);
+  const [nameFocused, setNameFocused] = useState(false);
 
   const submit = async () => {
     if (breedBusy) return;
@@ -46,9 +47,11 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
         value={name}
         onChangeText={setName}
         editable={!breedBusy}
-        style={styles.input}
+        style={[styles.input, nameFocused && styles.inputFocused]}
+        onFocus={() => setNameFocused(true)}
+        onBlur={() => setNameFocused(false)}
         placeholder="例如 布鲁斯"
-        placeholderTextColor="#a6a6b0"
+        placeholderTextColor={colors.subtle}
         returnKeyType="search"
         onSubmitEditing={() => void submit()}
         accessibilityLabel="精灵名称"
@@ -73,13 +76,14 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
 const styles = StyleSheet.create({
   panel: { padding: 14 },
   subheading: { color: colors.muted, fontSize: 10, marginTop: 4 },
-  input: { minHeight: 43, borderWidth: 1, borderColor: '#e2e3ea', borderRadius: 11, backgroundColor: '#fbfbfd', paddingHorizontal: 11, color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: 12, marginBottom: 10 },
+  input: { minHeight: 43, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface, paddingHorizontal: 11, color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: 12, marginBottom: 10 },
+  inputFocused: { borderColor: colors.primary, backgroundColor: colors.card },
   genderLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
-  genderLabel: { color: '#6f7380', fontSize: 10, fontWeight: '800' },
+  genderLabel: { color: colors.inkSoft, fontSize: 10, fontWeight: '800' },
   genderRow: { flexDirection: 'row', gap: 6 },
-  genderChip: { width: 38, height: 32, borderRadius: 9, backgroundColor: '#f2f1f5', alignItems: 'center', justifyContent: 'center' },
-  genderMaleActive: { backgroundColor: '#eaf2ff', borderWidth: 1, borderColor: '#bfd4f5' },
-  genderFemaleActive: { backgroundColor: '#fff0f6', borderWidth: 1, borderColor: '#f0c4d8' },
+  genderChip: { width: 38, height: 32, borderRadius: 9, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  genderMaleActive: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primaryBorder },
+  genderFemaleActive: { backgroundColor: colors.roseSoft, borderWidth: 1, borderColor: colors.roseBorder },
   errorText: { color: colors.red, fontSize: 11, lineHeight: 16, marginTop: -3, marginBottom: 8 },
   note: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 8 },
 });

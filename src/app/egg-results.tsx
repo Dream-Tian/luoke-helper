@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { AppTabBar, Page, PageHeader, Panel } from '../components/ui';
+import { AppTabBar, EggGlyph, Page, PageHeader, Panel } from '../components/ui';
 import { EggGridCard, EggListRow } from '../components/EggMatchViews';
 import { EggQueryPanel } from '../components/EggQueryPanel';
 import { useEggResults, useSettingsActions } from '../context/AppContext';
 import { colors } from '../theme';
 import { ResultsList } from '../components/ResultsList';
+import { beginEntrance } from '../components/motion';
 
 export default function EggResultsScreen() {
   const { openSettings } = useSettingsActions();
@@ -13,12 +14,19 @@ export default function EggResultsScreen() {
   const [viewMode, setViewMode] = useState<'卡片' | '列表'>('卡片');
   const [showSize, setShowSize] = useState(true);
   const [gridWidth, setGridWidth] = useState(330);
+  const prevHadResult = useRef<typeof eggResult>(null);
   const previousColumns = Math.max(3, Math.min(6, Math.floor(gridWidth / 150)));
   const previousCardWidth = (gridWidth - (previousColumns - 1) * 9) / previousColumns;
   const targetCardWidth = Math.max(84, previousCardWidth / 2);
   const columns = Math.max(1, Math.floor((gridWidth + 9) / (targetCardWidth + 9)));
   const cardWidth = Math.floor((gridWidth - (columns - 1) * 9) / columns);
   const matches = eggResult?.matches || [];
+
+  useEffect(() => {
+    // 新查询结果到达时打开进场动画窗口；重新查询替换结果同样入场。
+    if (eggResult && (!prevHadResult.current || prevHadResult.current !== eggResult)) beginEntrance(900);
+    prevHadResult.current = eggResult;
+  }, [eggResult]);
 
   return (
     <Page>
@@ -42,7 +50,7 @@ export default function EggResultsScreen() {
               <Text style={styles.summarySubtitle}>{eggResult.sourceLabel}</Text>
               <View style={styles.sizeControl}>
                 <Text style={styles.sizeControlText}>大块头 / 小不点推测</Text>
-                <Switch value={showSize} onValueChange={setShowSize} trackColor={{ false: colors.line, true: colors.purple }} thumbColor="#fff" accessibilityLabel="显示大块头或小不点推测" />
+                <Switch value={showSize} onValueChange={setShowSize} trackColor={{ false: colors.line, true: colors.primaryBorder }} thumbColor={showSize ? colors.primary : '#fff'} ios_backgroundColor={colors.line} accessibilityLabel="显示大块头或小不点推测" />
               </View>
             </Panel>
 
@@ -64,12 +72,12 @@ export default function EggResultsScreen() {
           </> : null}
         </View>}
         empty={eggResult ? <View style={[styles.resultRow, styles.emptyState]}>
-          <Text style={styles.emptyIcon}>🥚</Text>
+          <EggGlyph size={40} />
           <Text style={styles.emptyTitle}>没有匹配到候选精灵</Text>
           <Text style={styles.emptyCopy}>请核对输入或切换蛋的筛选条件。</Text>
         </View> : (
           <Panel style={[styles.emptyState, styles.noResults]}>
-            <Text style={styles.emptyIcon}>{eggBusy ? '…' : '🥚'}</Text>
+            <EggGlyph size={40} />
             <Text style={styles.emptyTitle}>{eggBusy ? '正在查询' : '还没有查蛋结果'}</Text>
             <Text style={styles.emptyCopy}>{eggBusy ? '查询完成后将在这里显示结果。' : '在上方输入蛋的身高和体重即可查询。'}</Text>
           </Panel>
@@ -90,7 +98,7 @@ const styles = StyleSheet.create({
   summaryTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
   summarySubtitle: { color: colors.muted, fontSize: 11, marginTop: 6 },
   sizeControl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: 6, marginTop: 10 },
-  sizeControlText: { color: colors.purpleDark, fontSize: 13, fontWeight: '700' },
+  sizeControlText: { color: colors.primaryDark, fontSize: 13, fontWeight: '700' },
   resultsPanel: { borderRadius: 17, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
   resultsTop: { borderBottomWidth: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   resultRow: { paddingHorizontal: 11, backgroundColor: colors.card, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.line },
@@ -100,16 +108,15 @@ const styles = StyleSheet.create({
   resultsCount: { color: colors.muted, fontSize: 11, fontWeight: '700' },
   resultsBody: { padding: 11 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 9, marginBottom: 13 },
-  segment: { flexDirection: 'row', backgroundColor: colors.page, borderRadius: 9, overflow: 'hidden' },
+  segment: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: 9, overflow: 'hidden' },
   segmentButton: { minWidth: 64, alignItems: 'center', paddingHorizontal: 15, paddingVertical: 10 },
-  segmentActive: { backgroundColor: colors.lavender },
+  segmentActive: { backgroundColor: colors.primarySoft },
   segmentText: { fontSize: 13, color: colors.muted, fontWeight: '700' },
-  segmentTextActive: { color: colors.purpleDark, fontWeight: '900' },
+  segmentTextActive: { color: colors.primaryDark, fontWeight: '900' },
   modelHint: { fontSize: 10, color: colors.muted },
   notice: { color: colors.muted, fontSize: 10, lineHeight: 16, paddingHorizontal: 5, marginTop: 12 },
   emptyState: { alignItems: 'center', paddingVertical: 25, gap: 8 },
   noResults: { marginTop: 12 },
-  emptyIcon: { fontSize: 34 },
   emptyTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
   emptyCopy: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginBottom: 4 },
 });

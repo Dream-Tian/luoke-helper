@@ -66,7 +66,7 @@ export function PageHeader({ title, back = false, onSettings, compactSettings = 
       {back ? (
         <Pressable accessibilityRole="button" accessibilityLabel="返回" hitSlop={8} onPress={goBack} style={styles.backButton}>
           <Svg width={20} height={20} viewBox="0 0 20 20" pointerEvents="none">
-            <Path d="m12.5 4.5-5 5.5 5 5.5" fill="none" stroke={colors.purpleDark} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+            <Path d="m12.5 4.5-5 5.5 5 5.5" fill="none" stroke={colors.primaryDark} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
           </Svg>
         </Pressable>
       ) : (
@@ -77,9 +77,9 @@ export function PageHeader({ title, back = false, onSettings, compactSettings = 
         <View style={styles.headerActionSlot}>
           <Pressable accessibilityRole="button" accessibilityLabel="账号设置" onPress={onSettings} hitSlop={8} style={[styles.settingsButton, compactSettings && styles.settingsButtonCompact]}>
             <Svg width={compactSettings ? 18 : 22} height={8} viewBox="0 0 22 8" pointerEvents="none">
-              <Circle cx={3} cy={4} r={2} fill={colors.ink} />
-              <Circle cx={11} cy={4} r={2} fill={colors.ink} />
-              <Circle cx={19} cy={4} r={2} fill={colors.ink} />
+              <Circle cx={3} cy={4} r={2} fill={colors.primaryDark} />
+              <Circle cx={11} cy={4} r={2} fill={colors.primaryDark} />
+              <Circle cx={19} cy={4} r={2} fill={colors.primaryDark} />
             </Svg>
           </Pressable>
         </View>
@@ -91,19 +91,37 @@ export function PageHeader({ title, back = false, onSettings, compactSettings = 
 export function HomeFeatureIcon({ size = 18 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 32 32" accessibilityLabel="家园信息">
-      <Path d="m3.5 13.6 12.4-10 12.6 10" fill="none" stroke="#27272d" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M6.5 12.9v14.3c0 .8.6 1.4 1.4 1.4h16.1c.8 0 1.4-.6 1.4-1.4V12.9L15.9 6 6.5 12.9Z" fill="#27272d" stroke="#27272d" strokeWidth={1.3} strokeLinejoin="round" />
-      <Path d="M12.9 28.6v-8.1a3 3 0 0 1 6 0v8.1M9.4 15.1h3v3.1h-3zM19.5 15.1h3v3.1h-3z" fill="#f5f4ef" stroke="#f5f4ef" strokeWidth={1.2} strokeLinejoin="round" />
-      <Path d="M22.8 5.7v5.2l3.5 2.8V5.7z" fill="#27272d" />
-      <Path d="M22.2 5.4h4.8" fill="none" stroke="#27272d" strokeWidth={2} strokeLinecap="round" />
-      <Circle cx={9.1} cy={23.6} r={.8} fill="#f5f4ef" />
+      <Path d="m3.5 13.6 12.4-10 12.6 10" fill="none" stroke={colors.primaryDark} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6.5 12.9v14.3c0 .8.6 1.4 1.4 1.4h16.1c.8 0 1.4-.6 1.4-1.4V12.9L15.9 6 6.5 12.9Z" fill={colors.primaryDark} stroke={colors.primaryDark} strokeWidth={1.3} strokeLinejoin="round" />
+      <Path d="M12.9 28.6v-8.1a3 3 0 0 1 6 0v8.1M9.4 15.1h3v3.1h-3zM19.5 15.1h3v3.1h-3z" fill={colors.primaryPale} stroke={colors.primaryPale} strokeWidth={1.2} strokeLinejoin="round" />
+      <Path d="M22.8 5.7v5.2l3.5 2.8V5.7z" fill={colors.primaryDark} />
+      <Path d="M22.2 5.4h4.8" fill="none" stroke={colors.primaryDark} strokeWidth={2} strokeLinecap="round" />
+      <Circle cx={9.1} cy={23.6} r={.8} fill={colors.primaryPale} />
+    </Svg>
+  );
+}
+
+export function ChevronRight({ size = 16, color = colors.muted }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" pointerEvents="none">
+      <Path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function EggGlyph({ size = 40 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 40 40" pointerEvents="none">
+      <Path d="M20 5.5c6.8 0 12.5 10.4 12.5 17.6 0 6.9-5.6 11.4-12.5 11.4S7.5 30 7.5 23.1C7.5 15.9 13.2 5.5 20 5.5Z" fill={colors.primarySoft} stroke={colors.primaryDark} strokeWidth={1.8} strokeLinejoin="round" />
+      <Path d="M14.5 23.5c.3 2.6 2 4.6 4.4 5.3" fill="none" stroke="#ffffff" strokeWidth={2.4} strokeLinecap="round" />
+      <Path d="M24.6 10.2c1.8 2.3 3.1 5 3.8 7.6" fill="none" stroke="#d2e3f3" strokeWidth={1.6} strokeLinecap="round" />
     </Svg>
   );
 }
 
 function TabIcon({ name, active }: { name: 'home' | 'mine'; active: boolean }) {
-  const color = active ? colors.purple : '#8991a3';
-  const fill = active ? '#e6d6ff' : '#f0f2f6';
+  const color = active ? colors.primary : colors.muted;
+  const fill = active ? '#dce9f6' : colors.surfaceMuted;
   return (
     <Svg width={23} height={23} viewBox="0 0 28 28">
       {name === 'home' ? (
@@ -165,30 +183,30 @@ export function AppTabBar({ tabNavigation }: { tabNavigation?: BottomTabBarProps
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
-  panel: { backgroundColor: colors.card, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#f0eff4', ...shadows.card },
+  panel: { backgroundColor: colors.card, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: colors.lineSoft, ...shadows.card },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: '900' },
   sectionDetail: { color: colors.muted, fontSize: 11, fontWeight: '600' },
   actionButton: { minHeight: 44, borderRadius: 12, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center' },
   actionButtonCompact: { minHeight: 36, borderRadius: 10, paddingHorizontal: 12 },
-  actionPurple: { backgroundColor: colors.purple },
-  actionSoft: { backgroundColor: colors.lavender },
-  actionQuiet: { backgroundColor: '#f2f1f5' },
-  actionDisabled: { opacity: 0.45 },
-  actionPressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
-  actionText: { color: colors.purpleDark, fontSize: 13, fontWeight: '800' },
+  actionPurple: { backgroundColor: colors.primary },
+  actionSoft: { backgroundColor: colors.primarySoft },
+  actionQuiet: { backgroundColor: colors.surfaceMuted },
+  actionDisabled: { opacity: 0.48 },
+  actionPressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  actionText: { color: colors.primaryDark, fontSize: 13, fontWeight: '800' },
   actionTextLight: { color: '#fff', fontSize: 14 },
   pageHeader: { minHeight: 49, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 9 },
   brandTitle: { flex: 1, color: colors.ink, fontSize: 16, fontWeight: '900', textAlign: 'center' },
   headerSpacer: { width: 34 },
   headerActionSlot: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  backButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.lavenderBlue, alignItems: 'center', justifyContent: 'center' },
-  settingsButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#f1eff5', alignItems: 'center', justifyContent: 'center' },
+  backButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  settingsButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   settingsButtonCompact: { width: 28, height: 28, borderRadius: 14 },
-  tabBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderTopWidth: 1, borderColor: '#e9e6ef', paddingTop: 2, paddingBottom: 0, minHeight: 42 },
+  tabBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line, paddingTop: 3, paddingBottom: 0, minHeight: 44 },
   tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1, minHeight: 34, marginHorizontal: 14, borderRadius: 12, overflow: 'hidden' },
-  tabHighlight: { ...StyleSheet.absoluteFill, borderRadius: 12, backgroundColor: '#f3edff' },
+  tabHighlight: { ...StyleSheet.absoluteFill, borderRadius: 12, backgroundColor: colors.primarySoft },
   tabHighlightHidden: { opacity: 0 },
-  tabText: { color: '#737787', fontSize: 10, fontWeight: '700' },
-  tabTextActive: { color: colors.purple, fontWeight: '900' },
+  tabText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
+  tabTextActive: { color: colors.primaryDark, fontWeight: '900' },
 });

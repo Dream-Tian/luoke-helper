@@ -71,7 +71,7 @@ export function AccountModal() {
               ) : qrDisplay?.mode === 'code' ? (
                 <QRCode value={qrDisplay.value} size={214} backgroundColor="#fff" color={colors.ink} />
               ) : loginBusy ? (
-                <ActivityIndicator size="large" color={colors.purple} />
+                <ActivityIndicator size="large" color={colors.primary} />
               ) : (
                 <Text style={styles.note}>二维码暂不可用</Text>
               )}
@@ -87,25 +87,25 @@ export function AccountModal() {
 
 const styles = StyleSheet.create({
   modalRoot: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', zIndex: 10 },
-  sheet: { maxHeight: '86%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 19, paddingBottom: 28, borderWidth: 1, borderColor: '#f0edf5' },
-  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#e5e2eb', alignSelf: 'center', marginTop: -7, marginBottom: 13 },
+  sheet: { maxHeight: '86%', backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 19, paddingBottom: 28, borderWidth: 1, borderColor: colors.line },
+  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D5E0EC', alignSelf: 'center', marginTop: -7, marginBottom: 13 },
   sheetHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 19 },
   title: { color: colors.ink, fontSize: 20, fontWeight: '900' },
-  closeButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#f2f1f5', alignItems: 'center', justifyContent: 'center' },
+  closeButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: colors.muted, fontSize: 25, lineHeight: 28, marginTop: -3 },
   label: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   note: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 7 },
-  message: { color: colors.purpleDark, fontSize: 11, lineHeight: 16, marginTop: 7 },
+  message: { color: colors.primaryDark, fontSize: 11, lineHeight: 16, marginTop: 7 },
   loginHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   loginState: { color: colors.muted, fontSize: 11, fontWeight: '700' },
   loginStateOn: { color: colors.green },
   loginActions: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  disclaimer: { color: '#aaaab2', fontSize: 10, lineHeight: 15, marginTop: 18 },
-  qrBackdrop: { flex: 1, backgroundColor: '#17122299', alignItems: 'center', justifyContent: 'center', padding: 18 },
-  qrSheet: { width: '100%', maxWidth: 390, backgroundColor: '#fff', borderRadius: 22, padding: 20, alignItems: 'center' },
+  disclaimer: { color: colors.subtle, fontSize: 10, lineHeight: 15, marginTop: 18 },
+  qrBackdrop: { flex: 1, backgroundColor: colors.backdrop, alignItems: 'center', justifyContent: 'center', padding: 18 },
+  qrSheet: { width: '100%', maxWidth: 390, backgroundColor: colors.card, borderRadius: 22, padding: 20, alignItems: 'center' },
   qrTitle: { color: colors.ink, fontSize: 20, fontWeight: '900' },
   qrSubtitle: { color: colors.muted, fontSize: 12, marginTop: 6, textAlign: 'center' },
-  qrFrame: { width: '100%', minHeight: 238, marginVertical: 15, backgroundColor: '#faf9fc', borderColor: '#dfdce8', borderWidth: 1, borderStyle: 'dashed', borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 10 },
+  qrFrame: { width: '100%', minHeight: 238, marginVertical: 15, backgroundColor: colors.surface, borderColor: colors.primaryBorder, borderWidth: 1, borderStyle: 'dashed', borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 10 },
   qrImage: { width: 214, height: 214 },
   qrMessage: { color: colors.muted, minHeight: 32, fontSize: 12, lineHeight: 17, textAlign: 'center', marginBottom: 9 },
 });

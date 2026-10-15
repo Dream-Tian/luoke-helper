@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Page, PageHeader, Panel } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { useNewsData } from '../context/AppContext';
 import { colors } from '../theme';
+import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../components/motion';
 import {
   activityState, activityStateLabel, formatCountdown, formatDateTime, formatRelativeTime,
   type ActivityItem, type ActivityState, type AnnouncementItem,
@@ -12,10 +13,10 @@ import {
 type Tab = 'news' | 'activities';
 
 const STATE_TONE: Record<ActivityState, { bg: string; fg: string }> = {
-  active: { bg: '#e6f6ee', fg: colors.green },
-  upcoming: { bg: '#eef3ff', fg: '#4773d9' },
-  ended: { bg: '#f2f1f5', fg: colors.muted },
-  unknown: { bg: '#f2f1f5', fg: colors.muted },
+  active: { bg: colors.mint, fg: colors.greenDark },
+  upcoming: { bg: colors.primarySoft, fg: colors.primaryDark },
+  ended: { bg: colors.surfaceMuted, fg: colors.muted },
+  unknown: { bg: colors.surfaceMuted, fg: colors.muted },
 };
 
 function useNow(active: boolean): number {
@@ -81,6 +82,38 @@ function ActivityCard({ item, now }: { item: ActivityItem; now: number }) {
   );
 }
 
+function NewsSkeletonList() {
+  return (
+    <Panel style={styles.listPanel}>
+      {[0, 1, 2].map((key) => (
+        <View key={key} style={[styles.newsRow, key > 0 && styles.rowDivider]}>
+          <Skeleton width={84} height={58} borderRadius={10} />
+          <View style={styles.skeletonNewsBody}>
+            <Skeleton width="80%" height={13} borderRadius={4} />
+            <Skeleton width="55%" height={10} borderRadius={4} />
+            <Skeleton width="35%" height={9} borderRadius={4} />
+          </View>
+        </View>
+      ))}
+    </Panel>
+  );
+}
+
+function ActivitySkeletonCard() {
+  return (
+    <Panel style={styles.activityCard}>
+      <View style={styles.skeletonActivityHead}>
+        <Skeleton width="55%" height={15} borderRadius={5} />
+        <Skeleton width={52} height={21} borderRadius={10} />
+      </View>
+      <Skeleton width="68%" height={10} borderRadius={4} />
+      <View style={styles.skeletonRewardRow}>
+        {[0, 1, 2, 3].map((key) => <Skeleton key={key} width={44} height={44} borderRadius={12} />)}
+      </View>
+    </Panel>
+  );
+}
+
 function AnnouncementRow({ item, now, onPress }: { item: AnnouncementItem; now: number; onPress: () => void }) {
   const meta = [formatRelativeTime(item.publishedAtMs, now) || item.publishedRaw, item.viewCount !== undefined ? `${item.viewCount} 阅读` : ''].filter(Boolean).join(' · ');
   return (
@@ -105,7 +138,7 @@ function AnnouncementRow({ item, now, onPress }: { item: AnnouncementItem; now: 
 function AnnouncementDetailView({ now }: { now: number }) {
   const { detail, detailBusy, detailError, closeAnnouncement } = useNewsData();
   if (detailBusy) {
-    return <Panel style={styles.statePanel}><ActivityIndicator color={colors.purple} /><Text style={styles.stateText}>正在读取公告正文…</Text></Panel>;
+    return <Panel style={styles.statePanel}><ActivityIndicator color={colors.primary} /><Text style={styles.stateText}>正在读取公告正文…</Text></Panel>;
   }
   if (detailError || !detail) {
     return (
@@ -156,9 +189,20 @@ export default function NewsScreen() {
   const [tab, setTab] = useState<Tab>('news');
   const opening = Boolean(detail || detailBusy || detailError);
   const now = useNow(tab === 'activities' && !opening);
+  const prevNewsCount = useRef(0);
+  const prevActivitiesCount = useRef(0);
 
   useEffect(() => { void refreshNews(); }, [refreshNews]);
   useEffect(() => { void refreshActivities(); }, [refreshActivities]);
+
+  useEffect(() => {
+    if (announcements.length > 0 && prevNewsCount.current === 0) beginEntrance();
+    prevNewsCount.current = announcements.length;
+  }, [announcements.length]);
+  useEffect(() => {
+    if (activities.length > 0 && prevActivitiesCount.current === 0) beginEntrance();
+    prevActivitiesCount.current = activities.length;
+  }, [activities.length]);
 
   const orderedActivities = useMemo(() => {
     const weight = (item: ActivityItem) => {
@@ -177,27 +221,27 @@ export default function NewsScreen() {
       <View style={styles.tabs}>
         {([['news', `公告${announcements.length ? ` ${announcements.length}` : ''}`], ['activities', `活动${activities.length ? ` ${activities.length}` : ''}`]] as [Tab, string][])
           .map(([key, label]) => (
-            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabActive]}>
+            <PressableScale key={key} accessibilityRole="button" accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabActive]}>
               <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label}</Text>
-            </Pressable>
+            </PressableScale>
           ))}
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.purple} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
 
         {tab === 'news' ? (
           opening ? <AnnouncementDetailView now={now} /> : <>
             {newsError ? <Panel style={styles.statePanel}><Text style={styles.stateText}>{newsError}</Text><Pressable accessibilityRole="button" onPress={() => void refreshNews(true)} style={styles.stateAction}><Text style={styles.stateActionText}>重试</Text></Pressable></Panel> : null}
-            {!announcements.length && newsBusy ? <Panel style={styles.statePanel}><ActivityIndicator color={colors.purple} /><Text style={styles.stateText}>正在读取官方公告…</Text></Panel> : null}
+            {!announcements.length && newsBusy ? <NewsSkeletonList /> : null}
             {!announcements.length && !newsBusy && !newsError ? <Panel style={styles.statePanel}><Text style={styles.stateTitle}>暂无公告</Text><Text style={styles.stateText}>下拉可以重新获取。</Text></Panel> : null}
             {announcements.length ? (
               <Panel style={styles.listPanel}>
                 {announcements.map((item, index) => (
-                  <View key={item.id || `${item.title}-${index}`} style={index > 0 ? styles.rowDivider : undefined}>
+                  <EntranceView key={item.id || `${item.title}-${index}`} delay={Math.min(index, 8) * 30} style={index > 0 ? styles.rowDivider : undefined}>
                     <AnnouncementRow item={item} now={now} onPress={() => void openAnnouncement(item.threadId || item.id)} />
-                  </View>
+                  </EntranceView>
                 ))}
               </Panel>
             ) : null}
@@ -211,9 +255,13 @@ export default function NewsScreen() {
         ) : (
           <>
             {activitiesError ? <Panel style={styles.statePanel}><Text style={styles.stateText}>{activitiesError}</Text><Pressable accessibilityRole="button" onPress={() => void refreshActivities(true)} style={styles.stateAction}><Text style={styles.stateActionText}>重试</Text></Pressable></Panel> : null}
-            {!activities.length && activitiesBusy ? <Panel style={styles.statePanel}><ActivityIndicator color={colors.purple} /><Text style={styles.stateText}>正在读取活动信息…</Text></Panel> : null}
+            {!activities.length && activitiesBusy ? <><ActivitySkeletonCard /><ActivitySkeletonCard /></> : null}
             {!activities.length && !activitiesBusy && !activitiesError ? <Panel style={styles.statePanel}><Text style={styles.stateTitle}>暂无活动</Text><Text style={styles.stateText}>下拉可以重新获取。</Text></Panel> : null}
-            {orderedActivities.map((item) => <ActivityCard key={item.id} item={item} now={now} />)}
+            {orderedActivities.map((item, index) => (
+              <EntranceView key={item.id} delay={Math.min(index, 8) * 45}>
+                <ActivityCard item={item} now={now} />
+              </EntranceView>
+            ))}
             {activities.length ? <Text style={styles.footNote}>活动与奖励由官方小程序数据同步；图标为上游签名链接，过期时会显示占位。</Text> : null}
           </>
         )}
@@ -224,56 +272,59 @@ export default function NewsScreen() {
 
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', justifyContent: 'flex-end', gap: 7, paddingHorizontal: 11, paddingBottom: 8 },
-  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: '#f5f3f9' },
-  tabActive: { backgroundColor: colors.purple },
+  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: colors.surfaceMuted },
+  tabActive: { backgroundColor: colors.primary },
   tabText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
   tabTextActive: { color: '#fff' },
   content: { paddingHorizontal: 11, paddingBottom: 26, gap: 9 },
   listPanel: { padding: 0, overflow: 'hidden' },
-  rowDivider: { borderTopWidth: 1, borderTopColor: '#f2f1f6' },
+  rowDivider: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  skeletonNewsBody: { flex: 1, gap: 7 },
+  skeletonActivityHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  skeletonRewardRow: { flexDirection: 'row', gap: 10 },
   newsRow: { flexDirection: 'row', gap: 10, padding: 11, alignItems: 'center' },
-  newsCover: { width: 84, height: 58, borderRadius: 10, backgroundColor: '#f3f2f7' },
+  newsCover: { width: 84, height: 58, borderRadius: 10, backgroundColor: colors.surfaceMuted },
   newsCoverEmpty: { alignItems: 'center', justifyContent: 'center' },
-  newsCoverFallback: { color: '#c3c0cf', fontSize: 11, fontWeight: '800' },
+  newsCoverFallback: { color: colors.subtle, fontSize: 11, fontWeight: '800' },
   newsBody: { flex: 1, minWidth: 0 },
   newsTitleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
-  stickyTag: { overflow: 'hidden', color: '#fff', backgroundColor: '#e0625f', fontSize: 9, fontWeight: '800', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 },
+  stickyTag: { overflow: 'hidden', color: '#fff', backgroundColor: colors.red, fontSize: 9, fontWeight: '800', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 },
   newsTitle: { flex: 1, color: colors.ink, fontSize: 13, fontWeight: '800', lineHeight: 18 },
   newsSummary: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 4 },
-  newsMeta: { color: '#a6a9b4', fontSize: 9, marginTop: 5 },
-  moreButton: { minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lavenderBlue },
-  moreText: { color: '#4773d9', fontSize: 12, fontWeight: '800' },
-  footNote: { color: '#a6a9b4', fontSize: 9, lineHeight: 14, textAlign: 'center', paddingHorizontal: 8 },
+  newsMeta: { color: colors.subtle, fontSize: 9, marginTop: 5 },
+  moreButton: { minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryPale },
+  moreText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
+  footNote: { color: colors.subtle, fontSize: 9, lineHeight: 14, textAlign: 'center', paddingHorizontal: 8 },
   activityCard: { gap: 7 },
   activityHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   activityName: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '900' },
   statePill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99 },
   stateText: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center' },
   activityTime: { color: colors.muted, fontSize: 10 },
-  activityCountdown: { overflow: 'hidden', alignSelf: 'flex-start', color: '#4973d4', backgroundColor: '#edf3ff', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 99, fontSize: 10, fontWeight: '800' },
+  activityCountdown: { overflow: 'hidden', alignSelf: 'flex-start', color: colors.primaryDark, backgroundColor: colors.primarySoft, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 99, fontSize: 10, fontWeight: '800' },
   rewardRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 2 },
   rewardSlot: { width: 54, alignItems: 'center' },
-  rewardImageBox: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#f7f6fb', alignItems: 'center', justifyContent: 'center' },
+  rewardImageBox: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   rewardImage: { width: 40, height: 40 },
-  rewardFallback: { color: '#c4a8ea', fontSize: 18 },
+  rewardFallback: { color: colors.primary, fontSize: 18 },
   rewardName: { color: colors.ink, fontSize: 9, fontWeight: '700', marginTop: 3, textAlign: 'center' },
   itemChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  itemChip: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', backgroundColor: '#f5f4f9', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 },
+  itemChip: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', backgroundColor: colors.surfaceMuted, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 },
   itemChipImage: { width: 16, height: 16 },
-  itemChipText: { color: colors.purpleDark, fontSize: 10, fontWeight: '700', maxWidth: 120 },
-  activityNote: { color: '#a6a9b4', fontSize: 9 },
+  itemChipText: { color: colors.primaryDark, fontSize: 10, fontWeight: '700', maxWidth: 120 },
+  activityNote: { color: colors.subtle, fontSize: 9 },
   statePanel: { alignItems: 'center', padding: 26, gap: 8 },
   stateTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  stateAction: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.lavenderBlue },
-  stateActionText: { color: '#4773d9', fontSize: 12, fontWeight: '800' },
+  stateAction: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.primaryPale },
+  stateActionText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
   detailPanel: { gap: 9 },
   detailBack: { alignSelf: 'flex-start', paddingVertical: 2, paddingRight: 10 },
-  detailBackText: { color: colors.purple, fontSize: 12, fontWeight: '800' },
+  detailBackText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
   detailTitle: { color: colors.ink, fontSize: 18, fontWeight: '900', lineHeight: 25 },
-  detailMeta: { color: '#a6a9b4', fontSize: 10 },
-  detailCover: { width: '100%', height: 168, borderRadius: 12, backgroundColor: '#f3f2f7' },
-  mediaBox: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#f3f2f7' },
+  detailMeta: { color: colors.subtle, fontSize: 10 },
+  detailCover: { width: '100%', height: 168, borderRadius: 12, backgroundColor: colors.surfaceMuted },
+  mediaBox: { borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surfaceMuted },
   mediaImage: { width: '100%', height: 178 },
-  videoNote: { alignSelf: 'flex-start', color: '#4773d9', backgroundColor: '#eef3ff', fontSize: 10, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
-  detailParagraph: { color: '#3a3d47', fontSize: 13, lineHeight: 22 },
+  videoNote: { alignSelf: 'flex-start', color: colors.primaryDark, backgroundColor: colors.primarySoft, fontSize: 10, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
+  detailParagraph: { color: colors.inkSoft, fontSize: 13, lineHeight: 22 },
 });

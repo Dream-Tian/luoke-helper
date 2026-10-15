@@ -60,7 +60,7 @@ export default function CollectionScreen() {
             <View style={styles.headingText}><Text style={styles.headingTitle}>{titles[kind]}</Text><Text style={styles.headingDetail}>{collectionBusy ? '正在读取…' : `共 ${rows.length.toLocaleString()} 只`}</Text></View>
             <Pressable accessibilityRole="button" accessibilityLabel="刷新收集列表" onPress={() => void loadCollection(kind, true)} disabled={collectionBusy} style={styles.reload}><Text style={styles.reloadText}>刷新</Text></Pressable>
           </View>}
-          ListEmptyComponent={collectionBusy ? <View style={styles.state}><ActivityIndicator color={colors.purple} /><Text style={styles.stateMessage}>正在读取收集数据…</Text></View> : collectionError ? <View style={styles.state}><Text style={styles.error}>{collectionError}</Text><Pressable accessibilityRole="button" onPress={() => void loadCollection(kind, true)} style={styles.backAction}><Text style={styles.backActionText}>重试</Text></Pressable></View> : <View style={styles.state}><Text style={styles.stateTitle}>{kind === 'missing' ? '暂无未收集精灵' : '暂无记录'}</Text><Text style={styles.stateMessage}>{kind === 'missing' ? '当前图鉴已经全部收集。' : '上游暂未返回该分类数据。'}</Text></View>}
+          ListEmptyComponent={collectionBusy ? <View style={styles.state}><ActivityIndicator color={colors.primary} /><Text style={styles.stateMessage}>正在读取收集数据…</Text></View> : collectionError ? <View style={styles.state}><Text style={styles.error}>{collectionError}</Text><Pressable accessibilityRole="button" onPress={() => void loadCollection(kind, true)} style={styles.backAction}><Text style={styles.backActionText}>重试</Text></Pressable></View> : <View style={styles.state}><Text style={styles.stateTitle}>{kind === 'missing' ? '暂无未收集精灵' : '暂无记录'}</Text><Text style={styles.stateMessage}>{kind === 'missing' ? '当前图鉴已经全部收集。' : '上游暂未返回该分类数据。'}</Text></View>}
           renderItem={({ item }) => <View style={styles.petCard}>
             <View style={styles.petImageBox}>{item.image ? <CachedImage source={{ uri: item.image }} style={styles.petImage} /> : <Image source={icons[kind]} style={styles.fallbackImage} resizeMode="contain" />}</View>
             <Text style={styles.petName} numberOfLines={2}>{item.name}</Text>
@@ -75,16 +75,16 @@ export default function CollectionScreen() {
 const styles = StyleSheet.create({
   listContent: { paddingHorizontal: 11, paddingBottom: 20 },
   column: { gap: 10 },
-  listHeader: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#f0eff4', padding: 12, marginBottom: 10 },
-  headingIcon: { width: 43, height: 43, borderRadius: 13, backgroundColor: colors.lavender, alignItems: 'center', justifyContent: 'center' },
+  listHeader: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.lineSoft, padding: 12, marginBottom: 10 },
+  headingIcon: { width: 43, height: 43, borderRadius: 13, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   headingIconImage: { width: 32, height: 32 },
   headingText: { flex: 1, marginLeft: 10 },
   headingTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
   headingDetail: { color: colors.muted, fontSize: 11, marginTop: 3 },
-  reload: { minHeight: 32, paddingHorizontal: 11, borderRadius: 10, backgroundColor: colors.lavenderBlue, justifyContent: 'center' },
-  reloadText: { color: '#4773d9', fontSize: 11, fontWeight: '800' },
-  petCard: { flex: 1, minWidth: 0, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#f0eff4', padding: 9, alignItems: 'center' },
-  petImageBox: { width: '100%', aspectRatio: 1.2, borderRadius: 11, backgroundColor: '#faf9fd', alignItems: 'center', justifyContent: 'center' },
+  reload: { minHeight: 32, paddingHorizontal: 11, borderRadius: 10, backgroundColor: colors.primaryPale, justifyContent: 'center' },
+  reloadText: { color: colors.primaryDark, fontSize: 11, fontWeight: '800' },
+  petCard: { flex: 1, minWidth: 0, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.lineSoft, padding: 9, alignItems: 'center' },
+  petImageBox: { width: '100%', aspectRatio: 1.2, borderRadius: 11, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   petImage: { width: '84%', height: '84%' },
   fallbackImage: { width: 35, height: 35, opacity: 0.7 },
   petName: { color: colors.ink, fontSize: 12, fontWeight: '800', textAlign: 'center', marginTop: 8, minHeight: 30 },
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   state: { alignItems: 'center', paddingVertical: 42, paddingHorizontal: 25 },
   stateTitle: { color: colors.ink, fontSize: 15, fontWeight: '900', textAlign: 'center' },
   stateMessage: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 7, lineHeight: 18 },
-  backAction: { marginTop: 15, minHeight: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.lavender, alignItems: 'center', justifyContent: 'center' },
-  backActionText: { color: colors.purpleDark, fontSize: 12, fontWeight: '800' },
+  backAction: { marginTop: 15, minHeight: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  backActionText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
   error: { color: colors.red, fontSize: 12, textAlign: 'center', lineHeight: 18 },
 });

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { FlatList, LayoutChangeEvent, StyleProp, View, ViewStyle } from 'react-native';
+import { EntranceView } from './motion';
 
 type ResultsListProps<T> = {
   items: T[];
@@ -37,8 +38,12 @@ export function ResultsList<T>({ items, columns, itemKey, renderItem, header, fo
     ListHeaderComponent={header}
     ListFooterComponent={footer}
     ListEmptyComponent={empty}
-    renderItem={({ item: row }) => <View style={[rowStyle, { flexDirection: 'row', gap: columnGap, paddingBottom: rowGap }]}>
-      {row.map((item) => <React.Fragment key={itemKey(item)}>{renderItem(item)}</React.Fragment>)}
-    </View>}
+    renderItem={({ item: row, index }) => (
+      <EntranceView delay={Math.min(index, 10) * 35} style={rowStyle}>
+        <View style={{ flexDirection: 'row', gap: columnGap, paddingBottom: rowGap }}>
+          {row.map((item) => <React.Fragment key={itemKey(item)}>{renderItem(item)}</React.Fragment>)}
+        </View>
+      </EntranceView>
+    )}
   />;
 }

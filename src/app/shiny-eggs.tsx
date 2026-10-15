@@ -43,7 +43,7 @@ export default function ShinyEggsScreen() {
           </View>
           <View style={styles.stats}>
             {[
-              { label: '已收集种类', value: `${summary.collected}/${summary.total}`, color: colors.purple },
+              { label: '已收集种类', value: `${summary.collected}/${summary.total}`, color: colors.primary },
               { label: '未收集种类', value: String(summary.missing), color: colors.ink },
               { label: '累计数量', value: String(summary.quantity), color: colors.ink },
             ].map((stat) => <View key={stat.label} style={styles.stat}><Text style={[styles.statNumber, { color: stat.color }]}>{ready ? stat.value : '—'}</Text><Text style={styles.statLabel}>{stat.label}</Text></View>)}
@@ -54,9 +54,9 @@ export default function ShinyEggsScreen() {
         <View style={styles.filters}>
           {filters.map((option) => <Pressable key={option.key} accessibilityRole="button" accessibilityState={{ selected: filter === option.key }} onPress={() => setFilter(option.key)} style={[styles.filter, filter === option.key && styles.filterActive]}><Text style={[styles.filterText, filter === option.key && styles.filterTextActive]}>{option.label}</Text></Pressable>)}
         </View>
-        <TextInput accessibilityLabel="搜索异色蛋名称或形态" value={query} onChangeText={setQuery} placeholder="搜索精灵名称或形态" placeholderTextColor={colors.muted} style={styles.search} clearButtonMode="while-editing" />
+        <TextInput accessibilityLabel="搜索异色蛋名称或形态" value={query} onChangeText={setQuery} placeholder="搜索精灵名称或形态" placeholderTextColor={colors.subtle} style={styles.search} clearButtonMode="while-editing" />
 
-        {!ready ? <Panel style={styles.state}>{busy ? <><ActivityIndicator color={colors.purple} /><Text style={styles.note}>正在读取收集记录…</Text></> : <><Text style={styles.error}>{error}</Text><ActionButton title="重新读取" tone="soft" onPress={() => void load()} compact /></>}</Panel> : <>
+        {!ready ? <Panel style={styles.state}>{busy ? <><ActivityIndicator color={colors.primary} /><Text style={styles.note}>正在读取收集记录…</Text></> : <><Text style={styles.error}>{error}</Text><ActionButton title="重新读取" tone="soft" onPress={() => void load()} compact /></>}</Panel> : <>
           {error && !selected ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           {sections.map((section) => <Panel key={section.season} style={styles.seasonPanel}>
             <View style={styles.seasonHeader}>
@@ -117,44 +117,44 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center' },
   statNumber: { fontSize: 23, fontWeight: '900' },
   statLabel: { color: colors.muted, fontSize: 10, marginTop: 4 },
-  progressTrack: { height: 5, backgroundColor: colors.lavender, borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: colors.purple, borderRadius: 4 },
+  progressTrack: { height: 5, backgroundColor: colors.primarySoft, borderRadius: 4, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: colors.primary, borderRadius: 4 },
   note: { color: colors.muted, fontSize: 10, lineHeight: 16, marginTop: 9 },
-  filters: { alignSelf: 'flex-end', width: '45%', maxWidth: 210, flexDirection: 'row', backgroundColor: '#eeedf4', padding: 3, borderRadius: 11, gap: 3 },
+  filters: { alignSelf: 'flex-end', width: '45%', maxWidth: 210, flexDirection: 'row', backgroundColor: colors.surfaceMuted, padding: 3, borderRadius: 11, gap: 3 },
   filter: { flex: 1, minHeight: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
-  filterActive: { backgroundColor: '#fff' },
+  filterActive: { backgroundColor: colors.card },
   filterText: { color: colors.muted, fontSize: 11, fontWeight: '700' },
-  filterTextActive: { color: colors.purple, fontWeight: '900' },
-  search: { backgroundColor: '#fff', color: colors.ink, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, paddingVertical: 11, fontSize: 12, minHeight: 44 },
+  filterTextActive: { color: colors.primaryDark, fontWeight: '900' },
+  search: { backgroundColor: colors.card, color: colors.ink, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, paddingVertical: 11, fontSize: 12, minHeight: 44 },
   seasonPanel: { padding: 12 },
   seasonHeader: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 13 },
-  seasonBadge: { backgroundColor: colors.lavender, width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  seasonBadgeText: { color: colors.purple, fontSize: 15, fontWeight: '900' },
+  seasonBadge: { backgroundColor: colors.primarySoft, width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  seasonBadgeText: { color: colors.primaryDark, fontSize: 15, fontWeight: '900' },
   seasonText: { flex: 1 },
   seasonTitle: { color: colors.ink, fontSize: 14, fontWeight: '900' },
   seasonDetail: { color: colors.muted, fontSize: 10, marginTop: 3 },
-  missingPill: { color: colors.purpleDark, fontSize: 10, fontWeight: '700', backgroundColor: colors.lavender, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9, overflow: 'hidden' },
+  missingPill: { color: colors.primaryDark, fontSize: 10, fontWeight: '700', backgroundColor: colors.primarySoft, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9, overflow: 'hidden' },
   eggGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
   eggSlot: { maxWidth: MAX_EGG_SLOT_WIDTH, paddingHorizontal: 4, marginBottom: 10 },
-  eggCard: { aspectRatio: 1, borderRadius: 10, backgroundColor: '#f3f3f6', borderWidth: 1, borderColor: '#e7e7ed', alignItems: 'center', justifyContent: 'center', padding: 3 },
-  eggCardCollected: { backgroundColor: '#f7f0ff', borderColor: '#dcc7fa' },
+  eggCard: { aspectRatio: 1, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineSoft, alignItems: 'center', justifyContent: 'center', padding: 3 },
+  eggCardCollected: { backgroundColor: colors.primaryPale, borderColor: colors.primaryBorder },
   eggImage: { width: '84%', height: '84%', maxWidth: 56, maxHeight: 56 },
   uncollectedImage: { opacity: 0.58 },
-  quantityBadge: { position: 'absolute', top: 3, right: 3, backgroundColor: colors.purple, borderRadius: 7, minWidth: 24, maxWidth: '90%', paddingHorizontal: 5, paddingVertical: 2 },
+  quantityBadge: { position: 'absolute', top: 3, right: 3, backgroundColor: colors.primary, borderRadius: 7, minWidth: 24, maxWidth: '90%', paddingHorizontal: 5, paddingVertical: 2 },
   quantityText: { color: '#fff', fontSize: 10, fontWeight: '900', textAlign: 'center' },
-  missingLabel: { position: 'absolute', bottom: 4, color: '#9295a2', backgroundColor: '#f3f3f6dd', borderRadius: 5, paddingHorizontal: 4, fontSize: 8, lineHeight: 14 },
+  missingLabel: { position: 'absolute', bottom: 4, color: colors.muted, backgroundColor: '#F4F7FBDD', borderRadius: 5, paddingHorizontal: 4, fontSize: 8, lineHeight: 14 },
   eggName: { color: colors.ink, textAlign: 'center', fontSize: 10, fontWeight: '800', marginTop: 5, lineHeight: 15 },
-  uncollectedName: { color: '#858897' },
+  uncollectedName: { color: colors.muted },
   form: { color: colors.muted, fontSize: 8, lineHeight: 12, textAlign: 'center', marginTop: 1 },
   pressed: { opacity: 0.7 },
   empty: { color: colors.muted, fontSize: 11, textAlign: 'center', paddingVertical: 20 },
   state: { alignItems: 'center', paddingVertical: 24, gap: 12 },
   error: { color: colors.red, fontSize: 12, lineHeight: 18, textAlign: 'center' },
-  backdrop: { flex: 1, backgroundColor: '#17122288', justifyContent: 'center', alignItems: 'center', padding: 22 },
-  dialog: { width: '100%', maxWidth: 360, backgroundColor: '#fff', borderRadius: 24, padding: 22, alignItems: 'center', gap: 10 },
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'center', alignItems: 'center', padding: 22 },
+  dialog: { width: '100%', maxWidth: 360, backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.lineSoft, padding: 22, alignItems: 'center', gap: 10 },
   dialogImage: { width: 100, height: 100 },
   dialogTitle: { color: colors.ink, fontSize: 19, fontWeight: '900' },
-  dialogName: { color: colors.purpleDark, fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  dialogName: { color: colors.primaryDark, fontSize: 13, fontWeight: '800', textAlign: 'center' },
   dialogNote: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center' },
   dialogActions: { flexDirection: 'row', gap: 9, width: '100%', marginTop: 7 },
   dialogButton: { flex: 1 },

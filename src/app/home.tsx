@@ -8,6 +8,7 @@ import { useHomeData } from '../context/AppContext';
 import { HomeEggState, homeEggStatusText, PetDetail, PetMedal } from '../rocom';
 import { colors } from '../theme';
 import { CachedImage } from '../components/CachedImage';
+import { EntranceView, Skeleton, beginEntrance } from '../components/motion';
 
 const tutorialSteps = [
   '在“我的”页面绑定游戏 UID，打开家园查询后自动读取。',
@@ -61,9 +62,9 @@ function PetAvatar({ image: primary, fallbackImage, baseId, full = false, small 
 function PetCard({ pet, compact, now }: { pet: PetDetail; compact: boolean; now: number }) {
   const voice = pet.voiceDb == null ? '—' : `${pet.voiceDb} dB`;
   const facts = [
-    { label: '声音', value: voice, color: '#f5f0ff', percent: pet.voicePercent },
-    { label: '身高', value: heightText(pet.heightCm), color: '#eafbfa', percent: pet.heightPercent },
-    { label: '体重', value: weightText(pet.weightKg), color: '#fff5e8', percent: pet.weightPercent },
+    { label: '声音', value: voice, color: colors.primaryPale, percent: pet.voicePercent },
+    { label: '身高', value: heightText(pet.heightCm), color: colors.mint, percent: pet.heightPercent },
+    { label: '体重', value: weightText(pet.weightKg), color: colors.cream, percent: pet.weightPercent },
   ];
 
   return (
@@ -122,6 +123,7 @@ export default function HomeInfoScreen() {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
   const autoQueryUid = useRef('');
+  const prevHadResult = useRef(false);
 
   useEffect(() => {
     if (!ready) return;
@@ -133,6 +135,12 @@ export default function HomeInfoScreen() {
     autoQueryUid.current = uid;
     void queryHomeData();
   }, [ready, uid, homeAllowed, homeBusy, queryHomeData]);
+
+  useEffect(() => {
+    // 结果从无到有时打开进场动画窗口；已有结果后的刷新不重播。
+    if (homeResult && !prevHadResult.current) beginEntrance();
+    prevHadResult.current = Boolean(homeResult);
+  }, [homeResult]);
 
   useEffect(() => {
     if (!homeAllowed || !homeResult) return;
@@ -180,9 +188,9 @@ export default function HomeInfoScreen() {
             <Switch
               value={homeAllowed}
               onValueChange={(value) => void setHomeAllowed(value)}
-              trackColor={{ false: '#d8d8df', true: '#c9b0ff' }}
-              thumbColor={homeAllowed ? colors.purple : '#fff'}
-              ios_backgroundColor="#d8d8df"
+              trackColor={{ false: colors.line, true: colors.primaryBorder }}
+              thumbColor={homeAllowed ? colors.primary : '#fff'}
+              ios_backgroundColor={colors.line}
               accessibilityLabel="开启家园信息查询"
             />
           </View>
@@ -191,7 +199,30 @@ export default function HomeInfoScreen() {
 
         {homeAllowed ? (
           <>
-            {homeBusy && !homeResult ? <View style={styles.loadingRow}><ActivityIndicator color={colors.purple} /><Text style={styles.mutedText}>正在读取家园宠物…</Text></View> : null}
+            {homeBusy && !homeResult ? (
+              <Panel style={styles.petListPanel}>
+                <View style={styles.skeletonHeading}>
+                  <Skeleton width={112} height={17} borderRadius={5} />
+                  <Skeleton width={56} height={17} borderRadius={5} />
+                </View>
+                <View style={styles.petGrid}>
+                  {[0, 1, 2, 3].map((key) => (
+                    <View key={key} style={[styles.petCard, styles.petCardHalf]}>
+                      <View style={styles.petTop}>
+                        <Skeleton width={41} height={41} borderRadius={11} />
+                        <View style={styles.skeletonPetCopy}>
+                          <Skeleton width="62%" height={11} borderRadius={4} />
+                          <Skeleton width="42%" height={9} borderRadius={4} />
+                        </View>
+                      </View>
+                      <View style={styles.petFacts}>
+                        {[0, 1, 2].map((factKey) => <Skeleton key={factKey} height={47} borderRadius={8} style={{ flex: 1 }} />)}
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              </Panel>
+            ) : null}
             {homeResult ? (
               <>
                 <Panel style={styles.homeSummary}>
@@ -226,9 +257,9 @@ export default function HomeInfoScreen() {
                       disabled={homeBusy}
                       style={({ pressed }) => [styles.refreshButton, pressed && styles.refreshButtonPressed]}>
                       <View style={styles.refreshIconCircle}>
-                        {homeBusy ? <ActivityIndicator size="small" color="#4773d9" /> : (
+                        {homeBusy ? <ActivityIndicator size="small" color={colors.primary} /> : (
                           <Svg width={16} height={16} viewBox="0 0 24 24">
-                            <Path d="M20 7v5h-5M19.5 11a7.5 7.5 0 1 0-1.8 6.1" fill="none" stroke="#4773d9" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                            <Path d="M20 7v5h-5M19.5 11a7.5 7.5 0 1 0-1.8 6.1" fill="none" stroke={colors.primaryDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
                           </Svg>
                         )}
                       </View>
@@ -240,7 +271,11 @@ export default function HomeInfoScreen() {
                   {homeResult.detailsError ? <Text style={styles.noticeText}>{homeResult.detailsError}</Text> : null}
                   {homeResult.pets.length ? (
                     <View style={styles.petGrid}>
-                      {homeResult.pets.map((pet, index) => <PetCard key={`${pet.petGid || pet.baseId || index}`} pet={pet} compact={compact} now={now} />)}
+                      {homeResult.pets.map((pet, index) => (
+                        <EntranceView key={`${pet.petGid || pet.baseId || index}`} delay={Math.min(index, 10) * 40} style={{ width: compact ? '49%' : '100%' }}>
+                          <PetCard pet={pet} compact={compact} now={now} />
+                        </EntranceView>
+                      ))}
                     </View>
                   ) : homeResult.home.residentPets.length ? (
                     <View style={styles.residentFallbackList}>
@@ -253,7 +288,7 @@ export default function HomeInfoScreen() {
                       ))}
                     </View>
                   ) : (
-                    <View style={styles.emptyState}><Text style={styles.emptyIcon}>⌂</Text><Text style={styles.emptyText}>接口没有返回家园精灵列表</Text></View>
+                    <View style={styles.emptyState}><HomeFeatureIcon size={34} /><Text style={styles.emptyText}>接口没有返回家园精灵列表</Text></View>
                   )}
                 </Panel>
               </>
@@ -282,111 +317,112 @@ export default function HomeInfoScreen() {
 const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 11, paddingTop: 4, paddingBottom: 12, gap: 10 },
   tutorialPanel: { padding: 0, overflow: 'hidden' },
-  tutorialHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: '#f7f3ff' },
+  tutorialHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: colors.primaryPale },
   tutorialTitleWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
   tutorialHeadingCopy: { flex: 1 },
-  tutorialIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.lavender, alignItems: 'center', justifyContent: 'center' },
+  tutorialIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   tutorialTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
   tutorialSubtitle: { color: colors.muted, fontSize: 10, marginTop: 2 },
-  tutorialToggle: { color: colors.purpleDark, fontSize: 11, fontWeight: '800' },
+  tutorialToggle: { color: colors.primaryDark, fontSize: 11, fontWeight: '800' },
   tutorialBody: { padding: 13 },
-  tutorialSection: { color: '#8f5d20', fontSize: 15, fontWeight: '900', marginBottom: 7 },
+  tutorialSection: { color: colors.primaryDark, fontSize: 15, fontWeight: '900', marginBottom: 7 },
   tutorialStepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, marginBottom: 5 },
-  tutorialStep: { flex: 1, color: '#596171', fontSize: 11, lineHeight: 17 },
-  stepNumberCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#e88916', alignItems: 'center', justifyContent: 'center' },
+  tutorialStep: { flex: 1, color: colors.inkSoft, fontSize: 11, lineHeight: 17 },
+  stepNumberCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   stepNumber: { color: '#fff', fontSize: 10, fontWeight: '900' },
-  medalGuide: { backgroundColor: '#fffaf0', borderWidth: 1, borderColor: '#f1d77c', borderRadius: 11, paddingHorizontal: 10, paddingVertical: 8, marginTop: 4 },
-  medalGuideTitle: { color: '#8f5d20', fontSize: 13, fontWeight: '900', marginBottom: 4 },
-  medalGuideText: { color: '#6b5d47', fontSize: 10, lineHeight: 16 },
+  medalGuide: { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.goldBorder, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 8, marginTop: 4 },
+  medalGuideTitle: { color: colors.goldDark, fontSize: 13, fontWeight: '900', marginBottom: 4 },
+  medalGuideText: { color: colors.inkSoft, fontSize: 10, lineHeight: 16 },
   tutorialNote: { color: colors.muted, fontSize: 9, lineHeight: 14, marginTop: 8 },
   permissionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   permissionCopy: { flex: 1 },
   permissionTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
   permissionNote: { color: colors.muted, fontSize: 9, lineHeight: 13, marginTop: 3 },
   errorText: { color: colors.red, fontSize: 11, lineHeight: 16, marginTop: 8 },
-  loadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 },
   mutedText: { color: colors.muted, fontSize: 11 },
   homeSummary: { padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
-  summaryAccent: { flex: 1, borderLeftWidth: 3, borderLeftColor: '#ffbd38', paddingLeft: 9 },
+  summaryAccent: { flex: 1, borderLeftWidth: 3, borderLeftColor: colors.gold, paddingLeft: 9 },
   summaryHomeName: { color: colors.ink, fontSize: 15, fontWeight: '900' },
   summaryMeta: { color: colors.muted, fontSize: 10, marginTop: 3 },
   countBoxes: { flexDirection: 'row', gap: 6 },
-  countBox: { minWidth: 53, backgroundColor: colors.lavenderBlue, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center' },
-  countValue: { color: '#4a78da', fontSize: 15, fontWeight: '900' },
+  countBox: { minWidth: 53, backgroundColor: colors.primaryPale, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center' },
+  countValue: { color: colors.primaryDark, fontSize: 15, fontWeight: '900' },
   countLabel: { color: colors.muted, fontSize: 8, marginTop: 1 },
   petListPanel: { padding: 12 },
-  modeRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 9, marginBottom: 2, backgroundColor: '#fafafd', borderWidth: 1, borderColor: '#f0eff4', borderRadius: 11, paddingHorizontal: 8 },
+  modeRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 9, marginBottom: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineSoft, borderRadius: 11, paddingHorizontal: 8 },
   modeHint: { flex: 1, color: colors.muted, fontSize: 10 },
   refreshButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  refreshIconCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.lavenderBlue, alignItems: 'center', justifyContent: 'center' },
+  refreshIconCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   refreshButtonPressed: { opacity: 0.65 },
-  segment: { flexDirection: 'row', backgroundColor: '#f0eff3', borderRadius: 99, padding: 2 },
+  segment: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: 99, padding: 2 },
   segmentButton: { minWidth: 55, minHeight: 28, borderRadius: 99, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9 },
-  segmentActive: { backgroundColor: '#72c8e8' },
+  segmentActive: { backgroundColor: colors.primary },
   segmentText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
   segmentTextActive: { color: '#fff', fontWeight: '900' },
-  noticeText: { color: '#8b6a29', backgroundColor: '#fff7e7', borderRadius: 9, padding: 8, marginTop: 7, fontSize: 10, lineHeight: 15 },
+  noticeText: { color: colors.goldDark, backgroundColor: colors.cream, borderRadius: 9, padding: 8, marginTop: 7, fontSize: 10, lineHeight: 15 },
+  skeletonHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  skeletonPetCopy: { flex: 1, gap: 6 },
   petGrid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', rowGap: 8, marginTop: 5 },
-  petCard: { width: '49%', borderWidth: 1, borderColor: '#eae8f0', borderRadius: 13, backgroundColor: '#fff', overflow: 'hidden', padding: 7 },
-  petCardFull: { width: '100%', padding: 10 },
+  petCard: { width: '100%', borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.card, overflow: 'hidden', padding: 7 },
+  petCardHalf: { width: '49%' },
+  petCardFull: { padding: 10 },
   petTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  avatarFrame: { width: 41, height: 41, borderRadius: 11, borderWidth: 1, borderColor: '#e6e6ed', backgroundColor: '#fafafd', alignItems: 'center', justifyContent: 'center' },
+  avatarFrame: { width: 41, height: 41, borderRadius: 11, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 37, height: 37 },
   avatarFrameFull: { width: 48, height: 48 },
   avatarFull: { width: 44, height: 44 },
   avatarFrameSmall: { width: 30, height: 30, borderRadius: 9 },
   avatarSmall: { width: 28, height: 28 },
-  avatarFallback: { color: colors.purple, fontSize: 22, fontWeight: '900' },
+  avatarFallback: { color: colors.primary, fontSize: 22, fontWeight: '900' },
   petTitleBlock: { flex: 1, minWidth: 0 },
   petName: { color: colors.ink, fontSize: 12, fontWeight: '900' },
   petNameFull: { fontSize: 15 },
-  petSubTitle: { color: colors.purpleDark, fontSize: 8, fontWeight: '700', marginTop: 3 },
+  petSubTitle: { color: colors.primaryDark, fontSize: 9, fontWeight: '700', marginTop: 3 },
   petSubTitleFull: { fontSize: 10, lineHeight: 15 },
-  compactNature: { color: colors.purpleDark, fontSize: 8, marginTop: 3 },
+  compactNature: { color: colors.primaryDark, fontSize: 9, marginTop: 3 },
   petFacts: { flexDirection: 'row', gap: 4, marginTop: 6 },
   petFact: { flex: 1, minHeight: 47, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 5, justifyContent: 'center' },
   petFactFull: { minHeight: 54, paddingHorizontal: 9, paddingVertical: 7 },
-  factLabel: { color: '#858795', fontSize: 8 },
+  factLabel: { color: colors.muted, fontSize: 9 },
   factLabelFull: { fontSize: 10 },
   factValue: { color: colors.ink, fontSize: 9, fontWeight: '900', marginTop: 4 },
   factValueFull: { fontSize: 14 },
-  factPercent: { color: colors.green, fontSize: 9, fontWeight: '700', marginTop: 3 },
+  factPercent: { color: colors.greenDark, fontSize: 9, fontWeight: '700', marginTop: 3 },
   petDetailRow: { flexDirection: 'row', gap: 6, marginTop: 6 },
-  petDetailCell: { flex: 1, backgroundColor: '#fafafd', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7 },
+  petDetailCell: { flex: 1, backgroundColor: colors.surface, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7 },
   petDetailLabel: { color: colors.muted, fontSize: 9 },
   petDetailValue: { color: colors.ink, fontSize: 11, fontWeight: '700', marginTop: 3 },
   petDetailNote: { color: colors.muted, fontSize: 9, lineHeight: 13, marginTop: 3 },
   eggStatus: { maxWidth: '48%', flexShrink: 0, alignItems: 'flex-end', borderRadius: 6, paddingHorizontal: 4, paddingVertical: 3 },
   eggStatusCompact: { maxWidth: '44%' },
-  eggStatusReady: { backgroundColor: '#edfaf5' },
-  eggStatusLabel: { color: colors.purpleDark, fontSize: 11, lineHeight: 16, fontWeight: '700', textAlign: 'right' },
+  eggStatusReady: { backgroundColor: colors.mint },
+  eggStatusLabel: { color: colors.primaryDark, fontSize: 11, lineHeight: 16, fontWeight: '700', textAlign: 'right' },
   eggStatusLabelCompact: { fontSize: 9, lineHeight: 14 },
-  eggStatusNote: { color: colors.muted, fontSize: 9, lineHeight: 13, textAlign: 'right' },
-  eggReady: { color: '#258c5a' },
+  eggStatusNote: { color: colors.muted, fontSize: 9, lineHeight: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  eggReady: { color: colors.greenDark },
   badgeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 },
   medalBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 99, paddingHorizontal: 6, paddingVertical: 3 },
   medalIcon: { width: 22, height: 22 },
-  medalBadgeGold: { backgroundColor: '#fff0be' },
-  medalBadgeBlue: { backgroundColor: '#e8f0ff' },
-  medalBadgeText: { color: '#72521c', fontSize: 9, fontWeight: '900' },
-  medalBadgeTextBlue: { color: '#5174af' },
+  medalBadgeGold: { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.goldBorder },
+  medalBadgeBlue: { backgroundColor: colors.lilac, borderWidth: 1, borderColor: colors.primaryBorder },
+  medalBadgeText: { color: colors.goldDark, fontSize: 9, fontWeight: '900' },
+  medalBadgeTextBlue: { color: colors.lilacText },
   metadataUnknown: { color: colors.muted, fontSize: 9 },
   metadataLabel: { color: colors.muted, fontWeight: '500' },
-  eggGroupLine: { color: '#5f5574', fontSize: 9, lineHeight: 14, fontWeight: '700', marginTop: 4 },
+  eggGroupLine: { color: colors.inkSoft, fontSize: 9, lineHeight: 14, fontWeight: '700', marginTop: 4 },
   eggGroupLineFull: { fontSize: 11, lineHeight: 16 },
   attributeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 6 },
-  attributeChip: { backgroundColor: '#edfaf5', borderRadius: 99, paddingHorizontal: 6, paddingVertical: 3 },
-  attributeChipText: { color: '#208a62', fontSize: 9, fontWeight: '900' },
+  attributeChip: { backgroundColor: colors.mint, borderRadius: 99, paddingHorizontal: 6, paddingVertical: 3 },
+  attributeChipText: { color: colors.greenDark, fontSize: 9, fontWeight: '900' },
   residentFallbackList: { gap: 6, marginTop: 6 },
-  residentFallback: { flexDirection: 'row', alignItems: 'center', minHeight: 45, borderRadius: 10, backgroundColor: '#fafafd', paddingHorizontal: 7, paddingVertical: 7, gap: 8 },
+  residentFallback: { flexDirection: 'row', alignItems: 'center', minHeight: 45, borderRadius: 10, backgroundColor: colors.surface, paddingHorizontal: 7, paddingVertical: 7, gap: 8 },
   residentText: { flex: 1 },
   residentName: { color: colors.ink, fontSize: 11, fontWeight: '800' },
   residentMeta: { color: colors.muted, fontSize: 9, marginTop: 2 },
   emptyState: { alignItems: 'center', paddingVertical: 22 },
-  emptyIcon: { color: '#b7a0dd', fontSize: 35 },
   emptyText: { color: colors.muted, fontSize: 11, marginTop: 7 },
   promptPanel: { alignItems: 'center', padding: 20, gap: 6 },
-  promptIcon: { width: 54, height: 54, borderRadius: 15, backgroundColor: '#f5f4ef', borderWidth: 1, borderColor: '#e7e4d9', alignItems: 'center', justifyContent: 'center' },
+  promptIcon: { width: 54, height: 54, borderRadius: 15, backgroundColor: colors.primaryPale, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   promptTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
   promptText: { color: colors.muted, fontSize: 11, lineHeight: 16, textAlign: 'center', marginBottom: 5 },
 });
