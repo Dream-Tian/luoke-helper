@@ -1,11 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { ActionButton, AppTabBar, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
+import { ActionButton, AppTabBar, ChevronRight, Chip, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
 import { useHomeData } from '../context/AppContext';
 import { HomeSceneItem, HomeSceneItemKind, HomeSceneSnapshot } from '../home-scene';
 import { HomeSceneMap, ScenePortrait, sceneKindLabels } from '../components/HomeSceneMap';
-import { colors } from '../theme';
+import { font, radius, Theme, useThemedStyles } from '../theme';
 import { Skeleton } from '../components/motion';
 
 const kinds: HomeSceneItemKind[] = ['pet', 'furniture', 'egg'];
@@ -22,6 +22,7 @@ function SceneSkeleton() {
 }
 
 function SceneContents({ scene }: { scene: HomeSceneSnapshot }) {
+  const styles = useThemedStyles(makeStyles);
   const [roomChoice, setRoomChoice] = useState<string>();
   const [listKind, setListKind] = useState<HomeSceneItemKind>('pet');
   const [selectedId, setSelectedId] = useState<string>();
@@ -86,11 +87,11 @@ function SceneContents({ scene }: { scene: HomeSceneSnapshot }) {
           {scene.unpositionedCount ? <Text style={styles.notice}>{scene.unpositionedCount} 个对象暂未返回坐标，仍可在列表查看。</Text> : null}
         </Panel> : null}
         <View style={styles.objectsHeading}><SectionTitle title="房间对象" detail={`${listItems.length} 个`} />
-          <View style={styles.filters}>{kinds.map((kind) => <Pressable key={kind} accessibilityRole="button" accessibilityState={{ selected: listKind === kind }} onPress={() => setListKind(kind)} style={[styles.filter, listKind === kind && styles.filterSelected]}><Text style={[styles.filterText, listKind === kind && styles.filterTextSelected]}>{sceneKindLabels[kind]} {scene.knownKinds.includes(kind) ? roomItems.filter((item) => item.kind === kind).length : '—'}</Text></Pressable>)}</View>
+          <View style={styles.filters}>{kinds.map((kind) => <Chip key={kind} label={`${sceneKindLabels[kind]} ${scene.knownKinds.includes(kind) ? roomItems.filter((item) => item.kind === kind).length : '—'}`} selected={listKind === kind} onPress={() => setListKind(kind)} />)}</View>
         </View>
       </View>}
       renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`查看${item.name}`} accessibilityState={{ selected: selected?.id === item.id }} onPress={() => chooseItem(item)} style={[styles.itemRow, selected?.id === item.id && styles.itemRowSelected]}>
-        <View style={styles.itemPortrait}><ScenePortrait item={item} size={34} /></View><View style={styles.copy}><Text style={styles.name}>{item.name}</Text><Text style={styles.meta}>{item.kind === 'pet' ? item.variant || '家园精灵' : item.position ? '已定位' : '位置暂未返回'}</Text></View><Text style={styles.chevron}>›</Text>
+        <View style={styles.itemPortrait}><ScenePortrait item={item} size={34} /></View><View style={styles.copy}><Text style={styles.name}>{item.name}</Text><Text style={styles.meta}>{item.kind === 'pet' ? item.variant || '家园精灵' : item.position ? '已定位' : '位置暂未返回'}</Text></View><ChevronRight size={16} />
       </Pressable>}
       ListEmptyComponent={<Text style={styles.empty}>{scene.knownKinds.includes(listKind) ? `本房间没有${sceneKindLabels[listKind]}。` : `本次查询暂未返回${sceneKindLabels[listKind]}信息。`}</Text>}
       ListFooterComponent={<Text style={styles.update}>北京时间 {updateTime(scene.fetchedAt)} 更新 · 可手动刷新</Text>}
@@ -99,6 +100,7 @@ function SceneContents({ scene }: { scene: HomeSceneSnapshot }) {
 }
 
 export default function HomeSceneScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { ready, uid, homeAllowed, scene, sceneBusy, sceneError, refreshScene } = useHomeData();
   useFocusEffect(useCallback(() => {
     if (ready && homeAllowed && uid) void refreshScene();
@@ -124,49 +126,44 @@ export default function HomeSceneScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  topPanel: { paddingHorizontal: 11, paddingBottom: 10, paddingTop: 2 },
-  listContent: { paddingHorizontal: 11, paddingBottom: 14 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  topPanel: { paddingHorizontal: 12, paddingBottom: 10, paddingTop: 2 },
+  listContent: { paddingHorizontal: 12, paddingBottom: 14 },
   sections: { gap: 10, marginBottom: 8 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1, gap: 3, minWidth: 0 },
-  title: { color: colors.ink, fontSize: 17, fontWeight: '900' },
-  meta: { color: colors.muted, fontSize: 11, lineHeight: 17 },
-  error: { color: colors.red, fontSize: 11, lineHeight: 18, marginTop: 10 },
-  empty: { color: colors.muted, fontSize: 12, lineHeight: 20, paddingVertical: 12 },
+  title: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  meta: { color: t.colors.muted, fontSize: font.label, lineHeight: 17 },
+  error: { color: t.colors.red, fontSize: font.label, lineHeight: 18, marginTop: 10 },
+  empty: { color: t.colors.muted, fontSize: font.meta, lineHeight: 20, paddingVertical: 12 },
   statsPanel: { flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 12 },
   stat: { alignItems: 'center', flex: 1, gap: 3 },
-  statValue: { color: colors.primaryDark, fontSize: 21, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  statLabel: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  statValue: { color: t.colors.primaryDark, fontSize: 21, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  statLabel: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
   roomTabs: { flexDirection: 'row', gap: 7 },
-  roomTab: { borderRadius: 11, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 14, paddingVertical: 10 },
-  roomTabSelected: { backgroundColor: colors.primarySoft, borderColor: colors.primaryBorder },
-  roomText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
-  roomTextSelected: { color: colors.primaryDark },
-  selectedCard: { marginTop: 10, backgroundColor: colors.primaryPale, borderRadius: 11, padding: 10, gap: 6 },
+  roomTab: { borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, backgroundColor: t.colors.card, paddingHorizontal: 14, paddingVertical: 10 },
+  roomTabSelected: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.primaryBorder },
+  roomText: { color: t.colors.muted, fontSize: font.meta, fontWeight: '700' },
+  roomTextSelected: { color: t.colors.primaryDark },
+  selectedCard: { marginTop: 10, backgroundColor: t.colors.primaryPale, borderRadius: radius.sm, padding: 10, gap: 6 },
   selectedHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { color: colors.ink, fontSize: 13, fontWeight: '800' },
-  partnerText: { color: colors.primaryDark, fontSize: 11, lineHeight: 18 },
-  mapHint: { color: colors.subtle, fontSize: 10, lineHeight: 16, marginTop: 9 },
+  name: { color: t.colors.ink, fontSize: font.body, fontWeight: '800' },
+  partnerText: { color: t.colors.primaryDark, fontSize: font.label, lineHeight: 18 },
+  mapHint: { color: t.colors.subtle, fontSize: font.caption, lineHeight: 16, marginTop: 9 },
   pairs: { gap: 7, marginTop: 12, marginBottom: 8 },
-  pairCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 11, padding: 9, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 8 },
-  pairCardSelected: { backgroundColor: colors.roseSoft, borderColor: colors.roseBorder },
+  pairCard: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.sm, padding: 9, borderWidth: 1, borderColor: t.colors.line, backgroundColor: t.colors.surface, gap: 8 },
+  pairCardSelected: { backgroundColor: t.colors.roseSoft, borderColor: t.colors.roseBorder },
   pairPet: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
-  pairName: { color: colors.ink, fontSize: 12, fontWeight: '800' },
-  pairLink: { color: colors.rose, fontSize: 24 },
-  femaleLabel: { color: colors.rose, fontSize: 10 },
-  maleLabel: { color: colors.primaryDark, fontSize: 10 },
-  notice: { color: colors.goldDark, fontSize: 11, lineHeight: 18 },
+  pairName: { color: t.colors.ink, fontSize: font.meta, fontWeight: '800' },
+  pairLink: { color: t.colors.rose, fontSize: 24 },
+  femaleLabel: { color: t.colors.rose, fontSize: font.caption },
+  maleLabel: { color: t.colors.primaryDark, fontSize: font.caption },
+  notice: { color: t.colors.goldDark, fontSize: font.label, lineHeight: 18 },
   objectsHeading: { gap: 10, paddingTop: 3, paddingHorizontal: 3 },
   filters: { flexDirection: 'row', gap: 8 },
-  filter: { borderRadius: 9, backgroundColor: colors.surfaceMuted, paddingHorizontal: 13, paddingVertical: 9 },
-  filterSelected: { backgroundColor: colors.primarySoft },
-  filterText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
-  filterTextSelected: { color: colors.primaryDark },
-  itemRow: { borderRadius: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', padding: 10, gap: 9, marginBottom: 7 },
-  itemRowSelected: { backgroundColor: colors.primaryPale, borderColor: colors.primaryBorder },
-  itemPortrait: { width: 40, height: 40, borderRadius: 9, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  chevron: { color: colors.subtle, fontSize: 23 },
-  update: { color: colors.subtle, fontSize: 10, textAlign: 'center', paddingTop: 12 },
+  itemRow: { borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, flexDirection: 'row', alignItems: 'center', padding: 10, gap: 9, marginBottom: 7 },
+  itemRowSelected: { backgroundColor: t.colors.primaryPale, borderColor: t.colors.primaryBorder },
+  itemPortrait: { width: 40, height: 40, borderRadius: radius.xs, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center' },
+  update: { color: t.colors.subtle, fontSize: font.caption, textAlign: 'center', paddingTop: 12 },
   bottomSpacer: { flexGrow: 1, flexBasis: 0 },
 });

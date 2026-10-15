@@ -1,23 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Page, PageHeader, Panel } from '../components/ui';
+import { Chip, Page, PageHeader, Panel } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { useNewsData } from '../context/AppContext';
-import { colors } from '../theme';
-import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../components/motion';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
+import { EntranceView, Skeleton, beginEntrance } from '../components/motion';
 import {
   activityState, activityStateLabel, formatCountdown, formatDateTime, formatRelativeTime,
   type ActivityItem, type ActivityState, type AnnouncementItem,
 } from '../news';
 
 type Tab = 'news' | 'activities';
-
-const STATE_TONE: Record<ActivityState, { bg: string; fg: string }> = {
-  active: { bg: colors.mint, fg: colors.greenDark },
-  upcoming: { bg: colors.primarySoft, fg: colors.primaryDark },
-  ended: { bg: colors.surfaceMuted, fg: colors.muted },
-  unknown: { bg: colors.surfaceMuted, fg: colors.muted },
-};
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -30,6 +23,14 @@ function useNow(active: boolean): number {
 }
 
 function ActivityCard({ item, now }: { item: ActivityItem; now: number }) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  const STATE_TONE: Record<ActivityState, { bg: string; fg: string }> = {
+    active: { bg: colors.mint, fg: colors.greenDark },
+    upcoming: { bg: colors.primarySoft, fg: colors.primaryDark },
+    ended: { bg: colors.surfaceMuted, fg: colors.muted },
+    unknown: { bg: colors.surfaceMuted, fg: colors.muted },
+  };
   const state = activityState(item.startAt, item.endAt, now);
   const tone = STATE_TONE[state];
   const countdown = state === 'active' && item.endAt !== undefined
@@ -83,6 +84,7 @@ function ActivityCard({ item, now }: { item: ActivityItem; now: number }) {
 }
 
 function NewsSkeletonList() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Panel style={styles.listPanel}>
       {[0, 1, 2].map((key) => (
@@ -100,6 +102,7 @@ function NewsSkeletonList() {
 }
 
 function ActivitySkeletonCard() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Panel style={styles.activityCard}>
       <View style={styles.skeletonActivityHead}>
@@ -115,6 +118,7 @@ function ActivitySkeletonCard() {
 }
 
 function AnnouncementRow({ item, now, onPress }: { item: AnnouncementItem; now: number; onPress: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   const meta = [formatRelativeTime(item.publishedAtMs, now) || item.publishedRaw, item.viewCount !== undefined ? `${item.viewCount} 阅读` : ''].filter(Boolean).join(' · ');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`打开公告 ${item.title}`} onPress={onPress} style={styles.newsRow}>
@@ -136,6 +140,8 @@ function AnnouncementRow({ item, now, onPress }: { item: AnnouncementItem; now: 
 }
 
 function AnnouncementDetailView({ now }: { now: number }) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { detail, detailBusy, detailError, closeAnnouncement } = useNewsData();
   if (detailBusy) {
     return <Panel style={styles.statePanel}><ActivityIndicator color={colors.primary} /><Text style={styles.stateText}>正在读取公告正文…</Text></Panel>;
@@ -181,6 +187,8 @@ function AnnouncementDetailView({ now }: { now: number }) {
 }
 
 export default function NewsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const {
     announcements, newsBusy, newsError, newsHasMore, refreshNews, loadMoreNews,
     detail, detailBusy, detailError, openAnnouncement,
@@ -219,12 +227,8 @@ export default function NewsScreen() {
     <Page>
       <PageHeader title="公告与活动" back />
       <View style={styles.tabs}>
-        {([['news', `公告${announcements.length ? ` ${announcements.length}` : ''}`], ['activities', `活动${activities.length ? ` ${activities.length}` : ''}`]] as [Tab, string][])
-          .map(([key, label]) => (
-            <PressableScale key={key} accessibilityRole="button" accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)} style={[styles.tab, tab === key && styles.tabActive]}>
-              <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label}</Text>
-            </PressableScale>
-          ))}
+        <Chip label={`公告${announcements.length ? ` ${announcements.length}` : ''}`} selected={tab === 'news'} onPress={() => setTab('news')} />
+        <Chip label={`活动${activities.length ? ` ${activities.length}` : ''}`} selected={tab === 'activities'} onPress={() => setTab('activities')} />
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
@@ -270,61 +274,57 @@ export default function NewsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', justifyContent: 'flex-end', gap: 7, paddingHorizontal: 11, paddingBottom: 8 },
-  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: colors.surfaceMuted },
-  tabActive: { backgroundColor: colors.primary },
-  tabText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
-  tabTextActive: { color: '#fff' },
-  content: { paddingHorizontal: 11, paddingBottom: 26, gap: 9 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  tabs: { flexDirection: 'row', justifyContent: 'flex-end', gap: 7, paddingHorizontal: 12, paddingBottom: 8 },
+  content: { paddingHorizontal: 12, paddingBottom: 26, gap: 9 },
   listPanel: { padding: 0, overflow: 'hidden' },
-  rowDivider: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
+  rowDivider: { borderTopWidth: 1, borderTopColor: t.colors.lineSoft },
   skeletonNewsBody: { flex: 1, gap: 7 },
   skeletonActivityHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   skeletonRewardRow: { flexDirection: 'row', gap: 10 },
   newsRow: { flexDirection: 'row', gap: 10, padding: 11, alignItems: 'center' },
-  newsCover: { width: 84, height: 58, borderRadius: 10, backgroundColor: colors.surfaceMuted },
+  newsCover: { width: 84, height: 58, borderRadius: radius.sm, backgroundColor: t.colors.surfaceMuted },
   newsCoverEmpty: { alignItems: 'center', justifyContent: 'center' },
-  newsCoverFallback: { color: colors.subtle, fontSize: 11, fontWeight: '800' },
+  newsCoverFallback: { color: t.colors.subtle, fontSize: font.label, fontWeight: '800' },
   newsBody: { flex: 1, minWidth: 0 },
   newsTitleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
-  stickyTag: { overflow: 'hidden', color: '#fff', backgroundColor: colors.red, fontSize: 9, fontWeight: '800', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 },
-  newsTitle: { flex: 1, color: colors.ink, fontSize: 13, fontWeight: '800', lineHeight: 18 },
-  newsSummary: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 4 },
-  newsMeta: { color: colors.subtle, fontSize: 9, marginTop: 5 },
-  moreButton: { minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryPale },
-  moreText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
-  footNote: { color: colors.subtle, fontSize: 9, lineHeight: 14, textAlign: 'center', paddingHorizontal: 8 },
+  stickyTag: { overflow: 'hidden', color: '#fff', backgroundColor: t.colors.red, fontSize: font.caption, fontWeight: '800', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 },
+  newsTitle: { flex: 1, color: t.colors.ink, fontSize: font.body, fontWeight: '800', lineHeight: 18 },
+  newsSummary: { color: t.colors.muted, fontSize: font.caption, lineHeight: 15, marginTop: 4 },
+  newsMeta: { color: t.colors.subtle, fontSize: font.caption, marginTop: 5 },
+  moreButton: { minHeight: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.primaryPale },
+  moreText: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '800' },
+  footNote: { color: t.colors.subtle, fontSize: font.caption, lineHeight: 14, textAlign: 'center', paddingHorizontal: 8 },
   activityCard: { gap: 7 },
   activityHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  activityName: { flex: 1, color: colors.ink, fontSize: 15, fontWeight: '900' },
-  statePill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99 },
-  stateText: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center' },
-  activityTime: { color: colors.muted, fontSize: 10 },
-  activityCountdown: { overflow: 'hidden', alignSelf: 'flex-start', color: colors.primaryDark, backgroundColor: colors.primarySoft, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 99, fontSize: 10, fontWeight: '800' },
+  activityName: { flex: 1, color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  statePill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
+  stateText: { color: t.colors.muted, fontSize: font.label, lineHeight: 17, textAlign: 'center' },
+  activityTime: { color: t.colors.muted, fontSize: font.caption },
+  activityCountdown: { overflow: 'hidden', alignSelf: 'flex-start', color: t.colors.primaryDark, backgroundColor: t.colors.primarySoft, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, fontSize: font.caption, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rewardRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 2 },
   rewardSlot: { width: 54, alignItems: 'center' },
-  rewardImageBox: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  rewardImageBox: { width: 44, height: 44, borderRadius: 12, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center' },
   rewardImage: { width: 40, height: 40 },
-  rewardFallback: { color: colors.primary, fontSize: 18 },
-  rewardName: { color: colors.ink, fontSize: 9, fontWeight: '700', marginTop: 3, textAlign: 'center' },
+  rewardFallback: { color: t.colors.primary, fontSize: 18 },
+  rewardName: { color: t.colors.ink, fontSize: font.caption, fontWeight: '700', marginTop: 3, textAlign: 'center' },
   itemChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  itemChip: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', backgroundColor: colors.surfaceMuted, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 },
+  itemChip: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', backgroundColor: t.colors.surfaceMuted, borderRadius: radius.xs, paddingHorizontal: 7, paddingVertical: 4 },
   itemChipImage: { width: 16, height: 16 },
-  itemChipText: { color: colors.primaryDark, fontSize: 10, fontWeight: '700', maxWidth: 120 },
-  activityNote: { color: colors.subtle, fontSize: 9 },
+  itemChipText: { color: t.colors.primaryDark, fontSize: font.caption, fontWeight: '700', maxWidth: 120 },
+  activityNote: { color: t.colors.subtle, fontSize: font.caption },
   statePanel: { alignItems: 'center', padding: 26, gap: 8 },
-  stateTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  stateAction: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.primaryPale },
-  stateActionText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
+  stateTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  stateAction: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: t.colors.primaryPale },
+  stateActionText: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '800' },
   detailPanel: { gap: 9 },
   detailBack: { alignSelf: 'flex-start', paddingVertical: 2, paddingRight: 10 },
-  detailBackText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
-  detailTitle: { color: colors.ink, fontSize: 18, fontWeight: '900', lineHeight: 25 },
-  detailMeta: { color: colors.subtle, fontSize: 10 },
-  detailCover: { width: '100%', height: 168, borderRadius: 12, backgroundColor: colors.surfaceMuted },
-  mediaBox: { borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surfaceMuted },
+  detailBackText: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '800' },
+  detailTitle: { color: t.colors.ink, fontSize: font.display, fontWeight: '900', lineHeight: 27 },
+  detailMeta: { color: t.colors.subtle, fontSize: font.caption },
+  detailCover: { width: '100%', height: 168, borderRadius: radius.md, backgroundColor: t.colors.surfaceMuted },
+  mediaBox: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: t.colors.surfaceMuted },
   mediaImage: { width: '100%', height: 178 },
-  videoNote: { alignSelf: 'flex-start', color: colors.primaryDark, backgroundColor: colors.primarySoft, fontSize: 10, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
-  detailParagraph: { color: colors.inkSoft, fontSize: 13, lineHeight: 22 },
+  videoNote: { alignSelf: 'flex-start', color: t.colors.primaryDark, backgroundColor: t.colors.primarySoft, fontSize: font.caption, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 5, borderRadius: radius.xs },
+  detailParagraph: { color: t.colors.inkSoft, fontSize: font.body, lineHeight: 22 },
 });

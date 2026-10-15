@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { AppTabBar, EggGlyph, Page, PageHeader, Panel } from '../components/ui';
+import { AppTabBar, EggGlyph, EmptyState, Page, PageHeader, Panel } from '../components/ui';
 import { EggGridCard, EggListRow } from '../components/EggMatchViews';
 import { EggQueryPanel } from '../components/EggQueryPanel';
 import { useEggResults, useSettingsActions } from '../context/AppContext';
-import { colors } from '../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ResultsList } from '../components/ResultsList';
 import { beginEntrance } from '../components/motion';
 
 export default function EggResultsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { openSettings } = useSettingsActions();
   const { eggResult, eggBusy } = useEggResults();
   const [viewMode, setViewMode] = useState<'卡片' | '列表'>('卡片');
@@ -45,7 +47,7 @@ export default function EggResultsScreen() {
         header={<View style={styles.headerContent}>
           <EggQueryPanel initialQuery={eggResult ? { height: String(eggResult.heightMeters), weight: String(eggResult.weightKg), pool: eggResult.poolFilter } : undefined} />
           {eggResult ? <>
-            <Panel style={styles.summary}>
+            <Panel variant="hero" style={styles.summary}>
               <Text style={styles.summaryTitle}>找到 {matches.length} 个候选结果</Text>
               <Text style={styles.summarySubtitle}>{eggResult.sourceLabel}</Text>
               <View style={styles.sizeControl}>
@@ -71,15 +73,11 @@ export default function EggResultsScreen() {
             </View>
           </> : null}
         </View>}
-        empty={eggResult ? <View style={[styles.resultRow, styles.emptyState]}>
-          <EggGlyph size={40} />
-          <Text style={styles.emptyTitle}>没有匹配到候选精灵</Text>
-          <Text style={styles.emptyCopy}>请核对输入或切换蛋的筛选条件。</Text>
+        empty={eggResult ? <View style={[styles.resultRow, styles.emptyRow]}>
+          <EmptyState icon={<EggGlyph size={40} />} title="没有匹配到候选精灵" hint="请核对输入或切换蛋的筛选条件。" />
         </View> : (
-          <Panel style={[styles.emptyState, styles.noResults]}>
-            <EggGlyph size={40} />
-            <Text style={styles.emptyTitle}>{eggBusy ? '正在查询' : '还没有查蛋结果'}</Text>
-            <Text style={styles.emptyCopy}>{eggBusy ? '查询完成后将在这里显示结果。' : '在上方输入蛋的身高和体重即可查询。'}</Text>
+          <Panel style={styles.noResults}>
+            <EmptyState icon={<EggGlyph size={40} />} title={eggBusy ? '正在查询' : '还没有查蛋结果'} hint={eggBusy ? '查询完成后将在这里显示结果。' : '在上方输入蛋的身高和体重即可查询。'} />
           </Panel>
         )}
         footer={eggResult ? <><View style={styles.resultsBottom} /><Text style={styles.notice}>{eggResult.notice}</Text></> : undefined}
@@ -90,33 +88,31 @@ export default function EggResultsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18 },
   headerContent: { gap: 12 },
-  summary: { padding: 14, borderRadius: 17 },
-  summaryTitle: { color: colors.ink, fontSize: 18, fontWeight: '900' },
-  summarySubtitle: { color: colors.muted, fontSize: 11, marginTop: 6 },
-  sizeControl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: 6, marginTop: 10 },
-  sizeControlText: { color: colors.primaryDark, fontSize: 13, fontWeight: '700' },
-  resultsPanel: { borderRadius: 17, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  summary: { padding: 14, borderRadius: radius.lg },
+  summaryTitle: { color: t.colors.ink, fontSize: font.display, fontWeight: '900' },
+  summarySubtitle: { color: t.colors.muted, fontSize: font.label, marginTop: 6 },
+  sizeControl: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.primaryBorder, paddingTop: 8, marginTop: 12 },
+  sizeControlText: { color: t.colors.primaryDark, fontSize: font.body, fontWeight: '700' },
+  resultsPanel: { borderRadius: radius.lg, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, overflow: 'hidden' },
   resultsTop: { borderBottomWidth: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  resultRow: { paddingHorizontal: 11, backgroundColor: colors.card, borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.line },
-  resultsBottom: { height: 11, backgroundColor: colors.card, borderWidth: 1, borderTopWidth: 0, borderColor: colors.line, borderBottomLeftRadius: 17, borderBottomRightRadius: 17 },
+  resultRow: { paddingHorizontal: 11, backgroundColor: t.colors.card, borderLeftWidth: 1, borderRightWidth: 1, borderColor: t.colors.line },
+  resultsBottom: { height: 11, backgroundColor: t.colors.card, borderWidth: 1, borderTopWidth: 0, borderColor: t.colors.line, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 14, paddingBottom: 5 },
-  resultsTitle: { color: colors.ink, fontSize: 17, fontWeight: '900' },
-  resultsCount: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  resultsTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  resultsCount: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
   resultsBody: { padding: 11 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 9, marginBottom: 13 },
-  segment: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: 9, overflow: 'hidden' },
+  segment: { flexDirection: 'row', backgroundColor: t.colors.surfaceMuted, borderRadius: radius.sm, overflow: 'hidden' },
   segmentButton: { minWidth: 64, alignItems: 'center', paddingHorizontal: 15, paddingVertical: 10 },
-  segmentActive: { backgroundColor: colors.primarySoft },
-  segmentText: { fontSize: 13, color: colors.muted, fontWeight: '700' },
-  segmentTextActive: { color: colors.primaryDark, fontWeight: '900' },
-  modelHint: { fontSize: 10, color: colors.muted },
-  notice: { color: colors.muted, fontSize: 10, lineHeight: 16, paddingHorizontal: 5, marginTop: 12 },
-  emptyState: { alignItems: 'center', paddingVertical: 25, gap: 8 },
+  segmentActive: { backgroundColor: t.colors.primarySoft },
+  segmentText: { fontSize: font.body, color: t.colors.muted, fontWeight: '700' },
+  segmentTextActive: { color: t.colors.primaryDark, fontWeight: '900' },
+  modelHint: { fontSize: font.caption, color: t.colors.muted },
+  notice: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, paddingHorizontal: 5, marginTop: 12 },
+  emptyRow: { alignItems: 'center', paddingVertical: 25 },
   noResults: { marginTop: 12 },
-  emptyTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  emptyCopy: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center', marginBottom: 4 },
 });

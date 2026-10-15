@@ -17,6 +17,9 @@ function screen(storage, options = {}) {
   let focusCleanup;
   const same = (a, b) => a && b && a.length === b.length && a.every((item, i) => Object.is(item, b[i]));
   const react = {
+    // 主题上下文用：测试里没有 Provider，useContext 直接返回 createContext 的默认值。
+    createContext: (defaultValue) => ({ _defaultValue: defaultValue }),
+    useContext: (context) => context && context._defaultValue,
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false) }),
     useState: (initial) => {
       const index = position++;

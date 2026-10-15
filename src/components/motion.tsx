@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, PressableProps, StyleProp, View, ViewStyle } from 'react-native';
+import { useTheme } from '../theme';
 
 // 进场动画窗口：数据从“空 → 有”时打开一个短暂窗口，窗口内挂载的组件
 // 播放淡入上移动画；窗口外挂载的组件（虚拟列表滚动出现的新行）直接显示，
@@ -66,6 +67,7 @@ export function Skeleton({
   borderRadius?: number;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { colors } = useTheme();
   const [pulse] = useState(() => new Animated.Value(0.55));
 
   useEffect(() => {
@@ -82,7 +84,7 @@ export function Skeleton({
 
   return (
     <Animated.View
-      style={[{ width, height, borderRadius, backgroundColor: '#E3ECF5' }, style, { opacity: pulse }]}
+      style={[{ width, height, borderRadius, backgroundColor: colors.line }, style, { opacity: pulse }]}
     />
   );
 }

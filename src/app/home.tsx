@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ActionButton, AppTabBar, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
+import { RefreshIcon } from '../components/icons';
 import { useHomeData } from '../context/AppContext';
 import { HomeEggState, homeEggStatusText, PetDetail, PetMedal } from '../rocom';
-import { colors } from '../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { CachedImage } from '../components/CachedImage';
 import { EntranceView, Skeleton, beginEntrance } from '../components/motion';
 
@@ -36,6 +36,7 @@ const medalIcons: Record<PetMedal, ImageSourcePropType> = {
 };
 
 function EggStatus({ pet, gender, now, compact = false }: { pet: HomeEggState; gender?: string; now: number; compact?: boolean }) {
+  const styles = useThemedStyles(makeStyles);
   if (gender === '雄性') return null;
   const status = homeEggStatusText(pet, now);
   return (
@@ -47,6 +48,7 @@ function EggStatus({ pet, gender, now, compact = false }: { pet: HomeEggState; g
 }
 
 function PetAvatar({ image: primary, fallbackImage, baseId, full = false, small = false }: Pick<PetDetail, 'image' | 'fallbackImage' | 'baseId'> & { full?: boolean; small?: boolean }) {
+  const styles = useThemedStyles(makeStyles);
   const [failedImages, setFailedImages] = useState<string[]>([]);
   const numericId = Number(baseId || 0);
   const assetId = numericId > 0 && numericId < 3000 ? numericId + 3000 : numericId;
@@ -60,11 +62,12 @@ function PetAvatar({ image: primary, fallbackImage, baseId, full = false, small 
 }
 
 function PetCard({ pet, compact, now }: { pet: PetDetail; compact: boolean; now: number }) {
+  const styles = useThemedStyles(makeStyles);
   const voice = pet.voiceDb == null ? '—' : `${pet.voiceDb} dB`;
   const facts = [
-    { label: '声音', value: voice, color: colors.primaryPale, percent: pet.voicePercent },
-    { label: '身高', value: heightText(pet.heightCm), color: colors.mint, percent: pet.heightPercent },
-    { label: '体重', value: weightText(pet.weightKg), color: colors.cream, percent: pet.weightPercent },
+    { label: '声音', value: voice, color: styles.factVoice.backgroundColor, percent: pet.voicePercent },
+    { label: '身高', value: heightText(pet.heightCm), color: styles.factHeight.backgroundColor, percent: pet.heightPercent },
+    { label: '体重', value: weightText(pet.weightKg), color: styles.factWeight.backgroundColor, percent: pet.weightPercent },
   ];
 
   return (
@@ -116,6 +119,8 @@ function PetCard({ pet, compact, now }: { pet: PetDetail; compact: boolean; now:
 }
 
 export default function HomeInfoScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const {
     ready, uid, homeAllowed, setHomeAllowed, homeResult, homeBusy, homeError, queryHomeData,
   } = useHomeData();
@@ -257,11 +262,7 @@ export default function HomeInfoScreen() {
                       disabled={homeBusy}
                       style={({ pressed }) => [styles.refreshButton, pressed && styles.refreshButtonPressed]}>
                       <View style={styles.refreshIconCircle}>
-                        {homeBusy ? <ActivityIndicator size="small" color={colors.primary} /> : (
-                          <Svg width={16} height={16} viewBox="0 0 24 24">
-                            <Path d="M20 7v5h-5M19.5 11a7.5 7.5 0 1 0-1.8 6.1" fill="none" stroke={colors.primaryDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-                          </Svg>
-                        )}
+                        {homeBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <RefreshIcon size={16} />}
                       </View>
                     </Pressable>
                   </View>
@@ -314,115 +315,118 @@ export default function HomeInfoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scrollContent: { paddingHorizontal: 11, paddingTop: 4, paddingBottom: 12, gap: 10 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  scrollContent: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 12, gap: 10 },
   tutorialPanel: { padding: 0, overflow: 'hidden' },
-  tutorialHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: colors.primaryPale },
+  tutorialHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: t.colors.primaryPale },
   tutorialTitleWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
   tutorialHeadingCopy: { flex: 1 },
-  tutorialIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  tutorialTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
-  tutorialSubtitle: { color: colors.muted, fontSize: 10, marginTop: 2 },
-  tutorialToggle: { color: colors.primaryDark, fontSize: 11, fontWeight: '800' },
+  tutorialIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.primaryBorder, alignItems: 'center', justifyContent: 'center' },
+  tutorialTitle: { color: t.colors.ink, fontSize: font.title - 1, fontWeight: '900' },
+  tutorialSubtitle: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
+  tutorialToggle: { color: t.colors.primaryDark, fontSize: font.label, fontWeight: '800' },
   tutorialBody: { padding: 13 },
-  tutorialSection: { color: colors.primaryDark, fontSize: 15, fontWeight: '900', marginBottom: 7 },
+  tutorialSection: { color: t.colors.primaryDark, fontSize: font.subtitle, fontWeight: '900', marginBottom: 7 },
   tutorialStepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, marginBottom: 5 },
-  tutorialStep: { flex: 1, color: colors.inkSoft, fontSize: 11, lineHeight: 17 },
-  stepNumberCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  stepNumber: { color: '#fff', fontSize: 10, fontWeight: '900' },
-  medalGuide: { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.goldBorder, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 8, marginTop: 4 },
-  medalGuideTitle: { color: colors.goldDark, fontSize: 13, fontWeight: '900', marginBottom: 4 },
-  medalGuideText: { color: colors.inkSoft, fontSize: 10, lineHeight: 16 },
-  tutorialNote: { color: colors.muted, fontSize: 9, lineHeight: 14, marginTop: 8 },
+  tutorialStep: { flex: 1, color: t.colors.inkSoft, fontSize: font.label, lineHeight: 17 },
+  stepNumberCircle: { width: 18, height: 18, borderRadius: 9, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' },
+  stepNumber: { color: t.colors.onPrimary, fontSize: font.caption, fontWeight: '900' },
+  medalGuide: { backgroundColor: t.colors.cream, borderWidth: 1, borderColor: t.colors.goldBorder, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 8, marginTop: 4 },
+  medalGuideTitle: { color: t.colors.goldDark, fontSize: font.body, fontWeight: '900', marginBottom: 4 },
+  medalGuideText: { color: t.colors.inkSoft, fontSize: font.caption, lineHeight: 16 },
+  tutorialNote: { color: t.colors.muted, fontSize: font.caption, lineHeight: 14, marginTop: 8 },
   permissionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   permissionCopy: { flex: 1 },
-  permissionTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
-  permissionNote: { color: colors.muted, fontSize: 9, lineHeight: 13, marginTop: 3 },
-  errorText: { color: colors.red, fontSize: 11, lineHeight: 16, marginTop: 8 },
-  mutedText: { color: colors.muted, fontSize: 11 },
+  permissionTitle: { color: t.colors.ink, fontSize: font.body, fontWeight: '800' },
+  permissionNote: { color: t.colors.muted, fontSize: font.caption, lineHeight: 13, marginTop: 3 },
+  errorText: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: 8 },
+  mutedText: { color: t.colors.muted, fontSize: font.label },
   homeSummary: { padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
-  summaryAccent: { flex: 1, borderLeftWidth: 3, borderLeftColor: colors.gold, paddingLeft: 9 },
-  summaryHomeName: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  summaryMeta: { color: colors.muted, fontSize: 10, marginTop: 3 },
+  summaryAccent: { flex: 1, borderLeftWidth: 3, borderLeftColor: t.colors.gold, paddingLeft: 9 },
+  summaryHomeName: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  summaryMeta: { color: t.colors.muted, fontSize: font.caption, marginTop: 3 },
   countBoxes: { flexDirection: 'row', gap: 6 },
-  countBox: { minWidth: 53, backgroundColor: colors.primaryPale, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center' },
-  countValue: { color: colors.primaryDark, fontSize: 15, fontWeight: '900' },
-  countLabel: { color: colors.muted, fontSize: 8, marginTop: 1 },
+  countBox: { minWidth: 55, backgroundColor: t.colors.primaryPale, borderRadius: radius.sm, paddingVertical: 7, paddingHorizontal: 8, alignItems: 'center' },
+  countValue: { color: t.colors.primaryDark, fontSize: font.subtitle, fontWeight: '900' },
+  countLabel: { color: t.colors.muted, fontSize: font.caption, marginTop: 1 },
   petListPanel: { padding: 12 },
-  modeRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 9, marginBottom: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineSoft, borderRadius: 11, paddingHorizontal: 8 },
-  modeHint: { flex: 1, color: colors.muted, fontSize: 10 },
+  modeRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 9, marginBottom: 2, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.lineSoft, borderRadius: radius.sm, paddingHorizontal: 8 },
+  modeHint: { flex: 1, color: t.colors.muted, fontSize: font.caption },
   refreshButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  refreshIconCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  refreshIconCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   refreshButtonPressed: { opacity: 0.65 },
-  segment: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: 99, padding: 2 },
-  segmentButton: { minWidth: 55, minHeight: 28, borderRadius: 99, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9 },
-  segmentActive: { backgroundColor: colors.primary },
-  segmentText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
-  segmentTextActive: { color: '#fff', fontWeight: '900' },
-  noticeText: { color: colors.goldDark, backgroundColor: colors.cream, borderRadius: 9, padding: 8, marginTop: 7, fontSize: 10, lineHeight: 15 },
+  segment: { flexDirection: 'row', backgroundColor: t.colors.surfaceMuted, borderRadius: radius.pill, padding: 2 },
+  segmentButton: { minWidth: 55, minHeight: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9 },
+  segmentActive: { backgroundColor: t.colors.primary },
+  segmentText: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
+  segmentTextActive: { color: t.colors.onPrimary, fontWeight: '900' },
+  noticeText: { color: t.colors.goldDark, backgroundColor: t.colors.cream, borderRadius: radius.xs, padding: 8, marginTop: 7, fontSize: font.caption, lineHeight: 15 },
   skeletonHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   skeletonPetCopy: { flex: 1, gap: 6 },
   petGrid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', rowGap: 8, marginTop: 5 },
-  petCard: { width: '100%', borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.card, overflow: 'hidden', padding: 7 },
+  petCard: { width: '100%', borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.md, backgroundColor: t.colors.card, overflow: 'hidden', padding: 7 },
   petCardHalf: { width: '49%' },
   petCardFull: { padding: 10 },
   petTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  avatarFrame: { width: 41, height: 41, borderRadius: 11, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  avatarFrame: { width: 41, height: 41, borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 37, height: 37 },
   avatarFrameFull: { width: 48, height: 48 },
   avatarFull: { width: 44, height: 44 },
-  avatarFrameSmall: { width: 30, height: 30, borderRadius: 9 },
+  avatarFrameSmall: { width: 30, height: 30, borderRadius: radius.xs },
   avatarSmall: { width: 28, height: 28 },
-  avatarFallback: { color: colors.primary, fontSize: 22, fontWeight: '900' },
+  avatarFallback: { color: t.colors.primary, fontSize: 22, fontWeight: '900' },
   petTitleBlock: { flex: 1, minWidth: 0 },
-  petName: { color: colors.ink, fontSize: 12, fontWeight: '900' },
-  petNameFull: { fontSize: 15 },
-  petSubTitle: { color: colors.primaryDark, fontSize: 9, fontWeight: '700', marginTop: 3 },
-  petSubTitleFull: { fontSize: 10, lineHeight: 15 },
-  compactNature: { color: colors.primaryDark, fontSize: 9, marginTop: 3 },
+  petName: { color: t.colors.ink, fontSize: font.body, fontWeight: '900' },
+  petNameFull: { fontSize: font.subtitle },
+  petSubTitle: { color: t.colors.primaryDark, fontSize: font.caption, fontWeight: '700', marginTop: 3 },
+  petSubTitleFull: { fontSize: font.label, lineHeight: 15 },
+  compactNature: { color: t.colors.primaryDark, fontSize: font.caption, marginTop: 3 },
   petFacts: { flexDirection: 'row', gap: 4, marginTop: 6 },
-  petFact: { flex: 1, minHeight: 47, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 5, justifyContent: 'center' },
+  petFact: { flex: 1, minHeight: 47, borderRadius: radius.xs, paddingHorizontal: 4, paddingVertical: 5, justifyContent: 'center' },
   petFactFull: { minHeight: 54, paddingHorizontal: 9, paddingVertical: 7 },
-  factLabel: { color: colors.muted, fontSize: 9 },
-  factLabelFull: { fontSize: 10 },
-  factValue: { color: colors.ink, fontSize: 9, fontWeight: '900', marginTop: 4 },
+  factVoice: { backgroundColor: t.colors.primaryPale },
+  factHeight: { backgroundColor: t.colors.mint },
+  factWeight: { backgroundColor: t.colors.cream },
+  factLabel: { color: t.colors.muted, fontSize: font.caption },
+  factLabelFull: { fontSize: font.label },
+  factValue: { color: t.colors.ink, fontSize: font.caption, fontWeight: '900', marginTop: 4 },
   factValueFull: { fontSize: 14 },
-  factPercent: { color: colors.greenDark, fontSize: 9, fontWeight: '700', marginTop: 3 },
+  factPercent: { color: t.colors.greenDark, fontSize: font.caption, fontWeight: '700', marginTop: 3 },
   petDetailRow: { flexDirection: 'row', gap: 6, marginTop: 6 },
-  petDetailCell: { flex: 1, backgroundColor: colors.surface, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 7 },
-  petDetailLabel: { color: colors.muted, fontSize: 9 },
-  petDetailValue: { color: colors.ink, fontSize: 11, fontWeight: '700', marginTop: 3 },
-  petDetailNote: { color: colors.muted, fontSize: 9, lineHeight: 13, marginTop: 3 },
-  eggStatus: { maxWidth: '48%', flexShrink: 0, alignItems: 'flex-end', borderRadius: 6, paddingHorizontal: 4, paddingVertical: 3 },
+  petDetailCell: { flex: 1, backgroundColor: t.colors.surface, borderRadius: radius.xs, paddingHorizontal: 8, paddingVertical: 7 },
+  petDetailLabel: { color: t.colors.muted, fontSize: font.caption },
+  petDetailValue: { color: t.colors.ink, fontSize: font.meta, fontWeight: '700', marginTop: 3 },
+  petDetailNote: { color: t.colors.muted, fontSize: font.caption, lineHeight: 13, marginTop: 3 },
+  eggStatus: { maxWidth: '48%', flexShrink: 0, alignItems: 'flex-end', borderRadius: radius.xs, paddingHorizontal: 4, paddingVertical: 3 },
   eggStatusCompact: { maxWidth: '44%' },
-  eggStatusReady: { backgroundColor: colors.mint },
-  eggStatusLabel: { color: colors.primaryDark, fontSize: 11, lineHeight: 16, fontWeight: '700', textAlign: 'right' },
-  eggStatusLabelCompact: { fontSize: 9, lineHeight: 14 },
-  eggStatusNote: { color: colors.muted, fontSize: 9, lineHeight: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  eggReady: { color: colors.greenDark },
+  eggStatusReady: { backgroundColor: t.colors.mint },
+  eggStatusLabel: { color: t.colors.primaryDark, fontSize: font.label, lineHeight: 16, fontWeight: '700', textAlign: 'right' },
+  eggStatusLabelCompact: { fontSize: font.caption, lineHeight: 14 },
+  eggStatusNote: { color: t.colors.muted, fontSize: font.caption, lineHeight: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  eggReady: { color: t.colors.greenDark },
   badgeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 },
-  medalBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 99, paddingHorizontal: 6, paddingVertical: 3 },
+  medalBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 3 },
   medalIcon: { width: 22, height: 22 },
-  medalBadgeGold: { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.goldBorder },
-  medalBadgeBlue: { backgroundColor: colors.lilac, borderWidth: 1, borderColor: colors.primaryBorder },
-  medalBadgeText: { color: colors.goldDark, fontSize: 9, fontWeight: '900' },
-  medalBadgeTextBlue: { color: colors.lilacText },
-  metadataUnknown: { color: colors.muted, fontSize: 9 },
-  metadataLabel: { color: colors.muted, fontWeight: '500' },
-  eggGroupLine: { color: colors.inkSoft, fontSize: 9, lineHeight: 14, fontWeight: '700', marginTop: 4 },
-  eggGroupLineFull: { fontSize: 11, lineHeight: 16 },
+  medalBadgeGold: { backgroundColor: t.colors.cream, borderWidth: 1, borderColor: t.colors.goldBorder },
+  medalBadgeBlue: { backgroundColor: t.colors.lilac, borderWidth: 1, borderColor: t.colors.primaryBorder },
+  medalBadgeText: { color: t.colors.goldDark, fontSize: font.caption, fontWeight: '900' },
+  medalBadgeTextBlue: { color: t.colors.lilacText },
+  metadataUnknown: { color: t.colors.muted, fontSize: font.caption },
+  metadataLabel: { color: t.colors.muted, fontWeight: '500' },
+  eggGroupLine: { color: t.colors.inkSoft, fontSize: font.caption, lineHeight: 14, fontWeight: '700', marginTop: 4 },
+  eggGroupLineFull: { fontSize: font.label, lineHeight: 16 },
   attributeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 6 },
-  attributeChip: { backgroundColor: colors.mint, borderRadius: 99, paddingHorizontal: 6, paddingVertical: 3 },
-  attributeChipText: { color: colors.greenDark, fontSize: 9, fontWeight: '900' },
+  attributeChip: { backgroundColor: t.colors.mint, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 3 },
+  attributeChipText: { color: t.colors.greenDark, fontSize: font.caption, fontWeight: '900' },
   residentFallbackList: { gap: 6, marginTop: 6 },
-  residentFallback: { flexDirection: 'row', alignItems: 'center', minHeight: 45, borderRadius: 10, backgroundColor: colors.surface, paddingHorizontal: 7, paddingVertical: 7, gap: 8 },
+  residentFallback: { flexDirection: 'row', alignItems: 'center', minHeight: 45, borderRadius: radius.sm, backgroundColor: t.colors.surface, paddingHorizontal: 7, paddingVertical: 7, gap: 8 },
   residentText: { flex: 1 },
-  residentName: { color: colors.ink, fontSize: 11, fontWeight: '800' },
-  residentMeta: { color: colors.muted, fontSize: 9, marginTop: 2 },
+  residentName: { color: t.colors.ink, fontSize: font.meta, fontWeight: '800' },
+  residentMeta: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
   emptyState: { alignItems: 'center', paddingVertical: 22 },
-  emptyText: { color: colors.muted, fontSize: 11, marginTop: 7 },
+  emptyText: { color: t.colors.muted, fontSize: font.label, marginTop: 7 },
   promptPanel: { alignItems: 'center', padding: 20, gap: 6 },
-  promptIcon: { width: 54, height: 54, borderRadius: 15, backgroundColor: colors.primaryPale, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  promptTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  promptText: { color: colors.muted, fontSize: 11, lineHeight: 16, textAlign: 'center', marginBottom: 5 },
+  promptIcon: { width: 54, height: 54, borderRadius: radius.md, backgroundColor: t.colors.primaryPale, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center' },
+  promptTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  promptText: { color: t.colors.muted, fontSize: font.label, lineHeight: 16, textAlign: 'center', marginBottom: 5 },
 });

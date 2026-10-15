@@ -5,7 +5,7 @@ import { ActionButton, Page, PageHeader, Panel } from '../components/ui';
 import { shinyEggImages } from '../data/shiny-egg-images';
 import { useEggCollection } from '../hooks/useEggCollection';
 import { collectionStats, EggFilter, eggSeasons, filterEggs, ShinyEgg, shinyEggs } from '../shiny-eggs';
-import { colors } from '../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
 const filters: { key: EggFilter; label: string }[] = [
   { key: 'all', label: '全部' }, { key: 'missing', label: '未收集' }, { key: 'collected', label: '已收集' },
@@ -13,6 +13,8 @@ const filters: { key: EggFilter; label: string }[] = [
 const MAX_EGG_SLOT_WIDTH = 76;
 
 export default function ShinyEggsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { counts, ready, busy, error, load, change } = useEggCollection();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<EggFilter>('all');
@@ -105,59 +107,59 @@ export default function ShinyEggsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: 11, paddingTop: 4, gap: 10 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  content: { paddingHorizontal: 12, paddingTop: 4, gap: 10 },
   summary: { padding: 14 },
   summaryHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   summaryEgg: { width: 46, height: 46 },
   summaryText: { flex: 1 },
-  title: { color: colors.ink, fontSize: 17, fontWeight: '900' },
-  caption: { color: colors.muted, fontSize: 11, marginTop: 4, lineHeight: 17 },
+  title: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  caption: { color: t.colors.muted, fontSize: font.label, marginTop: 4, lineHeight: 17 },
   stats: { flexDirection: 'row', marginTop: 17, marginBottom: 13 },
   stat: { flex: 1, alignItems: 'center' },
-  statNumber: { fontSize: 23, fontWeight: '900' },
-  statLabel: { color: colors.muted, fontSize: 10, marginTop: 4 },
-  progressTrack: { height: 5, backgroundColor: colors.primarySoft, borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: colors.primary, borderRadius: 4 },
-  note: { color: colors.muted, fontSize: 10, lineHeight: 16, marginTop: 9 },
-  filters: { alignSelf: 'flex-end', width: '45%', maxWidth: 210, flexDirection: 'row', backgroundColor: colors.surfaceMuted, padding: 3, borderRadius: 11, gap: 3 },
-  filter: { flex: 1, minHeight: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
-  filterActive: { backgroundColor: colors.card },
-  filterText: { color: colors.muted, fontSize: 11, fontWeight: '700' },
-  filterTextActive: { color: colors.primaryDark, fontWeight: '900' },
-  search: { backgroundColor: colors.card, color: colors.ink, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, paddingVertical: 11, fontSize: 12, minHeight: 44 },
+  statNumber: { fontSize: font.hero, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  statLabel: { color: t.colors.muted, fontSize: font.caption, marginTop: 4 },
+  progressTrack: { height: 6, backgroundColor: t.colors.primarySoft, borderRadius: 4, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: t.colors.primary, borderRadius: 4 },
+  note: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 9 },
+  filters: { alignSelf: 'flex-end', width: '45%', maxWidth: 210, flexDirection: 'row', backgroundColor: t.colors.surfaceMuted, padding: 3, borderRadius: radius.sm, gap: 3 },
+  filter: { flex: 1, minHeight: 30, alignItems: 'center', justifyContent: 'center', borderRadius: radius.xs },
+  filterActive: { backgroundColor: t.colors.card },
+  filterText: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
+  filterTextActive: { color: t.colors.primaryDark, fontWeight: '900' },
+  search: { backgroundColor: t.colors.card, color: t.colors.ink, borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, paddingHorizontal: 13, paddingVertical: 11, fontSize: font.meta, minHeight: 44 },
   seasonPanel: { padding: 12 },
   seasonHeader: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 13 },
-  seasonBadge: { backgroundColor: colors.primarySoft, width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  seasonBadgeText: { color: colors.primaryDark, fontSize: 15, fontWeight: '900' },
+  seasonBadge: { backgroundColor: t.colors.primarySoft, width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  seasonBadgeText: { color: t.colors.primaryDark, fontSize: font.subtitle, fontWeight: '900' },
   seasonText: { flex: 1 },
-  seasonTitle: { color: colors.ink, fontSize: 14, fontWeight: '900' },
-  seasonDetail: { color: colors.muted, fontSize: 10, marginTop: 3 },
-  missingPill: { color: colors.primaryDark, fontSize: 10, fontWeight: '700', backgroundColor: colors.primarySoft, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9, overflow: 'hidden' },
+  seasonTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  seasonDetail: { color: t.colors.muted, fontSize: font.caption, marginTop: 3 },
+  missingPill: { color: t.colors.primaryDark, fontSize: font.caption, fontWeight: '700', backgroundColor: t.colors.primarySoft, paddingHorizontal: 8, paddingVertical: 5, borderRadius: radius.xs, overflow: 'hidden' },
   eggGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
   eggSlot: { maxWidth: MAX_EGG_SLOT_WIDTH, paddingHorizontal: 4, marginBottom: 10 },
-  eggCard: { aspectRatio: 1, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineSoft, alignItems: 'center', justifyContent: 'center', padding: 3 },
-  eggCardCollected: { backgroundColor: colors.primaryPale, borderColor: colors.primaryBorder },
+  eggCard: { aspectRatio: 1, borderRadius: radius.sm, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.lineSoft, alignItems: 'center', justifyContent: 'center', padding: 3 },
+  eggCardCollected: { backgroundColor: t.colors.primaryPale, borderColor: t.colors.primaryBorder },
   eggImage: { width: '84%', height: '84%', maxWidth: 56, maxHeight: 56 },
   uncollectedImage: { opacity: 0.58 },
-  quantityBadge: { position: 'absolute', top: 3, right: 3, backgroundColor: colors.primary, borderRadius: 7, minWidth: 24, maxWidth: '90%', paddingHorizontal: 5, paddingVertical: 2 },
-  quantityText: { color: '#fff', fontSize: 10, fontWeight: '900', textAlign: 'center' },
-  missingLabel: { position: 'absolute', bottom: 4, color: colors.muted, backgroundColor: '#F4F7FBDD', borderRadius: 5, paddingHorizontal: 4, fontSize: 8, lineHeight: 14 },
-  eggName: { color: colors.ink, textAlign: 'center', fontSize: 10, fontWeight: '800', marginTop: 5, lineHeight: 15 },
-  uncollectedName: { color: colors.muted },
-  form: { color: colors.muted, fontSize: 8, lineHeight: 12, textAlign: 'center', marginTop: 1 },
+  quantityBadge: { position: 'absolute', top: 3, right: 3, backgroundColor: t.colors.primary, borderRadius: 7, minWidth: 24, maxWidth: '90%', paddingHorizontal: 5, paddingVertical: 2 },
+  quantityText: { color: t.colors.onPrimary, fontSize: font.caption, fontWeight: '900', textAlign: 'center' },
+  missingLabel: { position: 'absolute', bottom: 4, color: t.colors.muted, backgroundColor: t.colors.surfaceMuted, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1, fontSize: font.caption, overflow: 'hidden' },
+  eggName: { color: t.colors.ink, textAlign: 'center', fontSize: font.caption, fontWeight: '800', marginTop: 5, lineHeight: 14 },
+  uncollectedName: { color: t.colors.muted },
+  form: { color: t.colors.muted, fontSize: font.caption, lineHeight: 13, textAlign: 'center', marginTop: 1 },
   pressed: { opacity: 0.7 },
-  empty: { color: colors.muted, fontSize: 11, textAlign: 'center', paddingVertical: 20 },
+  empty: { color: t.colors.muted, fontSize: font.label, textAlign: 'center', paddingVertical: 20 },
   state: { alignItems: 'center', paddingVertical: 24, gap: 12 },
-  error: { color: colors.red, fontSize: 12, lineHeight: 18, textAlign: 'center' },
-  backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'center', alignItems: 'center', padding: 22 },
-  dialog: { width: '100%', maxWidth: 360, backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.lineSoft, padding: 22, alignItems: 'center', gap: 10 },
+  error: { color: t.colors.red, fontSize: font.meta, lineHeight: 18, textAlign: 'center' },
+  backdrop: { flex: 1, backgroundColor: t.colors.backdrop, justifyContent: 'center', alignItems: 'center', padding: 22 },
+  dialog: { width: '100%', maxWidth: 360, backgroundColor: t.colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: t.colors.lineSoft, padding: 22, alignItems: 'center', gap: 10, ...t.shadows.overlay },
   dialogImage: { width: 100, height: 100 },
-  dialogTitle: { color: colors.ink, fontSize: 19, fontWeight: '900' },
-  dialogName: { color: colors.primaryDark, fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  dialogNote: { color: colors.muted, fontSize: 11, lineHeight: 17, textAlign: 'center' },
+  dialogTitle: { color: t.colors.ink, fontSize: font.display, fontWeight: '900' },
+  dialogName: { color: t.colors.primaryDark, fontSize: font.body, fontWeight: '800', textAlign: 'center' },
+  dialogNote: { color: t.colors.muted, fontSize: font.label, lineHeight: 17, textAlign: 'center' },
   dialogActions: { flexDirection: 'row', gap: 9, width: '100%', marginTop: 7 },
   dialogButton: { flex: 1 },
   subtract: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 12 },
-  subtractText: { color: colors.muted, fontSize: 11 },
+  subtractText: { color: t.colors.muted, fontSize: font.label },
 });

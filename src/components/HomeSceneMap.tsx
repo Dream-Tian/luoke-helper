@@ -2,14 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 import { HomeSceneItem, HomeSceneItemKind, HomeScenePair, projectHomeScene } from '../home-scene';
-import { colors } from '../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { CachedImage } from './CachedImage';
 
 export const sceneKindLabels: Record<HomeSceneItemKind, string> = { pet: '精灵', furniture: '家具', egg: '蛋' };
-const kindColors = { pet: colors.primary, furniture: colors.lilacText, egg: colors.goldDark };
 const kinds: HomeSceneItemKind[] = ['pet', 'furniture', 'egg'];
 
 export function ScenePortrait({ item, size = 34 }: { item: HomeSceneItem; size?: number }) {
+  const { colors } = useTheme();
   const [failed, setFailed] = useState<string[]>([]);
   const image = [item.image, item.fallbackImage].find((uri) => uri && !failed.includes(uri));
   return image ? <CachedImage source={{ uri: image }} style={{ width: size, height: size }} onError={() => setFailed((previous) => [...previous, image])} />
@@ -21,6 +21,7 @@ export function ScenePortrait({ item, size = 34 }: { item: HomeSceneItem; size?:
 }
 
 function Marker({ item, left, top, selected, onSelect }: { item: HomeSceneItem; left: number; top: number; selected: boolean; onSelect: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   const furniture = item.kind === 'furniture';
   return (
     <Pressable
@@ -43,6 +44,9 @@ export function HomeSceneMap({ items, pairs, selectedId, activePairId, onSelect 
   activePairId?: string;
   onSelect: (item: HomeSceneItem) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  const kindColors = { pet: colors.primary, furniture: colors.lilacText, egg: colors.goldDark };
   const [width, setWidth] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [layers, setLayers] = useState<HomeSceneItemKind[]>(kinds);
@@ -98,32 +102,32 @@ export function HomeSceneMap({ items, pairs, selectedId, activePairId, onSelect 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => StyleSheet.create({
   wrapper: { gap: 9, marginTop: 8 },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  hint: { color: colors.muted, fontSize: 11 },
+  hint: { color: t.colors.muted, fontSize: font.label },
   zoomControls: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  zoomButton: { width: 30, height: 30, borderRadius: 9, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  zoomButton: { width: 30, height: 30, borderRadius: radius.xs, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.35 },
-  zoomText: { color: colors.primaryDark, fontSize: 19, fontWeight: '700' },
+  zoomText: { color: t.colors.primaryDark, fontSize: 19, fontWeight: '700' },
   zoomReset: { minWidth: 38, minHeight: 30, alignItems: 'center', justifyContent: 'center' },
-  zoomLabel: { color: colors.inkSoft, fontSize: 11, fontVariant: ['tabular-nums'] },
-  viewport: { height: 330, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
+  zoomLabel: { color: t.colors.inkSoft, fontSize: font.label, fontVariant: ['tabular-nums'] },
+  viewport: { height: 330, borderRadius: radius.md, overflow: 'hidden', backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.line },
   empty: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   marker: { position: 'absolute', width: 60, alignItems: 'center', gap: 2 },
   furnitureTarget: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  furnitureDot: { width: 14, height: 14, borderRadius: 3, backgroundColor: colors.lilacText, opacity: 0.4, borderWidth: 1, borderColor: colors.card },
-  furnitureDotSelected: { opacity: 1, width: 18, height: 18, borderColor: colors.primaryDark, borderWidth: 2 },
-  portrait: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.card, borderWidth: 2, borderColor: colors.primaryBorder, alignItems: 'center', justifyContent: 'center', elevation: 2 },
-  eggPortrait: { borderColor: colors.goldBorder, backgroundColor: colors.cream },
-  portraitSelected: { borderColor: colors.rose, borderWidth: 2.5 },
-  markerName: { maxWidth: 66, color: colors.ink, fontSize: 9, fontWeight: '700', borderRadius: 3, backgroundColor: '#FFFFFFE8', paddingHorizontal: 3 },
-  markerNameSelected: { color: colors.primaryDark, backgroundColor: colors.primarySoft },
+  furnitureDot: { width: 14, height: 14, borderRadius: 3, backgroundColor: t.colors.lilacText, opacity: 0.4, borderWidth: 1, borderColor: t.colors.card },
+  furnitureDotSelected: { opacity: 1, width: 18, height: 18, borderColor: t.colors.primaryDark, borderWidth: 2 },
+  portrait: { width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.card, borderWidth: 2, borderColor: t.colors.primaryBorder, alignItems: 'center', justifyContent: 'center', elevation: 2 },
+  eggPortrait: { borderColor: t.colors.goldBorder, backgroundColor: t.colors.cream },
+  portraitSelected: { borderColor: t.colors.rose, borderWidth: 2.5 },
+  markerName: { maxWidth: 66, color: t.colors.ink, fontSize: font.caption, fontWeight: '700', borderRadius: 3, backgroundColor: t.colors.card, paddingHorizontal: 3, overflow: 'hidden' },
+  markerNameSelected: { color: t.colors.primaryDark, backgroundColor: t.colors.primarySoft },
   legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
-  layer: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.primaryPale, borderRadius: 8, paddingVertical: 7, paddingHorizontal: 9 },
-  layerOff: { opacity: 0.35, backgroundColor: colors.surfaceMuted },
+  layer: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: t.colors.primaryPale, borderRadius: radius.xs, paddingVertical: 7, paddingHorizontal: 9 },
+  layerOff: { opacity: 0.35, backgroundColor: t.colors.surfaceMuted },
   legendDot: { width: 8, height: 8 },
-  layerText: { fontSize: 11, color: colors.inkSoft, fontWeight: '700' },
-  pairLegend: { color: colors.rose, fontSize: 11, marginLeft: 2 },
-  note: { color: colors.subtle, fontSize: 10, lineHeight: 16 },
+  layerText: { fontSize: font.label, color: t.colors.inkSoft, fontWeight: '700' },
+  pairLegend: { color: t.colors.rose, fontSize: font.label, marginLeft: 2 },
+  note: { color: t.colors.subtle, fontSize: font.caption, lineHeight: 16 },
 });

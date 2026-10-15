@@ -3,10 +3,12 @@ import { ActivityIndicator, BackHandler, Image, Modal, Pressable, ScrollView, St
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount, useSettingsActions, useSettingsVisible } from '../context/AppContext';
-import { colors } from '../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ActionButton } from './ui';
 
 export function AccountModal() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const {
     ready, apiKeyConfigured, loggedIn, loginBusy, authMessage, beginLogin, logout,
     qrModalVisible, qrDisplay, qrTitle, qrMessage, closeQrModal,
@@ -85,27 +87,27 @@ export function AccountModal() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => StyleSheet.create({
   modalRoot: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', zIndex: 10 },
-  sheet: { maxHeight: '86%', backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 19, paddingBottom: 28, borderWidth: 1, borderColor: colors.line },
-  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D5E0EC', alignSelf: 'center', marginTop: -7, marginBottom: 13 },
+  sheet: { maxHeight: '86%', backgroundColor: t.colors.card, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: 19, paddingBottom: 28, borderWidth: 1, borderColor: t.colors.line, ...t.shadows.overlay },
+  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: t.colors.line, alignSelf: 'center', marginTop: -7, marginBottom: 13 },
   sheetHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 19 },
-  title: { color: colors.ink, fontSize: 20, fontWeight: '900' },
-  closeButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
-  closeText: { color: colors.muted, fontSize: 25, lineHeight: 28, marginTop: -3 },
-  label: { color: colors.ink, fontSize: 14, fontWeight: '800' },
-  note: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 7 },
-  message: { color: colors.primaryDark, fontSize: 11, lineHeight: 16, marginTop: 7 },
+  title: { color: t.colors.ink, fontSize: font.display, fontWeight: '900' },
+  closeButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: t.colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  closeText: { color: t.colors.muted, fontSize: 25, lineHeight: 28, marginTop: -3 },
+  label: { color: t.colors.ink, fontSize: 14, fontWeight: '800' },
+  note: { color: t.colors.muted, fontSize: font.label, lineHeight: 16, marginTop: 7 },
+  message: { color: t.colors.primaryDark, fontSize: font.label, lineHeight: 16, marginTop: 7 },
   loginHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  loginState: { color: colors.muted, fontSize: 11, fontWeight: '700' },
-  loginStateOn: { color: colors.green },
+  loginState: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
+  loginStateOn: { color: t.colors.green },
   loginActions: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  disclaimer: { color: colors.subtle, fontSize: 10, lineHeight: 15, marginTop: 18 },
-  qrBackdrop: { flex: 1, backgroundColor: colors.backdrop, alignItems: 'center', justifyContent: 'center', padding: 18 },
-  qrSheet: { width: '100%', maxWidth: 390, backgroundColor: colors.card, borderRadius: 22, padding: 20, alignItems: 'center' },
-  qrTitle: { color: colors.ink, fontSize: 20, fontWeight: '900' },
-  qrSubtitle: { color: colors.muted, fontSize: 12, marginTop: 6, textAlign: 'center' },
-  qrFrame: { width: '100%', minHeight: 238, marginVertical: 15, backgroundColor: colors.surface, borderColor: colors.primaryBorder, borderWidth: 1, borderStyle: 'dashed', borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 10 },
+  disclaimer: { color: t.colors.subtle, fontSize: font.caption, lineHeight: 15, marginTop: 18 },
+  qrBackdrop: { flex: 1, backgroundColor: t.colors.backdrop, alignItems: 'center', justifyContent: 'center', padding: 18 },
+  qrSheet: { width: '100%', maxWidth: 390, backgroundColor: t.colors.card, borderRadius: radius.xl, padding: 20, alignItems: 'center', ...t.shadows.overlay },
+  qrTitle: { color: t.colors.ink, fontSize: font.display, fontWeight: '900' },
+  qrSubtitle: { color: t.colors.muted, fontSize: font.meta, marginTop: 6, textAlign: 'center' },
+  qrFrame: { width: '100%', minHeight: 238, marginVertical: 15, backgroundColor: t.colors.surface, borderColor: t.colors.primaryBorder, borderWidth: 1, borderStyle: 'dashed', borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', padding: 10 },
   qrImage: { width: 214, height: 214 },
-  qrMessage: { color: colors.muted, minHeight: 32, fontSize: 12, lineHeight: 17, textAlign: 'center', marginBottom: 9 },
+  qrMessage: { color: t.colors.muted, minHeight: 32, fontSize: font.meta, lineHeight: 17, textAlign: 'center', marginBottom: 9 },
 });

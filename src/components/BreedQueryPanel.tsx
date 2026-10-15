@@ -3,10 +3,11 @@ import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useDashboardData } from '../context/AppContext';
 import { BreedGender } from '../rocom';
-import { colors } from '../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ActionButton, Panel, SectionTitle } from './ui';
 
 function GenderIcon({ gender }: { gender: BreedGender }) {
+  const { colors } = useTheme();
   const color = gender === '雄性' ? colors.primary : colors.rose;
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" accessibilityLabel={gender}>
@@ -26,6 +27,8 @@ function GenderIcon({ gender }: { gender: BreedGender }) {
 }
 
 export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { initialName?: string; initialGender?: BreedGender; onSuccess?: () => void }) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { queryBreed, breedBusy, breedError, breedProgress } = useDashboardData();
   const [name, setName] = useState(initialName || '');
   const [gender, setGender] = useState<BreedGender | undefined>(initialGender);
@@ -73,17 +76,17 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => StyleSheet.create({
   panel: { padding: 14 },
-  subheading: { color: colors.muted, fontSize: 10, marginTop: 4 },
-  input: { minHeight: 43, borderWidth: 1, borderColor: colors.line, borderRadius: 11, backgroundColor: colors.surface, paddingHorizontal: 11, color: colors.ink, fontSize: 15, fontWeight: '700', marginTop: 12, marginBottom: 10 },
-  inputFocused: { borderColor: colors.primary, backgroundColor: colors.card },
+  subheading: { color: t.colors.muted, fontSize: font.label, marginTop: 4 },
+  input: { minHeight: 44, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.sm, backgroundColor: t.colors.surface, paddingHorizontal: 11, color: t.colors.ink, fontSize: font.subtitle, fontWeight: '700', marginTop: 12, marginBottom: 10 },
+  inputFocused: { borderColor: t.colors.primary, backgroundColor: t.colors.card },
   genderLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
-  genderLabel: { color: colors.inkSoft, fontSize: 10, fontWeight: '800' },
+  genderLabel: { color: t.colors.inkSoft, fontSize: font.label, fontWeight: '800' },
   genderRow: { flexDirection: 'row', gap: 6 },
-  genderChip: { width: 38, height: 32, borderRadius: 9, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
-  genderMaleActive: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primaryBorder },
-  genderFemaleActive: { backgroundColor: colors.roseSoft, borderWidth: 1, borderColor: colors.roseBorder },
-  errorText: { color: colors.red, fontSize: 11, lineHeight: 16, marginTop: -3, marginBottom: 8 },
-  note: { color: colors.muted, fontSize: 10, lineHeight: 15, marginTop: 8 },
+  genderChip: { width: 38, height: 32, borderRadius: radius.sm, backgroundColor: t.colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  genderMaleActive: { backgroundColor: t.colors.primarySoft, borderWidth: 1, borderColor: t.colors.primaryBorder },
+  genderFemaleActive: { backgroundColor: t.colors.roseSoft, borderWidth: 1, borderColor: t.colors.roseBorder },
+  errorText: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: -3, marginBottom: 8 },
+  note: { color: t.colors.muted, fontSize: font.caption, lineHeight: 15, marginTop: 8 },
 });

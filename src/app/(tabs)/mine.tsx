@@ -3,12 +3,15 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, Text
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ActionButton, ChevronRight, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
+import { GlassIcon, NewsIcon, RefreshIcon } from '../../components/icons';
 import { useHomeData, useProfileData, useSettingsActions } from '../../context/AppContext';
-import { colors } from '../../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
 import { PressableScale } from '../../components/motion';
 
 export default function MineScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { ready, uid, bindUid, homeError } = useHomeData();
   const { profile, profileBusy, profileError, refreshProfile } = useProfileData();
   const { openSettings } = useSettingsActions();
@@ -95,7 +98,7 @@ export default function MineScreen() {
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="刷新我的档案" disabled={!uid || profileBusy} onPress={() => void refreshProfile(true)} style={styles.refreshButton}>
               <View style={styles.refreshCircle}>
-                {profileBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <Svg width={16} height={16} viewBox="0 0 24 24"><Path d="M20 7v5h-5M19.5 11a7.5 7.5 0 1 0-1.8 6.1" fill="none" stroke={colors.primaryDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></Svg>}
+                {profileBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <RefreshIcon size={16} />}
               </View>
             </Pressable>
           </View>
@@ -128,8 +131,8 @@ export default function MineScreen() {
         <Panel>
           <SectionTitle title="常用功能" />
           <PressableScale accessibilityRole="button" accessibilityLabel="打开炫彩统计" onPress={() => router.push('/glass-stats')} style={styles.homeLink}>
-            <View style={[styles.homeIcon, styles.homeIconCream]}><Image source={require('../../../assets/collection/glass.png')} style={{ width: 23, height: 23 }} resizeMode="contain" /></View>
-            <View style={styles.linkText}><Text style={styles.linkTitle}>炫彩统计</Text><Text style={styles.linkNote}>查看账号精灵、重复项、配色与粒子分布</Text></View>
+            <View style={[styles.homeIcon, styles.homeIconCream]}><GlassIcon size={22} /></View>
+            <View style={styles.linkText}><Text style={styles.linkTitle}>炫彩统计</Text><Text style={styles.linkNote}>查看账号精灵、重复项与变异构成</Text></View>
             <ChevronRight size={17} />
           </PressableScale>
           <PressableScale accessibilityRole="button" accessibilityLabel="打开家园信息" onPress={() => router.push('/home')} style={styles.homeLink}>
@@ -138,11 +141,7 @@ export default function MineScreen() {
             <ChevronRight size={17} />
           </PressableScale>
           <PressableScale accessibilityRole="button" accessibilityLabel="打开公告与活动" onPress={() => router.push('/news')} style={styles.homeLink}>
-            <View style={[styles.homeIcon, styles.homeIconLilac]}>
-              <Svg width={20} height={20} viewBox="0 0 24 24">
-                <Path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H7l4.5 3.2V6.3L7 9.5H5.5A1.5 1.5 0 0 0 4 11Zm11.5-3.4a6 6 0 0 1 0 10.8M17.8 4.4a10 10 0 0 1 0 15.2" fill="none" stroke={colors.lilacText} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
-              </Svg>
-            </View>
+            <View style={[styles.homeIcon, styles.homeIconLilac]}><NewsIcon size={22} /></View>
             <View style={styles.linkText}><Text style={styles.linkTitle}>公告与活动</Text><Text style={styles.linkNote}>官方公告、限时活动与奖励一览</Text></View>
             <ChevronRight size={17} />
           </PressableScale>
@@ -152,52 +151,52 @@ export default function MineScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scrollContent: { paddingHorizontal: 11, paddingTop: 8, paddingBottom: 12, gap: 11 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  scrollContent: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12, gap: 10 },
   identityPanel: { padding: 0, overflow: 'hidden' },
-  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: colors.primaryPale },
-  avatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  avatarImage: { width: 36, height: 36, borderRadius: 12 },
+  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 11, backgroundColor: t.colors.primaryPale },
+  avatar: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.primaryBorder, alignItems: 'center', justifyContent: 'center' },
+  avatarImage: { width: 36, height: 36, borderRadius: 10 },
   identityText: { flex: 1 },
-  name: { color: colors.ink, fontSize: 18, fontWeight: '900' },
-  uid: { color: colors.muted, fontSize: 11, marginTop: 4 },
+  name: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  uid: { color: t.colors.muted, fontSize: font.label, marginTop: 4 },
   identityStats: { flexDirection: 'row', paddingVertical: 10 },
   identityStat: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5 },
-  identityStatDivider: { borderLeftWidth: 1, borderLeftColor: colors.line },
-  identityStatValue: { color: colors.ink, fontSize: 13, fontWeight: '900' },
-  identityStatLabel: { color: colors.muted, fontSize: 10 },
-  changeButton: { paddingHorizontal: 9, minHeight: 32, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  changeText: { color: colors.primaryDark, fontSize: 10, fontWeight: '800' },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 13 },
-  input: { flex: 1, minHeight: 40, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 10, backgroundColor: colors.surface, color: colors.ink, fontSize: 13 },
-  inputFocused: { borderColor: colors.primary, backgroundColor: colors.card },
+  identityStatDivider: { borderLeftWidth: 1, borderLeftColor: t.colors.line },
+  identityStatValue: { color: t.colors.ink, fontSize: font.body, fontWeight: '900' },
+  identityStatLabel: { color: t.colors.muted, fontSize: font.caption },
+  changeButton: { paddingHorizontal: 10, minHeight: 32, borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.primaryBorder, alignItems: 'center', justifyContent: 'center' },
+  changeText: { color: t.colors.primaryDark, fontSize: font.caption, fontWeight: '800' },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 13, paddingTop: 4 },
+  input: { flex: 1, minHeight: 42, paddingHorizontal: 10, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.sm, backgroundColor: t.colors.surface, color: t.colors.ink, fontSize: font.body },
+  inputFocused: { borderColor: t.colors.primary, backgroundColor: t.colors.card },
   statsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statsTitle: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   handbookTitleIcon: { width: 27, height: 27 },
   refreshButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  refreshCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  refreshCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   collectionOverview: { flexDirection: 'row', gap: 10, marginTop: 6, alignItems: 'stretch' },
   collectionBadgeOuter: { flex: 1.35 },
-  collectionBadge: { height: 98, borderRadius: 13, backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.goldBorder, alignItems: 'center', justifyContent: 'center', padding: 4 },
+  collectionBadge: { height: 98, borderRadius: radius.md, backgroundColor: t.colors.cream, borderWidth: 1, borderColor: t.colors.goldBorder, alignItems: 'center', justifyContent: 'center', padding: 4 },
   collectionBadgeArt: { width: 101, height: 101 * 243 / 274, maxWidth: '100%' },
   collectionBadgeImage: { position: 'absolute', width: '100%', height: '100%' },
   collectionBadgeValueSlot: { position: 'absolute', top: '24%', height: '24%', left: '25%', width: '50%', justifyContent: 'center' },
-  collectionBadgeValue: { color: colors.ink, fontSize: 14, fontWeight: '900', lineHeight: 18, textAlign: 'center', includeFontPadding: false },
+  collectionBadgeValue: { color: t.colors.ink, fontSize: 14, fontWeight: '900', lineHeight: 18, textAlign: 'center', includeFontPadding: false },
   collectionBadgeCaptionSlot: { position: 'absolute', top: '60%', height: '22%', left: '12%', width: '76%', justifyContent: 'center' },
-  collectionBadgeCaption: { color: '#ffffff', fontSize: 10, fontWeight: '900', lineHeight: 14, textAlign: 'center', includeFontPadding: false },
+  collectionBadgeCaption: { color: '#ffffff', fontSize: font.caption, fontWeight: '900', lineHeight: 14, textAlign: 'center', includeFontPadding: false },
   statsColumn: { flex: 1.5, flexDirection: 'column', gap: 6 },
-  stat: { flex: 1, minWidth: 0, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, gap: 8 },
+  stat: { flex: 1, minWidth: 0, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, gap: 8 },
   variantGroup: { width: 58, height: 36 },
   variantIcon: { width: 36, height: 36 },
-  variantLabel: { position: 'absolute', right: 0, bottom: 0, fontSize: 9, lineHeight: 12, fontWeight: '700' },
+  variantLabel: { position: 'absolute', right: 0, bottom: 0, fontSize: font.caption, lineHeight: 12, fontWeight: '700' },
   statValue: { flex: 1, minWidth: 0, fontSize: 21, fontWeight: '900', textAlign: 'right' },
-  error: { color: colors.red, fontSize: 11, lineHeight: 16, marginTop: 8 },
-  notice: { color: colors.goldDark, fontSize: 10, lineHeight: 15, marginTop: 8 },
+  error: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: 8 },
+  notice: { color: t.colors.goldDark, fontSize: font.caption, lineHeight: 15, marginTop: 8 },
   homeLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, marginTop: 7 },
-  homeIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primaryPale, borderWidth: 1, borderColor: colors.lineSoft, alignItems: 'center', justifyContent: 'center' },
-  homeIconCream: { backgroundColor: colors.cream, borderColor: colors.goldBorder },
-  homeIconLilac: { backgroundColor: colors.lilac, borderColor: colors.primaryBorder },
+  homeIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: t.colors.tileBlue, borderWidth: 1, borderColor: t.colors.tileBlueBorder, alignItems: 'center', justifyContent: 'center' },
+  homeIconCream: { backgroundColor: t.colors.cream, borderColor: t.colors.goldBorder },
+  homeIconLilac: { backgroundColor: t.colors.lilac, borderColor: t.colors.lilacBorder },
   linkText: { flex: 1 },
-  linkTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
-  linkNote: { color: colors.muted, fontSize: 10, marginTop: 4 },
+  linkTitle: { color: t.colors.ink, fontSize: font.body, fontWeight: '800' },
+  linkNote: { color: t.colors.muted, fontSize: font.caption, marginTop: 4 },
 });

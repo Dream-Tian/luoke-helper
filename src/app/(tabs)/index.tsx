@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
 import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
+import { BreedIcon, GlassIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, WorldIcon } from '../../components/icons';
 import { EggQueryPanel } from '../../components/EggQueryPanel';
 import { useDashboardData } from '../../context/AppContext';
 import { MerchantGood } from '../../rocom';
-import { colors } from '../../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
 import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../../components/motion';
 
@@ -54,6 +54,7 @@ function MerchantFooter({ nextRefreshAt, updatedAt, fetchedAt }: {
   updatedAt?: string;
   fetchedAt?: string;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const [now, setNow] = useState(() => Date.now());
   const countdown = React.useMemo(() => countdownToMerchant(now, nextRefreshAt), [now, nextRefreshAt]);
 
@@ -73,15 +74,16 @@ function MerchantFooter({ nextRefreshAt, updatedAt, fetchedAt }: {
 // 需要柔和高亮提示的重点商品
 const HIGHLIGHT_GOODS = ['棱镜球', '国王球', '祝福项坠'];
 
-function MerchantItemCard({ item, index }: { item: MerchantGood; index: number }) {
+function MerchantItemCard({ item, index, big }: { item: MerchantGood; index: number; big: boolean }) {
+  const styles = useThemedStyles(makeStyles);
   const [failedImage, setFailedImage] = useState<string>();
   const highlighted = HIGHLIGHT_GOODS.some((name) => item.name.includes(name));
   return (
     <EntranceView delay={Math.min(index, 8) * 45} dy={8}>
-      <View style={[styles.merchantItem, highlighted && styles.merchantItemHighlight]}>
-        <View style={styles.merchantImageBox}>
+      <View style={[styles.merchantItem, big && styles.merchantItemBig, highlighted && styles.merchantItemHighlight]}>
+        <View style={[styles.merchantImageBox, big && styles.merchantImageBoxBig]}>
           {item.image && item.image !== failedImage ? (
-            <CachedImage source={{ uri: item.image }} style={styles.merchantImage} onError={() => setFailedImage(item.image)} />
+            <CachedImage source={{ uri: item.image }} style={[styles.merchantImage, big && styles.merchantImageBig]} onError={() => setFailedImage(item.image)} />
           ) : (
             <Text style={styles.merchantFallback}>✦</Text>
           )}
@@ -92,67 +94,41 @@ function MerchantItemCard({ item, index }: { item: MerchantGood; index: number }
   );
 }
 
-function HomeFeatureTile() {
-  return (
-    <PressableScale
-      style={styles.featureTile}
-      accessibilityRole="button"
-      accessibilityLabel="打开家园信息"
-      onPress={() => router.push('/home')}>
-      <View style={styles.featureIcon}>
-        <HomeFeatureIcon size={26} />
-      </View>
-      <Text numberOfLines={1} style={styles.featureLabel}>家园信息</Text>
-    </PressableScale>
-  );
-}
-
-function BreedFeatureTile() {
-  return (
-    <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel="打开可繁殖精灵查询" onPress={() => router.push('/breed-results')}>
-      <View style={[styles.featureIcon, styles.featureIconMint]}>
-        <Svg width={27} height={27} viewBox="0 0 24 24">
-          <Path d="M12 5.5c1.5-2.5 5.2-1.8 5.2 1.1 2.9-.4 4.4 3.4 1.9 5.1 2.1 2.1-.2 5.3-2.8 3.8-.8 2.9-4.8 2.9-5.6 0-2.6 1.5-4.9-1.7-2.8-3.8-2.5-1.7-1-5.5 1.9-5.1C9.8 3.7 11.3 3 12 5.5Z" fill="none" stroke={colors.greenDark} strokeWidth={1.6} />
-          <Path d="M12 8.5v7M8.5 12h7" fill="none" stroke={colors.greenDark} strokeWidth={1.6} strokeLinecap="round" />
-        </Svg>
-      </View>
-      <Text numberOfLines={1} style={styles.featureLabel}>可繁殖查询</Text>
-    </PressableScale>
-  );
-}
-
-function SceneFeatureTile() {
-  return (
-    <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel="打开家园场景详情" onPress={() => router.push('/home-scene')}>
-      <View style={[styles.featureIcon, styles.featureIconMint]}>
-        <Svg width={26} height={26} viewBox="0 0 24 24">
-          <Path d="M4 19.5 12 4l8 15.5M7.2 14h9.6M8.8 10h6.4M5.4 18h13.2" fill="none" stroke={colors.greenDark} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-          <Path d="M12 4v15.5" fill="none" stroke={colors.greenDark} strokeWidth={1.3} strokeDasharray="2 2" />
-        </Svg>
-      </View>
-      <Text numberOfLines={1} style={styles.featureLabel}>场景详情</Text>
-    </PressableScale>
-  );
-}
-
-function MerchantSkeletonRow() {
+function MerchantSkeletonRow({ big }: { big: boolean }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.merchantSkeleton}>
       {[0, 1, 2, 3].map((key) => (
-        <View key={key} style={styles.merchantItem}>
-          <Skeleton width={24} height={24} borderRadius={6} />
-          <Skeleton width={34} height={8} borderRadius={4} style={{ marginTop: 6 }} />
+        <View key={key} style={[styles.merchantItem, big && styles.merchantItemBig]}>
+          <Skeleton width={big ? 34 : 24} height={big ? 34 : 24} borderRadius={7} />
+          <Skeleton width={big ? 42 : 34} height={9} borderRadius={4} style={{ marginTop: 7 }} />
         </View>
       ))}
     </View>
   );
 }
 
+// 功能入口沿用之前的图标样式：柔和彩色底 + 彩色图形（用户偏好），紧凑左对齐排布。
+function FeatureTile({ label, onPress, tile, children }: { label: string; onPress: () => void; tile?: 'mint' | 'lilac' | 'cream'; children: React.ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel={`打开${label}`} onPress={onPress}>
+      <View style={[styles.featureIcon, tile === 'mint' && styles.featureIconMint, tile === 'lilac' && styles.featureIconLilac, tile === 'cream' && styles.featureIconCream]}>
+        {children}
+      </View>
+      <Text numberOfLines={1} style={styles.featureLabel}>{label}</Text>
+    </PressableScale>
+  );
+}
+
 export default function DashboardScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const {
     apiKeyConfigured, merchant, merchantBusy, merchantError, refreshMerchant,
   } = useDashboardData();
   const goodsCount = merchant?.goods.length ?? 0;
+  const bigGoods = goodsCount > 0 && goodsCount <= 4;
   const prevGoodsCount = useRef(0);
 
   useEffect(() => {
@@ -169,7 +145,7 @@ export default function DashboardScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          <Panel style={styles.merchantPanel}>
+          <Panel variant="hero" style={styles.merchantPanel}>
             <View style={styles.merchantHeading}>
               <View style={styles.merchantTitleLine}>
                 <Text style={styles.merchantTitle}>远行商人</Text>
@@ -184,19 +160,15 @@ export default function DashboardScreen() {
                 onPress={() => void refreshMerchant(true)}
                 disabled={merchantBusy}
                 style={styles.refreshButton}>
-                {merchantBusy ? <ActivityIndicator size="small" color={colors.primary} /> : (
-                  <Svg width={18} height={18} viewBox="0 0 24 24">
-                    <Path d="M20 7v5h-5M19.5 11a7.5 7.5 0 1 0-1.8 6.1" fill="none" stroke={colors.primaryDark} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-                  </Svg>
-                )}
+                {merchantBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <RefreshIcon size={17} />}
               </Pressable>
             </View>
             {goodsCount ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.goodsList}>
-                {merchant!.goods.map((item, index) => <MerchantItemCard key={`${item.category}-${item.name}-${index}`} item={item} index={index} />)}
+                {merchant!.goods.map((item, index) => <MerchantItemCard key={`${item.category}-${item.name}-${index}`} item={item} index={index} big={bigGoods} />)}
               </ScrollView>
             ) : merchantBusy ? (
-              <MerchantSkeletonRow />
+              <MerchantSkeletonRow big />
             ) : merchantError ? (
               <View style={styles.merchantEmpty}>
                 <Text style={styles.mutedText}>{merchantError}</Text>
@@ -218,37 +190,13 @@ export default function DashboardScreen() {
           <Panel style={styles.featuresPanel}>
             <SectionTitle title="更多功能" />
             <View style={styles.featureGrid}>
-              <HomeFeatureTile />
-              <SceneFeatureTile />
-              <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel="打开世界信息" onPress={() => router.push('/world')}>
-                <View style={[styles.featureIcon, styles.featureIconLilac]}>
-                  <Svg width={26} height={26} viewBox="0 0 24 24">
-                    <Path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20Z" fill="none" stroke={colors.lilacText} strokeWidth={1.7} />
-                  </Svg>
-                </View>
-                <Text numberOfLines={1} style={styles.featureLabel}>世界信息</Text>
-              </PressableScale>
-              <BreedFeatureTile />
-              <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel="打开异色蛋收集" onPress={() => router.push('/shiny-eggs')}>
-                <View style={styles.featureIcon}>
-                  <Image source={require('../../../assets/shiny-eggs/3011.png')} style={{ width: 33, height: 33 }} resizeMode="contain" />
-                </View>
-                <Text numberOfLines={1} style={styles.featureLabel}>异色蛋收集</Text>
-              </PressableScale>
-              <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel="打开炫彩统计" onPress={() => router.push('/glass-stats')}>
-                <View style={[styles.featureIcon, styles.featureIconCream]}>
-                  <Image source={require('../../../assets/collection/glass.png')} style={{ width: 32, height: 32 }} resizeMode="contain" />
-                </View>
-                <Text numberOfLines={1} style={styles.featureLabel}>炫彩统计</Text>
-              </PressableScale>
-              <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel="打开公告与活动" onPress={() => router.push('/news')}>
-                <View style={[styles.featureIcon, styles.featureIconLilac]}>
-                  <Svg width={26} height={26} viewBox="0 0 24 24">
-                    <Path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H7l4.5 3.2V6.3L7 9.5H5.5A1.5 1.5 0 0 0 4 11Zm11.5-3.4a6 6 0 0 1 0 10.8M17.8 4.4a10 10 0 0 1 0 15.2" fill="none" stroke={colors.lilacText} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
-                  </Svg>
-                </View>
-                <Text numberOfLines={1} style={styles.featureLabel}>公告活动</Text>
-              </PressableScale>
+              <FeatureTile label="家园信息" onPress={() => router.push('/home')}><HomeFeatureIcon size={26} /></FeatureTile>
+              <FeatureTile label="场景详情" tile="mint" onPress={() => router.push('/home-scene')}><SceneIcon size={26} /></FeatureTile>
+              <FeatureTile label="世界信息" tile="lilac" onPress={() => router.push('/world')}><WorldIcon size={26} /></FeatureTile>
+              <FeatureTile label="可繁殖查询" tile="mint" onPress={() => router.push('/breed-results')}><BreedIcon size={26} /></FeatureTile>
+              <FeatureTile label="异色蛋收集" onPress={() => router.push('/shiny-eggs')}><ShinyEggIcon size={26} /></FeatureTile>
+              <FeatureTile label="炫彩统计" tile="cream" onPress={() => router.push('/glass-stats')}><GlassIcon size={26} /></FeatureTile>
+              <FeatureTile label="公告活动" tile="lilac" onPress={() => router.push('/news')}><NewsIcon size={26} /></FeatureTile>
             </View>
           </Panel>
 
@@ -260,41 +208,44 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (t: Theme) => StyleSheet.create({
   flex: { flex: 1 },
-  scrollContent: { paddingHorizontal: 11, paddingTop: 4, paddingBottom: 12, gap: 10 },
-  merchantPanel: { padding: 10, borderRadius: 18 },
+  scrollContent: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 12, gap: 10 },
+  merchantPanel: { padding: 12, borderRadius: radius.lg },
   merchantHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 },
   merchantTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
-  merchantTitle: { color: colors.ink, fontSize: 17, fontWeight: '900' },
-  openPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.surfaceMuted, borderRadius: 99, paddingHorizontal: 7, paddingVertical: 3 },
-  openPillOn: { backgroundColor: colors.mint },
-  openDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.subtle },
-  openDotOn: { backgroundColor: colors.green },
-  openText: { color: colors.muted, fontSize: 9, fontWeight: '700' },
-  openTextOn: { color: colors.greenDark, fontWeight: '800' },
-  refreshButton: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
-  goodsList: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingTop: 4, paddingBottom: 3 },
-  merchantSkeleton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingTop: 4, paddingBottom: 3 },
-  merchantItem: { width: 50, minHeight: 54, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineSoft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, paddingVertical: 3 },
-  merchantItemHighlight: { backgroundColor: colors.cream, borderWidth: 1.5, borderColor: colors.gold },
-  merchantImageBox: { width: 25, height: 25, alignItems: 'center', justifyContent: 'center' },
-  merchantImage: { width: 24, height: 24 },
-  merchantFallback: { color: colors.primary, fontSize: 20 },
-  merchantItemName: { color: colors.ink, fontSize: 9, lineHeight: 11, fontWeight: '800', textAlign: 'center', marginTop: 2 },
-  merchantItemNameHighlight: { color: colors.goldDark },
+  merchantTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  openPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: t.colors.surfaceMuted, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
+  openPillOn: { backgroundColor: t.colors.mint },
+  openDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: t.colors.subtle },
+  openDotOn: { backgroundColor: t.colors.green },
+  openText: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
+  openTextOn: { color: t.colors.greenDark, fontWeight: '800' },
+  refreshButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
+  goodsList: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
+  merchantSkeleton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
+  merchantItem: { width: 58, minHeight: 60, borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5 },
+  merchantItemBig: { width: 76, minHeight: 74 },
+  merchantItemHighlight: { backgroundColor: t.colors.cream, borderWidth: 1.5, borderColor: t.colors.gold },
+  merchantImageBox: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  merchantImageBoxBig: { width: 40, height: 40 },
+  merchantImage: { width: 26, height: 26 },
+  merchantImageBig: { width: 38, height: 38 },
+  merchantFallback: { color: t.colors.primary, fontSize: 20 },
+  merchantItemName: { color: t.colors.ink, fontSize: font.caption, lineHeight: 13, fontWeight: '700', textAlign: 'center', marginTop: 3 },
+  merchantItemNameHighlight: { color: t.colors.goldDark },
   merchantEmpty: { minHeight: 66, gap: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15 },
-  mutedText: { color: colors.muted, fontSize: 11, textAlign: 'center', lineHeight: 16 },
-  retryText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800', padding: 3 },
-  merchantFoot: { borderTopWidth: 1, borderTopColor: colors.lineSoft, paddingTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  countdownPill: { overflow: 'hidden', borderRadius: 99, color: colors.primaryDark, backgroundColor: colors.primarySoft, paddingHorizontal: 8, paddingVertical: 4, fontSize: 9, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  updateText: { color: colors.subtle, fontSize: 9, flex: 1, textAlign: 'right' },
+  mutedText: { color: t.colors.muted, fontSize: font.label, textAlign: 'center', lineHeight: 16 },
+  retryText: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '800', padding: 3 },
+  merchantFoot: { borderTopWidth: 1, borderTopColor: t.colors.line, paddingTop: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 5 },
+  countdownPill: { overflow: 'hidden', borderRadius: radius.pill, color: t.colors.primaryDark, backgroundColor: t.colors.primarySoft, paddingHorizontal: 9, paddingVertical: 4, fontSize: font.caption, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  updateText: { color: t.colors.subtle, fontSize: font.caption, flex: 1, textAlign: 'right' },
   featuresPanel: { padding: 12 },
   featureGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, columnGap: 14, rowGap: 10 },
   featureTile: { width: 46, alignItems: 'center', minHeight: 54 },
-  featureIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primaryPale, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  featureIconMint: { backgroundColor: colors.mint, borderColor: colors.mintBorder },
-  featureIconLilac: { backgroundColor: colors.lilac, borderColor: colors.primaryBorder },
-  featureIconCream: { backgroundColor: colors.cream, borderColor: colors.goldBorder },
-  featureLabel: { color: colors.ink, fontSize: 9, fontWeight: '800', marginTop: 3, textAlign: 'center' },
+  featureIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: t.colors.tileBlue, borderWidth: 1, borderColor: t.colors.tileBlueBorder, alignItems: 'center', justifyContent: 'center' },
+  featureIconMint: { backgroundColor: t.colors.mint, borderColor: t.colors.mintBorder },
+  featureIconLilac: { backgroundColor: t.colors.lilac, borderColor: t.colors.lilacBorder },
+  featureIconCream: { backgroundColor: t.colors.cream, borderColor: t.colors.goldBorder },
+  featureLabel: { color: t.colors.ink, fontSize: 9, fontWeight: '800', marginTop: 4, textAlign: 'center' },
 });

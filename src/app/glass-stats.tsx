@@ -1,12 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Page, PageHeader, Panel } from '../components/ui';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActionButton, Chip, Page, PageHeader, Panel } from '../components/ui';
 import { useAccount, useGlassData } from '../context/AppContext';
-import { glassDescription, summarizeGlass } from '../glass';
-import { colors } from '../theme';
+import { glassDescription, GlassPet, summarizeGlass } from '../glass';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { CachedImage } from '../components/CachedImage';
 
+// 把同一形态的重复记录聚合成「变异类型 ×数量」，避免一行里重复十几遍相同文案。
+function appearanceSummary(pets: GlassPet[]): string {
+  const groups = new Map<string, number>();
+  for (const pet of pets) {
+    const key = glassDescription(pet);
+    groups.set(key, (groups.get(key) ?? 0) + pet.quantity);
+  }
+  return [...groups.entries()].map(([key, count]) => count > 1 ? `${key} ×${count}` : key).join(' · ');
+}
+
 export default function GlassStatsScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { loggedIn, loginProvider } = useAccount();
   const { inventory, glassBusy, glassError, glassProgress, zoneLabel, refreshGlass } = useGlassData();
   const [tab, setTab] = useState<'pets' | 'catalog'>('pets');
@@ -26,21 +38,24 @@ export default function GlassStatsScreen() {
   return <Page>
     <PageHeader title="炫彩统计" back />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Panel style={styles.hero}>
+      <Panel variant="hero" style={styles.hero}>
         <View style={styles.heroTop}><View><Text style={styles.title}>炫彩精灵统计</Text><Text style={styles.subtitle}>按账号炫彩背包统计种类、重复与变异构成，配色目录来自当前客户端配置</Text></View><Text style={styles.version}>1.111.0</Text></View>
         <View style={styles.heroActions}>
           <View style={styles.accountPill}><Text style={styles.accountPillText} numberOfLines={1}>当前登录账号：{zoneLabel}</Text></View>
-          <Pressable accessibilityRole="button" onPress={() => void refreshGlass(true)} disabled={glassBusy} style={styles.refresh}><Text style={styles.refreshText}>{glassBusy ? '读取中…' : '刷新炫彩背包'}</Text></Pressable>
+          <ActionButton title={glassBusy ? '读取中…' : '刷新炫彩背包'} onPress={() => void refreshGlass(true)} disabled={glassBusy} tone="soft" compact />
         </View>
         {glassBusy ? <View style={styles.loading}><ActivityIndicator color={colors.primary} /><Text style={styles.stateText}>{glassProgress || '正在读取炫彩背包…'}</Text></View> : null}
         {glassError ? <Text accessibilityRole="alert" style={styles.error}>{glassError}</Text> : null}
       </Panel>
       {summary ? <>
         <Panel><View style={styles.factGrid}>{facts.map((fact) => <View key={fact.label} style={styles.factCell}><Text style={styles.factValue}>{fact.value}</Text><Text style={styles.factLabel}>{fact.label}</Text></View>)}</View></Panel>
-        <View style={styles.tabs}>{[['pets', '我的精灵'], ['catalog', '配色目录']] .map(([key, label]) => <Pressable key={key} onPress={() => setTab(key as 'pets' | 'catalog')} style={[styles.tab, tab === key && styles.tabActive]}><Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label}</Text></Pressable>)}</View>
+        <View style={styles.tabs}>
+          <Chip label="我的精灵" selected={tab === 'pets'} onPress={() => setTab('pets')} />
+          <Chip label="配色目录" selected={tab === 'catalog'} onPress={() => setTab('catalog')} />
+        </View>
         {tab === 'pets' ? <>
           <Panel><Text style={styles.sectionTitle}>账号炫彩精灵</Text><Text style={styles.sectionHint}>共 {summary.speciesCount} 种 · {summary.duplicateSpecies} 种存在重复</Text>
-            {summary.species.map((species) => <View key={species.id} style={styles.petRow}><CachedImage source={{ uri: species.image }} style={styles.petImage} contentFit="cover" /><View style={styles.petInfo}><Text style={styles.petName}>{species.name}</Text><Text style={styles.petDetail}>{species.pets.map((pet) => `${glassDescription(pet)}${pet.quantity > 1 ? ` ×${pet.quantity}` : ''}`).join('；')}</Text></View><Text style={styles.petCount}>×{species.quantity}</Text></View>)}
+            {summary.species.map((species) => <View key={species.id} style={styles.petRow}><CachedImage source={{ uri: species.image }} style={styles.petImage} contentFit="cover" /><View style={styles.petInfo}><Text style={styles.petName}>{species.name}</Text><Text style={styles.petDetail}>{appearanceSummary(species.pets)}</Text></View><Text style={styles.petCount}>×{species.quantity}</Text></View>)}
           </Panel>
           <Panel><Text style={styles.sectionTitle}>分布统计</Text>
             <Distribution title="变异构成" rows={summary.variants} />
@@ -56,9 +71,51 @@ export default function GlassStatsScreen() {
 }
 
 function Distribution({ title, rows }: { title: string; rows: { name: string; quantity: number; color?: string }[] }) {
+  const styles = useThemedStyles(makeStyles);
   if (!rows.length) return <View style={styles.distribution}><Text style={styles.catalogTitle}>{title}</Text><Text style={styles.sectionHint}>账号中暂无记录</Text></View>;
   const max = Math.max(...rows.map((row) => row.quantity));
-  return <View style={styles.distribution}><Text style={styles.catalogTitle}>{title}</Text>{rows.map((row) => <View key={row.name} style={styles.barRow}><Text style={styles.barName}>{row.name}</Text><View style={styles.barTrack}><View style={[styles.bar, { width: `${row.quantity / max * 100}%`, backgroundColor: row.color || colors.primary }]} /></View><Text style={styles.barValue}>{row.quantity}</Text></View>)}</View>;
+  return <View style={styles.distribution}><Text style={styles.catalogTitle}>{title}</Text>{rows.map((row) => <View key={row.name} style={styles.barRow}><Text style={styles.barName}>{row.name}</Text><View style={styles.barTrack}><View style={[styles.bar, { width: `${row.quantity / max * 100}%`, backgroundColor: row.color || styles.bar.color }]} /></View><Text style={styles.barValue}>{row.quantity}</Text></View>)}</View>;
 }
 
-const styles = StyleSheet.create({ content: { padding: 11, gap: 10, paddingBottom: 24 }, hero: { padding: 14 }, heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }, title: { color: colors.ink, fontSize: 18, fontWeight: '900' }, subtitle: { color: colors.muted, fontSize: 10, lineHeight: 16, marginTop: 4, maxWidth: 250 }, version: { color: colors.goldDark, fontSize: 10, fontWeight: '800', backgroundColor: colors.cream, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 8 }, accountPill: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: colors.primarySoft }, accountPillText: { color: colors.primaryDark, fontSize: 11, fontWeight: '800' }, heroActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 13 }, loading: { alignItems: 'center', gap: 6, paddingVertical: 13 }, factGrid: { flexDirection: 'row', flexWrap: 'wrap' }, factCell: { width: '33.33%', paddingVertical: 9, alignItems: 'center' }, factValue: { color: colors.ink, fontSize: 17, fontWeight: '900' }, factLabel: { color: colors.muted, fontSize: 10, marginTop: 3 }, state: { margin: 11, alignItems: 'center', padding: 30 }, stateTitle: { color: colors.ink, fontSize: 16, fontWeight: '900', textAlign: 'center' }, stateText: { color: colors.muted, fontSize: 12, textAlign: 'center', lineHeight: 18, marginTop: 7 }, refresh: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.primaryPale }, refreshText: { color: colors.primaryDark, fontSize: 11, fontWeight: '800' }, error: { color: colors.red, fontSize: 11, lineHeight: 16, marginTop: 10 }, tabs: { flexDirection: 'row', gap: 7, justifyContent: 'flex-end' }, tab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.surfaceMuted }, tabActive: { backgroundColor: colors.primary }, tabText: { color: colors.muted, fontSize: 11, fontWeight: '800' }, tabTextActive: { color: '#fff' }, sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' }, sectionHint: { color: colors.muted, fontSize: 10, lineHeight: 16, marginTop: 4 }, petRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.lineSoft }, petImage: { width: 42, height: 42, borderRadius: 11, backgroundColor: colors.surface }, petInfo: { flex: 1, gap: 3 }, petName: { color: colors.ink, fontSize: 13, fontWeight: '800' }, petDetail: { color: colors.muted, fontSize: 10, lineHeight: 15 }, petCount: { color: colors.primaryDark, fontSize: 12, fontWeight: '900' }, distribution: { marginTop: 12 }, catalogTitle: { color: colors.primaryDark, fontSize: 11, fontWeight: '900', marginTop: 13, marginBottom: 3 }, barRow: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 4 }, barName: { width: 78, color: colors.ink, fontSize: 10 }, barTrack: { flex: 1, height: 9, borderRadius: 5, backgroundColor: colors.surfaceMuted, overflow: 'hidden' }, bar: { height: 9, borderRadius: 5 }, barValue: { width: 30, textAlign: 'right', color: colors.muted, fontSize: 10, fontWeight: '800' }, catalogRow: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.lineSoft }, swatch: { width: 15, height: 15, borderRadius: 5 }, catalogName: { flex: 1, color: colors.ink, fontSize: 11 }, catalogCount: { color: colors.muted, fontSize: 10, fontWeight: '800' }, particleDot: { width: 15, color: colors.primary, fontSize: 13, textAlign: 'center' }, hiddenDot: { width: 15, height: 15, borderRadius: 8 } });
+const makeStyles = (t: Theme) => StyleSheet.create({
+  content: { padding: 12, gap: 10, paddingBottom: 24 },
+  hero: { padding: 14 },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  title: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  subtitle: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 4, maxWidth: 250 },
+  version: { color: t.colors.goldDark, fontSize: font.caption, fontWeight: '800', backgroundColor: t.colors.cream, paddingHorizontal: 7, paddingVertical: 4, borderRadius: radius.xs, overflow: 'hidden' },
+  accountPill: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.primaryBorder },
+  accountPillText: { color: t.colors.primaryDark, fontSize: font.label, fontWeight: '800' },
+  heroActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 13 },
+  loading: { alignItems: 'center', gap: 6, paddingVertical: 13 },
+  factGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  factCell: { width: '33.33%', paddingVertical: 9, alignItems: 'center' },
+  factValue: { color: t.colors.ink, fontSize: font.title, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  factLabel: { color: t.colors.muted, fontSize: font.caption, marginTop: 3 },
+  state: { margin: 12, alignItems: 'center', padding: 30 },
+  stateTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900', textAlign: 'center' },
+  stateText: { color: t.colors.muted, fontSize: font.meta, textAlign: 'center', lineHeight: 18, marginTop: 7 },
+  error: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: 10 },
+  tabs: { flexDirection: 'row', gap: 7, justifyContent: 'flex-end' },
+  sectionTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  sectionHint: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 4 },
+  petRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: t.colors.lineSoft },
+  petImage: { width: 42, height: 42, borderRadius: 11, backgroundColor: t.colors.surface },
+  petInfo: { flex: 1, gap: 3 },
+  petName: { color: t.colors.ink, fontSize: font.body, fontWeight: '800' },
+  petDetail: { color: t.colors.muted, fontSize: font.caption, lineHeight: 15 },
+  petCount: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  distribution: { marginTop: 12 },
+  catalogTitle: { color: t.colors.primaryDark, fontSize: font.label, fontWeight: '900', marginTop: 13, marginBottom: 3 },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 4 },
+  barName: { width: 78, color: t.colors.ink, fontSize: font.caption },
+  barTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: t.colors.surfaceMuted, overflow: 'hidden' },
+  bar: { color: t.colors.primary, height: 10, borderRadius: 5 },
+  barValue: { width: 30, textAlign: 'right', color: t.colors.muted, fontSize: font.caption, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  catalogRow: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: t.colors.lineSoft },
+  swatch: { width: 15, height: 15, borderRadius: 5 },
+  catalogName: { flex: 1, color: t.colors.ink, fontSize: font.label },
+  catalogCount: { color: t.colors.muted, fontSize: font.caption, fontWeight: '800' },
+  particleDot: { width: 15, color: t.colors.primary, fontSize: font.body, textAlign: 'center' },
+  hiddenDot: { width: 15, height: 15, borderRadius: 8 },
+});

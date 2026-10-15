@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useAccount, useCollectionData, useHomeData } from '../context/AppContext';
 import { CollectionKind } from '../rocom';
 import { Page, PageHeader, Panel } from '../components/ui';
-import { colors } from '../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { CachedImage } from '../components/CachedImage';
 
 const titles: Record<CollectionKind, string> = {
@@ -25,6 +25,8 @@ function getKind(value: string | string[] | undefined): CollectionKind {
 }
 
 export default function CollectionScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const { kind: kindParam } = useLocalSearchParams<{ kind?: string }>();
   const kind = getKind(kindParam);
   const { loggedIn } = useAccount();
@@ -72,29 +74,29 @@ export default function CollectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  listContent: { paddingHorizontal: 11, paddingBottom: 20 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  listContent: { paddingHorizontal: 12, paddingBottom: 20 },
   column: { gap: 10 },
-  listHeader: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.lineSoft, padding: 12, marginBottom: 10 },
-  headingIcon: { width: 43, height: 43, borderRadius: 13, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  listHeader: { flexDirection: 'row', alignItems: 'center', backgroundColor: t.colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: t.colors.lineSoft, padding: 12, marginBottom: 10, ...t.shadows.card },
+  headingIcon: { width: 43, height: 43, borderRadius: radius.xs, backgroundColor: t.colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   headingIconImage: { width: 32, height: 32 },
   headingText: { flex: 1, marginLeft: 10 },
-  headingTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
-  headingDetail: { color: colors.muted, fontSize: 11, marginTop: 3 },
-  reload: { minHeight: 32, paddingHorizontal: 11, borderRadius: 10, backgroundColor: colors.primaryPale, justifyContent: 'center' },
-  reloadText: { color: colors.primaryDark, fontSize: 11, fontWeight: '800' },
-  petCard: { flex: 1, minWidth: 0, backgroundColor: colors.card, borderRadius: 14, borderWidth: 1, borderColor: colors.lineSoft, padding: 9, alignItems: 'center' },
-  petImageBox: { width: '100%', aspectRatio: 1.2, borderRadius: 11, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  headingTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  headingDetail: { color: t.colors.muted, fontSize: font.label, marginTop: 3 },
+  reload: { minHeight: 32, paddingHorizontal: 11, borderRadius: radius.sm, backgroundColor: t.colors.primaryPale, justifyContent: 'center' },
+  reloadText: { color: t.colors.primaryDark, fontSize: font.label, fontWeight: '800' },
+  petCard: { flex: 1, minWidth: 0, backgroundColor: t.colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: t.colors.lineSoft, padding: 9, alignItems: 'center', ...t.shadows.card },
+  petImageBox: { width: '100%', aspectRatio: 1.2, borderRadius: radius.sm, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center' },
   petImage: { width: '84%', height: '84%' },
   fallbackImage: { width: 35, height: 35, opacity: 0.7 },
-  petName: { color: colors.ink, fontSize: 12, fontWeight: '800', textAlign: 'center', marginTop: 8, minHeight: 30 },
-  petLevel: { color: colors.muted, fontSize: 10, marginTop: 2 },
-  statePanel: { marginHorizontal: 11, marginTop: 8, alignItems: 'center', paddingVertical: 30 },
+  petName: { color: t.colors.ink, fontSize: font.meta, fontWeight: '800', textAlign: 'center', marginTop: 8, minHeight: 30 },
+  petLevel: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
+  statePanel: { marginHorizontal: 12, marginTop: 8, alignItems: 'center', paddingVertical: 30 },
   stateIcon: { width: 58, height: 58, marginBottom: 10 },
   state: { alignItems: 'center', paddingVertical: 42, paddingHorizontal: 25 },
-  stateTitle: { color: colors.ink, fontSize: 15, fontWeight: '900', textAlign: 'center' },
-  stateMessage: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 7, lineHeight: 18 },
-  backAction: { marginTop: 15, minHeight: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  backActionText: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
-  error: { color: colors.red, fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  stateTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900', textAlign: 'center' },
+  stateMessage: { color: t.colors.muted, fontSize: font.meta, textAlign: 'center', marginTop: 7, lineHeight: 18 },
+  backAction: { marginTop: 15, minHeight: 36, paddingHorizontal: 14, borderRadius: radius.sm, backgroundColor: t.colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  backActionText: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '800' },
+  error: { color: t.colors.red, fontSize: font.meta, textAlign: 'center', lineHeight: 18 },
 });

@@ -4,11 +4,12 @@ import { router } from 'expo-router';
 import { ActionButton, AppTabBar, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
 import { useWorldData } from '../context/AppContext';
 import { WorldEntry, WorldSection } from '../rocom';
-import { colors } from '../theme';
+import { font, radius, Theme, useThemedStyles } from '../theme';
 import { CachedImage } from '../components/CachedImage';
 import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../components/motion';
 
 function WorldPortrait({ entry }: { entry: WorldEntry }) {
+  const styles = useThemedStyles(makeStyles);
   const [failed, setFailed] = useState<string>();
   return (
     <View style={styles.portraitFrame}>
@@ -18,6 +19,7 @@ function WorldPortrait({ entry }: { entry: WorldEntry }) {
 }
 
 function WorldSkeletonList() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.skeletonEntries}>
       {[0, 1, 2].map((key) => (
@@ -34,6 +36,7 @@ function WorldSkeletonList() {
 }
 
 function WorldGroup({ section }: { section: WorldSection }) {
+  const styles = useThemedStyles(makeStyles);
   const { width } = useWindowDimensions();
   const columns = width >= 500;
   return (
@@ -52,7 +55,7 @@ function WorldGroup({ section }: { section: WorldSection }) {
                     {entry.star ? <Text style={styles.star}>{entry.star <= 5 ? '★'.repeat(entry.star) : '★'}<Text style={styles.starLabel}> {entry.star} 星</Text></Text> : null}
                     {!entry.nameKnown ? <Text style={styles.muted}>名称暂未提供</Text> : null}
                   </View>
-                  {entry.status ? <View style={[styles.status, entry.status === '已击败' && styles.statusDone]}><Text style={styles.statusText}>{entry.status}</Text></View> : null}
+                  {entry.status ? <View style={[styles.status, entry.status === '已击败' && styles.statusDone]}><Text style={[styles.statusText, entry.status === '已击败' && styles.statusTextDone]}>{entry.status}</Text></View> : null}
                 </View>
                 {entry.facts.length ? <View style={styles.factList}>{entry.facts.map((fact, factIndex) => (
                   <View key={`${fact.label}-${factIndex}`} style={styles.factRow}>
@@ -71,6 +74,7 @@ function WorldGroup({ section }: { section: WorldSection }) {
 }
 
 export default function WorldScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { ready, uid, world, worldBusy, worldError, refreshWorld } = useWorldData();
   const [selected, setSelected] = useState<WorldSection['kind']>('flowers');
   const prevHadWorld = useRef(false);
@@ -121,43 +125,44 @@ export default function WorldScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: 11, paddingTop: 4, paddingBottom: 12, gap: 10 },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 12, gap: 10 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1, gap: 5 },
-  title: { color: colors.ink, fontSize: 17, fontWeight: '900' },
-  muted: { color: colors.muted, fontSize: 11, lineHeight: 17 },
-  error: { color: colors.red, fontSize: 11, lineHeight: 18, marginTop: 10 },
-  empty: { color: colors.muted, fontSize: 12, lineHeight: 20, paddingVertical: 15 },
+  title: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  muted: { color: t.colors.muted, fontSize: font.label, lineHeight: 17 },
+  error: { color: t.colors.red, fontSize: font.label, lineHeight: 18, marginTop: 10 },
+  empty: { color: t.colors.muted, fontSize: font.meta, lineHeight: 20, paddingVertical: 15 },
   categoryRow: { flexDirection: 'row', gap: 8 },
   categoryOuter: { flex: 1 },
-  category: { alignItems: 'center', borderRadius: 13, paddingVertical: 11, paddingHorizontal: 4, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 4 },
-  categorySelected: { backgroundColor: colors.primarySoft, borderColor: colors.primaryBorder },
-  categoryTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
-  categoryTitleSelected: { color: colors.primaryDark },
-  sectionFacts: { backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.goldBorder, borderRadius: 10, padding: 10, marginTop: 12, gap: 5 },
-  summaryFact: { color: colors.goldDark, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  category: { alignItems: 'center', borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 4, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, gap: 4 },
+  categorySelected: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.primaryBorder },
+  categoryTitle: { color: t.colors.ink, fontSize: font.meta, fontWeight: '800' },
+  categoryTitleSelected: { color: t.colors.primaryDark },
+  sectionFacts: { backgroundColor: t.colors.cream, borderWidth: 1, borderColor: t.colors.goldBorder, borderRadius: radius.sm, padding: 10, marginTop: 12, gap: 5 },
+  summaryFact: { color: t.colors.goldDark, fontSize: font.meta, lineHeight: 18, fontWeight: '700' },
   skeletonEntries: { gap: 9, marginTop: 2 },
-  skeletonEntry: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 11 },
+  skeletonEntry: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.md, padding: 11 },
   skeletonEntryCopy: { flex: 1, gap: 6 },
   entries: { gap: 9, marginTop: 12 },
   entryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start' },
   entryColumn: { width: '49%' },
   entryHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   entryCopy: { flex: 1, gap: 3 },
-  portraitFrame: { width: 45, height: 45, borderRadius: 11, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  portraitFrame: { width: 45, height: 45, borderRadius: 11, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center' },
   portrait: { width: 40, height: 40 },
-  portraitFallback: { color: colors.primary, fontSize: 24 },
-  star: { color: colors.gold, fontSize: 11, letterSpacing: 1 },
-  starLabel: { color: colors.muted, fontSize: 10, letterSpacing: 0 },
-  status: { backgroundColor: colors.cream, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 4 },
-  statusDone: { backgroundColor: colors.mint },
-  statusText: { color: colors.inkSoft, fontSize: 10, fontWeight: '700' },
+  portraitFallback: { color: t.colors.primary, fontSize: 24 },
+  star: { color: t.colors.gold, fontSize: font.label, letterSpacing: 1 },
+  starLabel: { color: t.colors.muted, fontSize: font.caption, letterSpacing: 0 },
+  status: { backgroundColor: t.colors.cream, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4 },
+  statusDone: { backgroundColor: t.colors.mint },
+  statusText: { color: t.colors.goldDark, fontSize: font.caption, fontWeight: '700' },
+  statusTextDone: { color: t.colors.greenDark },
   factList: { gap: 5, marginTop: 5 },
-  entry: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 11, gap: 6 },
-  entryName: { color: colors.ink, fontSize: 14, fontWeight: '800', marginBottom: 2 },
+  entry: { backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.md, padding: 11, gap: 6 },
+  entryName: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '800', marginBottom: 2 },
   factRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  factLabel: { color: colors.muted, fontSize: 11, lineHeight: 17, width: 60 },
-  factValue: { flex: 1, color: colors.ink, fontSize: 12, lineHeight: 17 },
-  notice: { color: colors.goldDark, fontSize: 11, lineHeight: 17, marginTop: 10 },
+  factLabel: { color: t.colors.muted, fontSize: font.label, lineHeight: 17, width: 60 },
+  factValue: { flex: 1, color: t.colors.ink, fontSize: font.meta, lineHeight: 17 },
+  notice: { color: t.colors.goldDark, fontSize: font.label, lineHeight: 17, marginTop: 10 },
 });
