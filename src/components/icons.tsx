@@ -111,6 +111,15 @@ export function RefreshIcon({ size, color, strokeWidth = 1.9 }: IconProps) {
   );
 }
 
+export function SearchIcon({ size = 18, color, strokeWidth = 2 }: IconProps) {
+  return (
+    <Base size={size} color={color} strokeWidth={strokeWidth}>
+      <Circle cx={10.6} cy={10.6} r={6.6} />
+      <Path d="m15.6 15.6 4.4 4.4" />
+    </Base>
+  );
+}
+
 export function BackChevron({ size = 20, color, strokeWidth = 2.1 }: IconProps) {
   return (
     <Base size={size} color={color} strokeWidth={strokeWidth}>

@@ -100,8 +100,8 @@ function MerchantSkeletonRow({ big }: { big: boolean }) {
     <View style={styles.merchantSkeleton}>
       {[0, 1, 2, 3].map((key) => (
         <View key={key} style={[styles.merchantItem, big && styles.merchantItemBig]}>
-          <Skeleton width={big ? 34 : 24} height={big ? 34 : 24} borderRadius={7} />
-          <Skeleton width={big ? 42 : 34} height={9} borderRadius={4} style={{ marginTop: 7 }} />
+          <Skeleton width={big ? 26 : 18} height={big ? 26 : 18} borderRadius={6} />
+          <Skeleton width={big ? 32 : 26} height={7} borderRadius={4} style={{ marginTop: 6 }} />
         </View>
       ))}
     </View>
@@ -224,14 +224,14 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   refreshButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
   goodsList: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
   merchantSkeleton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
-  merchantItem: { width: 58, minHeight: 60, borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5 },
-  merchantItemBig: { width: 76, minHeight: 74 },
+  merchantItem: { width: 44, minHeight: 45, borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5 },
+  merchantItemBig: { width: 57, minHeight: 56 },
   merchantItemHighlight: { backgroundColor: t.colors.cream, borderWidth: 1.5, borderColor: t.colors.gold },
-  merchantImageBox: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  merchantImageBoxBig: { width: 40, height: 40 },
-  merchantImage: { width: 26, height: 26 },
-  merchantImageBig: { width: 38, height: 38 },
-  merchantFallback: { color: t.colors.primary, fontSize: 20 },
+  merchantImageBox: { width: 21, height: 21, alignItems: 'center', justifyContent: 'center' },
+  merchantImageBoxBig: { width: 30, height: 30 },
+  merchantImage: { width: 20, height: 20 },
+  merchantImageBig: { width: 28, height: 28 },
+  merchantFallback: { color: t.colors.primary, fontSize: 15 },
   merchantItemName: { color: t.colors.ink, fontSize: font.caption, lineHeight: 13, fontWeight: '700', textAlign: 'center', marginTop: 3 },
   merchantItemNameHighlight: { color: t.colors.goldDark },
   merchantEmpty: { minHeight: 66, gap: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15 },
