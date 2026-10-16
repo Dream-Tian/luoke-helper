@@ -77,5 +77,24 @@ export function createEggCollectionStore(storage: Storage) {
       await storage.setItemAsync(key(egg.season), JSON.stringify(block));
       return next;
     },
+    /** 导入用：用一份完整计数整体覆盖各赛季记录（忽略未知 id、过滤非法值），返回落盘后的计数。 */
+    async replaceAll(counts: Record<string, unknown>): Promise<EggCounts> {
+      const validIds = new Set(shinyEggs.map((egg) => egg.id));
+      const next: EggCounts = {};
+      for (const [id, rawCount] of Object.entries(counts ?? {})) {
+        if (!validIds.has(id)) continue;
+        const count = Number(rawCount);
+        if (!Number.isSafeInteger(count) || count < 0) throw new Error('收集数量格式异常');
+        if (count > 0) next[id] = count;
+      }
+      for (const season of eggSeasons) {
+        const block = Object.fromEntries(shinyEggs
+          .filter((egg) => egg.season === season && next[egg.id] > 0)
+          .map((egg) => [egg.id, next[egg.id]]));
+        await storage.setItemAsync(key(season), JSON.stringify(block));
+      }
+      await storage.setItemAsync(key(0), '{}');
+      return next;
+    },
   };
 }

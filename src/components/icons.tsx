@@ -102,6 +102,17 @@ export function NewsIcon({ size = 26 }: { size?: number }) {
   );
 }
 
+export function BackupIcon({ size = 26 }: { size?: number }) {
+  const { colors } = useTheme();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 32 32" pointerEvents="none">
+      <Rect x={4} y={5} width={24} height={22} rx={5} fill={colors.primaryDark} />
+      <Path d="M7.5 12.5h10M14.5 9.5l3 3-3 3" stroke={colors.primaryPale} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M24.5 19.5h-10M17.5 16.5l-3 3 3 3" stroke={colors.primaryPale} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function RefreshIcon({ size, color, strokeWidth = 1.9 }: IconProps) {
   return (
     <Base size={size} color={color} strokeWidth={strokeWidth}>
@@ -116,6 +127,32 @@ export function SearchIcon({ size = 18, color, strokeWidth = 2 }: IconProps) {
     <Base size={size} color={color} strokeWidth={strokeWidth}>
       <Circle cx={10.6} cy={10.6} r={6.6} />
       <Path d="m15.6 15.6 4.4 4.4" />
+    </Base>
+  );
+}
+
+export function CopyIcon({ size = 16, color, strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Base size={size} color={color} strokeWidth={strokeWidth}>
+      <Rect x={8.5} y={8.5} width={11} height={11} rx={2.2} />
+      <Path d="M6 14.5V6a2 2 0 0 1 2-2h6.5" />
+    </Base>
+  );
+}
+
+export function PasteIcon({ size = 16, color, strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Base size={size} color={color} strokeWidth={strokeWidth}>
+      <Rect x={5} y={5.5} width={14} height={14.5} rx={2.2} />
+      <Path d="M9 5.5V4a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 4v1.5" />
+    </Base>
+  );
+}
+
+export function CheckIcon({ size = 16, color, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Base size={size} color={color} strokeWidth={strokeWidth}>
+      <Path d="m5 12.5 4.5 4.5L19 7" />
     </Base>
   );
 }

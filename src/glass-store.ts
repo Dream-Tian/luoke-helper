@@ -49,7 +49,7 @@ function parseCard(value: unknown): GlassCardSelection | undefined {
   return undefined;
 }
 
-function normalize(raw: unknown): GlassRecord[] {
+export function parseGlassRecords(raw: unknown): GlassRecord[] {
   if (!Array.isArray(raw)) return [];
   const records: GlassRecord[] = [];
   for (const item of raw) {
@@ -87,7 +87,7 @@ export async function loadGlassRecords(): Promise<GlassRecord[]> {
   try {
     const file = new File(Paths.document, FILE_NAME);
     if (!file.exists) return [];
-    return normalize(JSON.parse(await file.text()));
+    return parseGlassRecords(JSON.parse(await file.text()));
   } catch {
     return [];
   }

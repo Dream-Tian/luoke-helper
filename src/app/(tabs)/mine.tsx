@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, Text
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ActionButton, ChevronRight, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
-import { GlassIcon, NewsIcon, RefreshIcon } from '../../components/icons';
+import { GlassIcon, NewsIcon, RefreshIcon, BackupIcon } from '../../components/icons';
 import { useHomeData, useProfileData, useSettingsActions } from '../../context/AppContext';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
@@ -143,6 +143,11 @@ export default function MineScreen() {
           <PressableScale accessibilityRole="button" accessibilityLabel="打开公告与活动" onPress={() => router.push('/news')} style={styles.homeLink}>
             <View style={[styles.homeIcon, styles.homeIconLilac]}><NewsIcon size={22} /></View>
             <View style={styles.linkText}><Text style={styles.linkTitle}>公告与活动</Text><Text style={styles.linkNote}>官方公告、限时活动与奖励一览</Text></View>
+            <ChevronRight size={17} />
+          </PressableScale>
+          <PressableScale accessibilityRole="button" accessibilityLabel="打开数据导入导出" onPress={() => router.push('/backup')} style={styles.homeLink}>
+            <View style={[styles.homeIcon, styles.homeIconLilac]}><BackupIcon size={22} /></View>
+            <View style={styles.linkText}><Text style={styles.linkTitle}>数据导入导出</Text><Text style={styles.linkNote}>异色蛋与炫彩记录备份、迁移到其他设备</Text></View>
             <ChevronRight size={17} />
           </PressableScale>
         </Panel>
