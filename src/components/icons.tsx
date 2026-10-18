@@ -122,6 +122,27 @@ export function RefreshIcon({ size, color, strokeWidth = 1.9 }: IconProps) {
   );
 }
 
+export function HistoryIcon({ size = 18, color, strokeWidth = 1.7 }: IconProps) {
+  return (
+    <Base size={size} color={color} strokeWidth={strokeWidth}>
+      <Path d="M4.2 12a7.8 7.8 0 1 0 2.3-5.5" />
+      <Path d="M4.2 4.8v3.9h3.9" />
+      <Path d="M12 7.8v4.7l3 1.8" />
+    </Base>
+  );
+}
+
+export function TrashIcon({ size = 18, color, strokeWidth = 1.7 }: IconProps) {
+  return (
+    <Base size={size} color={color} strokeWidth={strokeWidth}>
+      <Path d="M4 7h16" />
+      <Path d="M9.5 7V4.7h5V7" />
+      <Path d="m6.4 7 .8 12.2c.05.7.63 1.3 1.4 1.3h6.8c.77 0 1.35-.6 1.4-1.3L17.6 7" />
+      <Path d="M10 11v5.4M14 11v5.4" />
+    </Base>
+  );
+}
+
 export function SearchIcon({ size = 18, color, strokeWidth = 2 }: IconProps) {
   return (
     <Base size={size} color={color} strokeWidth={strokeWidth}>

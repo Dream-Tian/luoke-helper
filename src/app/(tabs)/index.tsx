@@ -88,7 +88,11 @@ function MerchantItemCard({ item, index, big }: { item: MerchantGood; index: num
             <Text style={styles.merchantFallback}>✦</Text>
           )}
         </View>
-        <Text style={[styles.merchantItemName, highlighted && styles.merchantItemNameHighlight]} numberOfLines={2}>{item.name}</Text>
+        <Text
+          style={[styles.merchantItemName, highlighted && styles.merchantItemNameHighlight]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}>{item.name}</Text>
       </View>
     </EntranceView>
   );
@@ -232,7 +236,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   merchantImage: { width: 20, height: 20 },
   merchantImageBig: { width: 28, height: 28 },
   merchantFallback: { color: t.colors.primary, fontSize: 15 },
-  merchantItemName: { color: t.colors.ink, fontSize: font.caption, lineHeight: 13, fontWeight: '700', textAlign: 'center', marginTop: 3 },
+  merchantItemName: { color: t.colors.ink, fontSize: font.caption - 1, lineHeight: 12, fontWeight: '700', textAlign: 'center', marginTop: 3 },
   merchantItemNameHighlight: { color: t.colors.goldDark },
   merchantEmpty: { minHeight: 66, gap: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15 },
   mutedText: { color: t.colors.muted, fontSize: font.label, textAlign: 'center', lineHeight: 16 },

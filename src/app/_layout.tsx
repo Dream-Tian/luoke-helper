@@ -27,9 +27,10 @@ export default function RootLayout() {
               <Stack.Screen name="home-scene" />
               <Stack.Screen name="world" />
               <Stack.Screen name="egg-results" />
+              <Stack.Screen name="egg-history" />
               <Stack.Screen name="breed-results" />
               <Stack.Screen name="collection" />
-              <Stack.Screen name="shiny-eggs" />
+              <Stack.Screen name="shiny-eggs" options={{ animation: 'fade' }} />
               <Stack.Screen name="glass-stats" />
               <Stack.Screen name="news" />
             </Stack>

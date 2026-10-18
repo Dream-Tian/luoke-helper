@@ -32,7 +32,7 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "node tests/egg-query.cjs && node tests/home-query.cjs && node tests/home-scene.cjs && node tests/reference-cache.cjs && node tests/merchant-query.cjs && node tests/player-profile.cjs && node tests/world-query.cjs && node tests/login-session.cjs && node tests/shiny-eggs.cjs && node tests/glass-stats.cjs && node tests/news.cjs"
+    "test": "node tests/egg-query.cjs && node tests/egg-history.cjs && node tests/home-query.cjs && node tests/home-scene.cjs && node tests/reference-cache.cjs && node tests/merchant-query.cjs && node tests/player-profile.cjs && node tests/world-query.cjs && node tests/login-session.cjs && node tests/shiny-eggs.cjs && node tests/glass-stats.cjs && node tests/news.cjs"
   },
   "private": true
 }

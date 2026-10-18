@@ -3,6 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryGlassInventory, queryHome, queryHomeScene, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin, HomeSceneSnapshot } from '../rocom';
+import { addEggHistoryEntry, EggHistoryEntry, removeEggHistoryEntry } from '../egg-history';
+import { loadEggHistory, saveEggHistory } from '../egg-history-storage';
 import { useMerchant } from '../hooks/useMerchant';
 
 import { GlassInventory } from '../glass';
@@ -78,6 +80,13 @@ type DashboardContextValue = {
 
 type EggResultsContextValue = Pick<DashboardContextValue, 'eggBusy' | 'eggError'> & { eggResult: EggSizeResult | null };
 type EggBreedResultsContextValue = Pick<DashboardContextValue, 'breedBusy' | 'breedError'> & { breedResult: EggBreedResult | null };
+type EggHistoryContextValue = {
+  eggHistory: EggHistoryEntry[];
+  eggHistoryError: string;
+  selectEggHistoryEntry: (entry: EggHistoryEntry) => void;
+  deleteEggHistoryEntry: (id: string) => Promise<void>;
+  clearEggHistory: () => Promise<void>;
+};
 
 type WorldContextValue = {
   ready: boolean;
@@ -139,6 +148,7 @@ const HomeContext = createContext<HomeContextValue | null>(null);
 const DashboardContext = createContext<DashboardContextValue | null>(null);
 const EggResultsContext = createContext<EggResultsContextValue | null>(null);
 const EggBreedResultsContext = createContext<EggBreedResultsContextValue | null>(null);
+const EggHistoryContext = createContext<EggHistoryContextValue | null>(null);
 const WorldContext = createContext<WorldContextValue | null>(null);
 const ProfileContext = createContext<ProfileContextValue | null>(null);
 const CollectionContext = createContext<CollectionContextValue | null>(null);
@@ -219,6 +229,10 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [eggBusy, setEggBusy] = useState(false);
   const [eggError, setEggError] = useState('');
   const [eggProgress, setEggProgress] = useState('');
+  const [eggHistory, setEggHistory] = useState<EggHistoryEntry[]>([]);
+  const [eggHistoryError, setEggHistoryError] = useState('');
+  const eggHistoryRef = useRef<EggHistoryEntry[]>([]);
+  const eggHistoryWrite = useRef<Promise<void>>(Promise.resolve());
   const [breedResult, setBreedResult] = useState<EggBreedResult | null>(null);
   const [breedBusy, setBreedBusy] = useState(false);
   const [breedError, setBreedError] = useState('');
@@ -264,11 +278,12 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         }
         userIdentifierRef.current = userIdentifier;
         await SecureStore.setItemAsync(API_KEY_STORE, apiKeyRef.current);
-        const [savedUid, savedPermission, savedFrameworkToken, savedProvider] = await Promise.all([
+        const [savedUid, savedPermission, savedFrameworkToken, savedProvider, savedHistory] = await Promise.all([
           SecureStore.getItemAsync(BOUND_UID_STORE),
           SecureStore.getItemAsync(HOME_PERMISSION_STORE),
           SecureStore.getItemAsync(LOGIN_TOKEN_STORE),
           SecureStore.getItemAsync(LOGIN_PROVIDER_STORE),
+          loadEggHistory().catch(() => []),
         ]);
         if (savedFrameworkToken) frameworkTokenRef.current = savedFrameworkToken;
         const provider = savedProvider === 'wechat' || savedProvider === 'qq' ? savedProvider : null;
@@ -278,6 +293,8 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           setApiKeyConfigured(Boolean(apiKeyRef.current));
           setLoggedIn(Boolean(savedFrameworkToken));
           setLoginProvider(provider);
+          eggHistoryRef.current = savedHistory;
+          setEggHistory(savedHistory);
           setReady(true);
         }
       } catch {
@@ -554,10 +571,42 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     return request;
   }, [credentials, ready, uid]);
 
+  const persistEggHistory = useCallback((entries: EggHistoryEntry[]) => {
+    // 串行写入：连续删除或「查询后立刻清空」时，避免旧快照后落盘覆盖新快照。
+    const write = eggHistoryWrite.current.catch(() => undefined).then(() => saveEggHistory(entries));
+    eggHistoryWrite.current = write.catch(() => undefined);
+    return write.then(
+      () => setEggHistoryError(''),
+      () => setEggHistoryError('历史记录保存失败，重启应用后可能丢失。'),
+    );
+  }, []);
+
+  const selectEggHistoryEntry = useCallback((entry: EggHistoryEntry) => {
+    setEggResult(entry.result);
+    setEggError('');
+    setEggProgress('');
+  }, []);
+
+  const deleteEggHistoryEntry = useCallback(async (id: string) => {
+    const next = removeEggHistoryEntry(eggHistoryRef.current, id);
+    eggHistoryRef.current = next;
+    setEggHistory(next);
+    await persistEggHistory(next);
+  }, [persistEggHistory]);
+
+  const clearEggHistory = useCallback(async () => {
+    eggHistoryRef.current = [];
+    setEggHistory([]);
+    await persistEggHistory([]);
+  }, [persistEggHistory]);
+
   const queryEgg = useCallback(async (height: string, weight: string, pool: EggPoolFilter = 'all') => {
-    const heightMeters = Number(height.trim());
-    const weightKg = Number(weight.trim());
-    if (!height.trim() || !weight.trim() || !Number.isFinite(heightMeters) || !Number.isFinite(weightKg) || heightMeters <= 0 || weightKg <= 0) {
+    // 中文输入法可能输入全角小数点，查询前统一成 ASCII 句点。
+    const cleanHeight = height.replace(/[。．]/g, '.').trim();
+    const cleanWeight = weight.replace(/[。．]/g, '.').trim();
+    const heightMeters = Number(cleanHeight);
+    const weightKg = Number(cleanWeight);
+    if (!cleanHeight || !cleanWeight || !Number.isFinite(heightMeters) || !Number.isFinite(weightKg) || heightMeters <= 0 || weightKg <= 0) {
       setEggError('请输入有效的身高（米）和体重（千克）。');
       return false;
     }
@@ -570,7 +619,12 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setEggError('');
     setEggResult(null);
     try {
-      setEggResult(await searchEggBySize(await credentials(false), heightMeters, weightKg, pool, (completed, total) => setEggProgress(`正在读取图鉴 ${completed}/${total} 页`)));
+      const result = await searchEggBySize(await credentials(false), heightMeters, weightKg, pool, (completed, total) => setEggProgress(`正在读取图鉴 ${completed}/${total} 页`));
+      setEggResult(result);
+      const next = addEggHistoryEntry(eggHistoryRef.current, result);
+      eggHistoryRef.current = next;
+      setEggHistory(next);
+      void persistEggHistory(next);
       return true;
     } catch (error) {
       setEggError(error instanceof Error ? error.message : '查蛋接口暂时不可用。');
@@ -579,7 +633,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       setEggBusy(false);
       setEggProgress('');
     }
-  }, [credentials]);
+  }, [credentials, persistEggHistory]);
 
   const queryBreed = useCallback(async (name: string, gender?: BreedGender) => {
     if (!name.trim()) {
@@ -915,6 +969,13 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   ]);
 
   const eggResultsValue = useMemo<EggResultsContextValue>(() => ({ eggResult, eggBusy, eggError }), [eggResult, eggBusy, eggError]);
+  const eggHistoryValue = useMemo<EggHistoryContextValue>(() => ({
+    eggHistory,
+    eggHistoryError,
+    selectEggHistoryEntry,
+    deleteEggHistoryEntry,
+    clearEggHistory,
+  }), [eggHistory, eggHistoryError, selectEggHistoryEntry, deleteEggHistoryEntry, clearEggHistory]);
   const eggBreedResultsValue = useMemo<EggBreedResultsContextValue>(() => ({ breedResult, breedBusy, breedError }), [breedResult, breedBusy, breedError]);
   const profileValue = useMemo<ProfileContextValue>(() => ({ profile, profileBusy, profileError, refreshProfile }), [profile, profileBusy, profileError, refreshProfile]);
 
@@ -951,6 +1012,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         <HomeContext.Provider value={homeValue}>
           <DashboardContext.Provider value={dashboardValue}>
             <EggResultsContext.Provider value={eggResultsValue}>
+            <EggHistoryContext.Provider value={eggHistoryValue}>
             <EggBreedResultsContext.Provider value={eggBreedResultsValue}>
               <ProfileContext.Provider value={profileValue}>
                 <CollectionContext.Provider value={{ collection, collectionKind, collectionBusy, collectionError, loadCollection }}>
@@ -960,6 +1022,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
                 </CollectionContext.Provider>
               </ProfileContext.Provider>
             </EggBreedResultsContext.Provider>
+            </EggHistoryContext.Provider>
             </EggResultsContext.Provider>
           </DashboardContext.Provider>
         </HomeContext.Provider>
@@ -1004,6 +1067,12 @@ export function useDashboardData() {
 export function useEggResults() {
   const context = useContext(EggResultsContext);
   if (!context) throw new Error('useEggResults must be used inside AppProvider.');
+  return context;
+}
+
+export function useEggHistory() {
+  const context = useContext(EggHistoryContext);
+  if (!context) throw new Error('useEggHistory must be used inside AppProvider.');
   return context;
 }
 

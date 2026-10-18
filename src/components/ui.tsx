@@ -23,12 +23,17 @@ export function Panel({ children, style, variant = 'default' }: React.PropsWithC
   return <View style={[styles.panel, variant === 'hero' && styles.panelHero, variant === 'sunken' && styles.panelSunken, style]}>{children}</View>;
 }
 
-export function SectionTitle({ title, detail }: { title: string; detail?: string }) {
+export function SectionTitle({ title, detail, action }: { title: string; detail?: string; action?: React.ReactNode }) {
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.sectionTitleRow}>
       <Text style={styles.sectionTitle}>{title}</Text>
-      {detail ? <Text style={styles.sectionDetail}>{detail}</Text> : null}
+      {detail || action ? (
+        <View style={styles.sectionTitleAction}>
+          {detail ? <Text style={styles.sectionDetail}>{detail}</Text> : null}
+          {action}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -190,6 +195,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   panelSunken: { backgroundColor: t.colors.surface, borderColor: t.colors.line, shadowOpacity: 0, elevation: 0 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  sectionTitleAction: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   sectionDetail: { color: t.colors.muted, fontSize: font.label, fontWeight: '600' },
   actionButton: { minHeight: 46, borderRadius: radius.md, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   actionButtonCompact: { minHeight: 36, borderRadius: radius.sm, paddingHorizontal: 12 },

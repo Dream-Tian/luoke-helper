@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, Vi
 import { AppTabBar, EggGlyph, EmptyState, Page, PageHeader, Panel } from '../components/ui';
 import { EggGridCard, EggListRow } from '../components/EggMatchViews';
 import { EggQueryPanel } from '../components/EggQueryPanel';
-import { useEggResults, useSettingsActions } from '../context/AppContext';
+import { useEggResults } from '../context/AppContext';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ResultsList } from '../components/ResultsList';
 import { beginEntrance } from '../components/motion';
@@ -11,7 +11,6 @@ import { beginEntrance } from '../components/motion';
 export default function EggResultsScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
-  const { openSettings } = useSettingsActions();
   const { eggResult, eggBusy } = useEggResults();
   const [viewMode, setViewMode] = useState<'卡片' | '列表'>('卡片');
   const [showSize, setShowSize] = useState(true);
@@ -32,7 +31,7 @@ export default function EggResultsScreen() {
 
   return (
     <Page>
-      <PageHeader title="查蛋鉴定结果" back onSettings={openSettings} />
+      <PageHeader title="查蛋鉴定结果" back />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ResultsList
         items={matches}

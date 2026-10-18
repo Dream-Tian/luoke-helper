@@ -1,15 +1,21 @@
 import React, { useState } from 'react';
-import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useDashboardData } from '../context/AppContext';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { useDashboardData, useEggHistory } from '../context/AppContext';
 import { eggPoolOptions, EggPoolFilter } from '../rocom';
 import { font, radius, Theme, useThemedStyles } from '../theme';
+import { HistoryIcon } from './icons';
 import { ActionButton, Chip, Panel, SectionTitle } from './ui';
 
 type EggQueryInput = { height: string; weight: string; pool: EggPoolFilter };
 
+// 中文输入法可能把小数点打成全角「。」或「．」，统一成 ASCII 句点。
+const asciiDecimal = (value: string) => value.replace(/[。．]/g, '.');
+
 export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQueryInput; onSuccess?: () => void }) {
   const styles = useThemedStyles(makeStyles);
   const { queryEgg, eggBusy, eggError, eggProgress } = useDashboardData();
+  const { eggHistory } = useEggHistory();
   const [height, setHeight] = useState(initialQuery?.height || '');
   const [weight, setWeight] = useState(initialQuery?.weight || '');
   const [pool, setPool] = useState<EggPoolFilter>(initialQuery?.pool || 'all');
@@ -25,16 +31,29 @@ export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQ
 
   return (
     <Panel style={styles.panel}>
-      <SectionTitle title="查蛋鉴定" />
+      <SectionTitle
+        title="查蛋鉴定"
+        action={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={eggHistory.length ? `查看查蛋历史，共 ${eggHistory.length} 条` : '查看查蛋历史'}
+            disabled={eggBusy}
+            hitSlop={8}
+            onPress={() => router.push('/egg-history')}
+            style={({ pressed }) => [styles.historyButton, pressed && styles.historyButtonPressed, eggBusy && styles.historyButtonDisabled]}>
+            <HistoryIcon size={17} />
+          </Pressable>
+        }
+      />
       <Text style={styles.subheading}>输入精灵蛋显示的身高和体重</Text>
       <View style={styles.inputRow}>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>蛋身高 / m</Text>
-          <TextInput value={height} onChangeText={setHeight} editable={!eggBusy} style={[styles.input, focused === 'height' && styles.inputFocused]} placeholder="例如 0.23" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="next" accessibilityLabel="孵蛋身高，米" onFocus={() => setFocused('height')} onBlur={() => setFocused(null)} />
+          <TextInput value={height} onChangeText={(value) => setHeight(asciiDecimal(value))} editable={!eggBusy} style={[styles.input, focused === 'height' && styles.inputFocused]} placeholder="例如 0.23" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="next" accessibilityLabel="孵蛋身高，米" onFocus={() => setFocused('height')} onBlur={() => setFocused(null)} />
         </View>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>蛋体重 / kg</Text>
-          <TextInput value={weight} onChangeText={setWeight} editable={!eggBusy} style={[styles.input, focused === 'weight' && styles.inputFocused]} placeholder="例如 1.28" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="search" onSubmitEditing={() => void submit()} accessibilityLabel="孵蛋体重，千克" onFocus={() => setFocused('weight')} onBlur={() => setFocused(null)} />
+          <TextInput value={weight} onChangeText={(value) => setWeight(asciiDecimal(value))} editable={!eggBusy} style={[styles.input, focused === 'weight' && styles.inputFocused]} placeholder="例如 1.28" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="search" onSubmitEditing={() => void submit()} accessibilityLabel="孵蛋体重，千克" onFocus={() => setFocused('weight')} onBlur={() => setFocused(null)} />
         </View>
       </View>
       <View style={styles.poolRow}>
@@ -60,5 +79,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   inputPlaceholder: { color: t.colors.subtle },
   errorText: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: -4, marginBottom: 8 },
   poolRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 11 },
+  historyButton: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.primaryPale, borderWidth: 1, borderColor: t.colors.line },
+  historyButtonPressed: { opacity: 0.6 },
+  historyButtonDisabled: { opacity: 0.4 },
   note: { color: t.colors.subtle, fontSize: font.caption, textAlign: 'center', marginTop: 8 },
 });
