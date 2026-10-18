@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { createEggCollectionStore, EggCounts } from '../shiny-eggs';
+import { appendShinyEggTimelineEntry } from '../shiny-egg-timeline-storage';
+import { createEggCollectionStore, EggCounts, shinyEggs } from '../shiny-eggs';
 
 const store = createEggCollectionStore(SecureStore);
 
@@ -50,9 +51,28 @@ export function useEggCollection() {
     setBusy(true);
     setError('');
     try {
+      const egg = shinyEggs.find((item) => item.id === id);
+      const before = countsRef.current[id] ?? 0;
       const next = await store.change(countsRef.current, id, delta);
       countsRef.current = next;
       if (mounted.current) setCounts(next);
+      const after = next[id] ?? 0;
+      // 数量落盘成功后再写时间线；时间线失败不回滚数量，只提示。
+      if (egg && after !== before) {
+        try {
+          await appendShinyEggTimelineEntry({
+            at: Date.now(),
+            eggId: egg.id,
+            eggName: egg.name,
+            form: egg.form ?? undefined,
+            season: egg.season,
+            delta,
+            countAfter: after,
+          });
+        } catch {
+          if (mounted.current) setError('数量已保存，但时间线记录写入失败。');
+        }
+      }
       return true;
     } catch {
       if (mounted.current) setError('保存失败，数量未更改，请重试。');

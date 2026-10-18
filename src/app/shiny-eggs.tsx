@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 import { ActionButton, Page, PageHeader, Panel } from '../components/ui';
+import { HistoryIcon } from '../components/icons';
 import { shinyEggImages } from '../data/shiny-egg-images';
 import { useEggCollection } from '../hooks/useEggCollection';
 import { collectionStats, EggFilter, eggSeasons, filterEggs, ShinyEgg, shinyEggs } from '../shiny-eggs';
@@ -42,6 +44,9 @@ export default function ShinyEggsScreen() {
           <View style={styles.summaryHeading}>
             <Image source={shinyEggImages['3011'].color} style={styles.summaryEgg} resizeMode="contain" />
             <View style={styles.summaryText}><Text style={styles.title}>我的异色蛋图鉴</Text><Text style={styles.caption}>S1–S4 · 点击蛋图标，确认后收集 +1</Text></View>
+            <Pressable accessibilityRole="button" accessibilityLabel="查看异色蛋收集时间线" hitSlop={8} onPress={() => router.push('/shiny-egg-timeline')} style={({ pressed }) => [styles.timelineButton, pressed && styles.pressed]}>
+              <HistoryIcon size={17} />
+            </Pressable>
           </View>
           <View style={styles.stats}>
             {[
@@ -113,6 +118,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   summaryHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   summaryEgg: { width: 46, height: 46 },
   summaryText: { flex: 1 },
+  timelineButton: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.primaryPale, borderWidth: 1, borderColor: t.colors.line },
   title: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
   caption: { color: t.colors.muted, fontSize: font.label, marginTop: 4, lineHeight: 17 },
   stats: { flexDirection: 'row', marginTop: 17, marginBottom: 13 },

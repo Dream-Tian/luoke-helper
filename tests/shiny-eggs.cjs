@@ -7,6 +7,7 @@ const ts = require('typescript');
 function screen(storage, options = {}) {
   const slots = [];
   const modules = new Map();
+  const files = options.files ?? new Map();
   let position = 0;
   let dirty = false;
   let effects = [];
@@ -49,7 +50,19 @@ function screen(storage, options = {}) {
     getItemAsync: async (key) => { if (options.readFails) throw new Error('read failed'); return storage.get(key) ?? null; },
     setItemAsync: async (key, value) => { if (options.writeFails) throw new Error('write failed'); storage.set(key, value); },
   };
+  const fileSystem = {
+    Paths: { document: 'file:///documents' },
+    File: class {
+      constructor(...parts) { this.uri = parts.map(String).join('/'); }
+      get exists() { return files.has(this.uri); }
+      async text() { return files.get(this.uri) ?? ''; }
+      write(value) { files.set(this.uri, value); }
+      async move(target) { files.set(target.uri, files.get(this.uri)); files.delete(this.uri); }
+      delete() { files.delete(this.uri); }
+    },
+  };
   const router = {
+    push: () => {}, replace: () => {}, canGoBack: () => false,
     useFocusEffect: (effect) => react.useEffect(() => {
       focusEffect = effect;
       if (focused) focusCleanup = effect();
@@ -68,11 +81,13 @@ function screen(storage, options = {}) {
     }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, setTimeout, clearTimeout,
       require: (name) => name === 'react' ? react : name === 'react-native' ? rn : name === 'expo-secure-store' ? secureStore
+        : name === 'expo-file-system' ? fileSystem
         : name === 'react-native-safe-area-context' ? { useSafeAreaInsets: () => ({ bottom: 0 }) }
           : name === 'expo-router' ? router
           : name.endsWith('context/AppContext') ? { useEggBreedResults: () => ({ breedResult: options.breedResult, breedBusy: false }) }
           : name.endsWith('components/BreedQueryPanel') ? { BreedQueryPanel: 'BreedQueryPanel' }
           : name.endsWith('components/EggBreedViews') ? { EggBreedCard: 'EggBreedCard', EggBreedRow: 'EggBreedRow' }
+          : name.endsWith('components/icons') ? { HistoryIcon: 'HistoryIcon' }
           : name.endsWith('components/ResultsList') ? { ResultsList: 'ResultsList' }
           : name.endsWith('components/ui') ? { ActionButton: 'ActionButton', Page: 'Page', PageHeader: 'PageHeader', Panel: 'Panel' }
             : load(path.resolve(path.dirname(resolved), name)),
@@ -98,7 +113,7 @@ function screen(storage, options = {}) {
   const find = (value) => nodes().find((node) => typeof label(node) === 'string' && label(node).startsWith(value));
   const text = () => nodes().filter((node) => node.type === 'Text').map((node) => node.children.join('')).join('\n');
   render();
-  return { flush, find, text, nodes, tree: () => tree,
+  return { flush, find, text, nodes, tree: () => tree, files,
     blur: () => { focused = false; focusCleanup?.(); focusCleanup = undefined; },
     focus: () => { focused = true; focusCleanup = focusEffect?.(); },
     stop: () => { stopped = true; slots.forEach((slot) => slot?.cleanup?.()); } };
@@ -106,7 +121,12 @@ function screen(storage, options = {}) {
 
 (async () => {
   const storage = new Map();
+  const timelineFile = 'file:///documents/shiny-egg-timeline-v1.json';
   let instance = screen(storage);
+  const timelineEntries = () => {
+    const raw = instance.files.get(timelineFile);
+    return raw ? JSON.parse(raw).entries : [];
+  };
   await instance.flush();
   assert.ok(instance.find('恶魔狼，未收集'));
   const before = new Map(storage);
@@ -117,6 +137,7 @@ function screen(storage, options = {}) {
   instance.find('取消').props.onPress();
   await instance.flush();
   assert.deepEqual(storage, before, 'cancel must not save');
+  assert.equal(timelineEntries().length, 0, 'opening or canceling must not write a timeline entry');
 
   instance.find('恶魔狼，未收集').props.onPress();
   await instance.flush();
@@ -126,11 +147,20 @@ function screen(storage, options = {}) {
   assert.equal(JSON.parse(storage.get('rocom.shiny-eggs.v1.s1'))['3011'], 1, 'duplicate confirmation must save only once');
   assert.match(instance.text(), /x1/);
   assert.ok(instance.find('恶魔狼，已收集 1 枚'));
+  assert.equal(timelineEntries().length, 1, 'one confirmation writes one timeline entry');
+  assert.equal(timelineEntries()[0].eggId, '3011');
+  assert.equal(timelineEntries()[0].eggName, '恶魔狼');
+  assert.equal(timelineEntries()[0].season, 1);
+  assert.equal(timelineEntries()[0].delta, 1);
+  assert.equal(timelineEntries()[0].countAfter, 1);
   instance.find('恶魔狼，已收集 1 枚').props.onPress();
   await instance.flush();
   instance.find('确认收集 +1').props.onPress();
   await instance.flush();
   assert.match(instance.text(), /x2/);
+  assert.equal(timelineEntries().length, 2);
+  assert.equal(timelineEntries()[0].delta, 1);
+  assert.equal(timelineEntries()[0].countAfter, 2);
 
   instance.find('恶魔叮，未收集').props.onPress();
   await instance.flush();
@@ -138,9 +168,13 @@ function screen(storage, options = {}) {
   await instance.flush();
   assert.equal(JSON.parse(storage.get('rocom.shiny-eggs.v1.s2'))['3010'], 1);
   assert.equal(JSON.parse(storage.get('rocom.shiny-eggs.v1.s1'))['3011'], 2, 'saving another season must preserve S1');
+  assert.equal(timelineEntries().length, 3);
+  assert.equal(timelineEntries()[0].eggId, '3010');
+  assert.equal(timelineEntries()[0].season, 2);
+  const timelineFiles = instance.files;
   instance.stop();
 
-  instance = screen(storage);
+  instance = screen(storage, { files: timelineFiles });
   await instance.flush();
   assert.ok(instance.find('恶魔狼，已收集 2 枚'), 'restart restores saved counts');
   assert.ok(instance.find('恶魔叮，已收集 1 枚'));
@@ -165,6 +199,11 @@ function screen(storage, options = {}) {
   instance.find('减少一枚恶魔狼').props.onPress();
   await instance.flush();
   assert.equal(JSON.parse(storage.get('rocom.shiny-eggs.v1.s1'))['3011'], undefined);
+  assert.equal(timelineEntries().length, 5, 'corrections are recorded on the timeline');
+  assert.equal(timelineEntries()[0].delta, -1);
+  assert.equal(timelineEntries()[0].countAfter, 0);
+  assert.equal(timelineEntries()[1].delta, -1);
+  assert.equal(timelineEntries()[1].countAfter, 1);
   findTab('未收集').props.onPress();
   await instance.flush();
   assert.ok(instance.find('恶魔狼，未收集'), 'reducing to zero restores missing status');
