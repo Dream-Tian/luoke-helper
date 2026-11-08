@@ -4,7 +4,7 @@ export type ShinyEgg = typeof catalog.eggs[number];
 export type EggCounts = Record<string, number>;
 export type EggFilter = 'all' | 'missing' | 'collected';
 export const shinyEggs: ShinyEgg[] = catalog.eggs;
-export const eggSeasons = [1, 2, 3, 4] as const;
+export const eggSeasons = [1, 2, 3, 4, 5] as const;
 
 export function collectionStats(eggs: ShinyEgg[], counts: EggCounts) {
   const collected = eggs.filter((egg) => (counts[egg.id] ?? 0) > 0).length;

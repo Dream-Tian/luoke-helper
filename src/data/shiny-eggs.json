@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-10-11",
+  "updatedAt": "2026-11-08",
   "source": "https://wegame.shallow.ink/api/v1/games/rocom/wiki/egg-items",
   "eggs": [
     {
@@ -535,6 +535,19 @@
       "seasonSource": "wiki/pets.season_id"
     },
     {
+      "id": "3733",
+      "name": "钨丝贝贝",
+      "season": 2,
+      "itemId": 150904,
+      "eggConfId": 3733003,
+      "itemIds": [
+        150904
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150904/big.png",
+      "handbookNo": "348",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
       "id": "3710",
       "name": "咬咬小子",
       "season": 3,
@@ -1067,6 +1080,270 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150821/big.png",
       "handbookNo": "464",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3784",
+      "name": "云梦豚",
+      "season": 4,
+      "itemId": 150858,
+      "eggConfId": 3784003,
+      "itemIds": [
+        150858
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150858/big.png",
+      "handbookNo": "467",
+      "seasonSource": "user-confirmed"
+    },
+    {
+      "id": "3069",
+      "name": "锤头鹳",
+      "season": 5,
+      "itemId": 150859,
+      "eggConfId": 3069003,
+      "itemIds": [
+        150859,
+        150886
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150859/big.png",
+      "handbookNo": "092",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3506",
+      "name": "花怨鳗",
+      "season": 5,
+      "itemId": 150866,
+      "eggConfId": 3506005,
+      "itemIds": [
+        150866,
+        150893
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150866/big.png",
+      "handbookNo": "201",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3211",
+      "name": "伊雷龙",
+      "season": 5,
+      "itemId": 150411,
+      "eggConfId": 3211007,
+      "itemIds": [
+        150411,
+        150862,
+        150889
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150411/big.png",
+      "handbookNo": "203",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3209",
+      "name": "小翼龙",
+      "season": 5,
+      "itemId": 150861,
+      "eggConfId": 3209003,
+      "itemIds": [
+        150861,
+        150888
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150861/big.png",
+      "handbookNo": "224",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3406",
+      "name": "缇塔",
+      "season": 5,
+      "itemId": 150864,
+      "eggConfId": 3406003,
+      "itemIds": [
+        150864,
+        150891
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150864/big.png",
+      "handbookNo": "229",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3083",
+      "name": "可爱猿",
+      "season": 5,
+      "itemId": 150860,
+      "eggConfId": 3083004,
+      "itemIds": [
+        150860,
+        150887
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150860/big.png",
+      "handbookNo": "249",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3381",
+      "name": "深蓝鲸",
+      "season": 5,
+      "itemId": 150863,
+      "eggConfId": 3381003,
+      "itemIds": [
+        150863,
+        150890
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150863/big.png",
+      "handbookNo": "273",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3490",
+      "name": "吸泥鸥",
+      "season": 5,
+      "itemId": 150865,
+      "eggConfId": 3490005,
+      "itemIds": [
+        150865,
+        150892
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150865/big.png",
+      "handbookNo": "287",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3799",
+      "name": "地银链",
+      "season": 5,
+      "itemId": 150875,
+      "eggConfId": 3799002,
+      "itemIds": [
+        150875
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150875/big.png",
+      "handbookNo": "471",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3802",
+      "name": "沉金兽",
+      "season": 5,
+      "itemId": 150876,
+      "eggConfId": 3802002,
+      "itemIds": [
+        150876
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150876/big.png",
+      "handbookNo": "474",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3805",
+      "name": "乐乐鲨",
+      "season": 5,
+      "itemId": 150867,
+      "eggConfId": 3805002,
+      "itemIds": [
+        150867,
+        150894
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150867/big.png",
+      "handbookNo": "477",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3808",
+      "name": "蛋包蛋",
+      "season": 5,
+      "itemId": 150868,
+      "eggConfId": 3808002,
+      "itemIds": [
+        150868,
+        150895
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150868/big.png",
+      "handbookNo": "479",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3810",
+      "name": "蟹蟹椰",
+      "season": 5,
+      "itemId": 150869,
+      "eggConfId": 3810002,
+      "itemIds": [
+        150869,
+        150896
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150869/big.png",
+      "handbookNo": "481",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3812",
+      "name": "鲸羽",
+      "season": 5,
+      "itemId": 150870,
+      "eggConfId": 3812002,
+      "itemIds": [
+        150870,
+        150897
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150870/big.png",
+      "handbookNo": "483",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3814",
+      "name": "豆粒鹅",
+      "season": 5,
+      "itemId": 150871,
+      "eggConfId": 3814002,
+      "itemIds": [
+        150871,
+        150898
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150871/big.png",
+      "handbookNo": "485",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3816",
+      "name": "西瓜虫",
+      "season": 5,
+      "itemId": 150872,
+      "eggConfId": 3816002,
+      "itemIds": [
+        150872,
+        150899
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150872/big.png",
+      "handbookNo": "487",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3818",
+      "name": "小剪影",
+      "season": 5,
+      "itemId": 150873,
+      "eggConfId": 3818002,
+      "itemIds": [
+        150873,
+        150900
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150873/big.png",
+      "handbookNo": "489",
+      "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3820",
+      "name": "滴溜豚",
+      "season": 5,
+      "itemId": 150874,
+      "eggConfId": 3820002,
+      "itemIds": [
+        150874,
+        150901
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150874/big.png",
+      "handbookNo": "491",
       "seasonSource": "wiki/pets.season_id"
     }
   ]

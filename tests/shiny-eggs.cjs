@@ -342,6 +342,30 @@ function screen(storage, options = {}) {
   await instance.flush();
   assert.equal(missingSwitch().props.disabled, false, 're-entering the screen retries a failed read');
   instance.stop();
+
+  // —— 赛季图鉴完整性：S1–S5 分组、云梦豚归属与图片资源 ——
+  const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/shiny-eggs.json'), 'utf8'));
+  const seasonCounts = catalog.eggs.reduce((counts, egg) => {
+    counts[egg.season] = (counts[egg.season] ?? 0) + 1;
+    return counts;
+  }, {});
+  assert.deepEqual(seasonCounts, { 1: 20, 2: 19, 3: 19, 4: 20, 5: 18 }, 'S5 ships with 18 shiny eggs, 云梦豚 joins S4 and 钨丝贝贝 joins S2');
+  assert.equal(new Set(catalog.eggs.map((egg) => egg.id)).size, catalog.eggs.length, 'pet ids stay unique across seasons');
+  const cloudPig = catalog.eggs.find((egg) => egg.name === '云梦豚');
+  assert.equal(cloudPig.season, 4);
+  assert.equal(cloudPig.seasonSource, 'user-confirmed');
+  assert.ok(catalog.eggs.filter((egg) => egg.season === 5).every((egg) => egg.seasonSource === 'wiki/pets.season_id'));
+  const { eggSeasons, shinyEggs } = require('./helpers/load-source.cjs')()('shiny-eggs');
+  assert.deepEqual([...eggSeasons], [1, 2, 3, 4, 5], 'the collection renders every season that ships eggs');
+  assert.equal(shinyEggs.length, catalog.eggs.length);
+  const imageMap = fs.readFileSync(path.join(__dirname, '../src/data/shiny-egg-images.ts'), 'utf8');
+  for (const egg of catalog.eggs) {
+    for (const suffix of ['.png', '-gray.png']) {
+      assert.ok(fs.existsSync(path.join(__dirname, '../assets/shiny-eggs', `${egg.id}${suffix}`)), `missing ${egg.id}${suffix}`);
+    }
+    assert.ok(imageMap.includes(`'${egg.id}': { color: require('../../assets/shiny-eggs/${egg.id}.png')`), `image map missing ${egg.id}`);
+  }
+
   console.log('PASS: egg confirmation, cancellation, duplicate taps, x1/x2, season isolation, restart, filters, decrement, and storage failure/retry.');
   console.log('PASS: Firetail moves into S1, preserving saved counts without double counting or restoring cleared counts.');
   console.log('PASS: breeding switches enforce dependent shiny filters, distinguish forms, read saved egg counts, refresh on focus, and recover from storage failures.');
