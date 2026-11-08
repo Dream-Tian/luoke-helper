@@ -7,6 +7,7 @@ import {
 } from './news';
 import { createReferenceCache } from './reference-cache';
 import { HomeSceneSnapshot, parseHomeScene } from './home-scene';
+import { parseRedeemText, RedeemCode } from './redeem-codes';
 export { parseHomeScene } from './home-scene';
 export type { HomeSceneItem, HomeSceneItemKind, HomeScenePoint, HomeScenePair, HomeSceneRoom, HomeSceneSnapshot } from './home-scene';
 
@@ -189,6 +190,27 @@ export type EggSizeResult = {
   sourceLabel: string;
   notice: string;
   catalogCount: number;
+};
+
+/** 蛋体型的「大块头 / 小不点」参考线，按蛋身高/体重范围的前/后 2% 计算。 */
+export type EggSizeGuideEntry = {
+  eggConfId: string;
+  id: string;
+  name: string;
+  formLabel?: string;
+  handbookNo?: string;
+  image?: string;
+  poolLabel: '普通' | '同乘' | '炫彩' | '特殊';
+  eggHeightLabel?: string;
+  eggWeightLabel?: string;
+  hugeHeightMin: number;
+  hugeHeightMax: number;
+  hugeWeightMin: number;
+  hugeWeightMax: number;
+  tinyHeightMin: number;
+  tinyHeightMax: number;
+  tinyWeightMin: number;
+  tinyWeightMax: number;
 };
 
 export type EggPartner = {
@@ -1501,8 +1523,70 @@ export async function searchEggBySize(
   };
 }
 
-function eggGroupNames(raw: Record<string, any>): string[] {
-  const pet = asObject(raw.pet);
+/** 从精灵蛋图鉴汇总每个蛋配置的蛋尺寸范围，给出大块头/小不点区间。 */
+export async function queryEggSizeGuide(
+  credentials: Credentials,
+  onProgress?: (completed: number, total: number) => void,
+): Promise<EggSizeGuideEntry[]> {
+  const catalog = await getEggCatalog(credentials, onProgress);
+  const entries = new Map<string, EggSizeGuideEntry>();
+  for (const item of catalog) {
+    const pet = asObject(item.pet);
+    const size = asObject(item.egg_size);
+    const height = sizeRange(size.height, 'height');
+    const weight = sizeRange(size.weight, 'weight');
+    if (!height || !weight || height.max <= height.min || weight.max <= weight.min) continue;
+    const eggConfId = String(item.egg_conf_id ?? '');
+    const id = String(firstValue(pet.pet_id, item.pet_id) || '');
+    if (!eggConfId || !id || id === '-') continue;
+    const formLabel = pet.form && pet.form !== '本来的样子' ? String(pet.form) : undefined;
+    const preciousType = finiteNumber(asObject(item.egg_type).precious_egg_type);
+    const poolLabel = item.has_ride_talent === true ? '同乘'
+      : item.has_glass_probability === true || preciousType === 6 ? '炫彩'
+        : preciousType === undefined || preciousType === 0 ? '普通' : '特殊';
+    entries.set(eggConfId, {
+      eggConfId,
+      id,
+      name: String(firstValue(pet.name, item.name) || '未知精灵'),
+      formLabel,
+      handbookNo: pet.handbook_no ? String(pet.handbook_no) : undefined,
+      image: firstValue(pet.icon, item.icon, pet.small_icon, item.small_icon, item.pet_img_url, item.pet_icon_url) as string | undefined,
+      poolLabel,
+      eggHeightLabel: sizeRangeLabel(height, 'm'),
+      eggWeightLabel: sizeRangeLabel(weight, 'kg'),
+      hugeHeightMin: height.min + (height.max - height.min) * 0.98,
+      hugeHeightMax: height.max,
+      hugeWeightMin: weight.min + (weight.max - weight.min) * 0.98,
+      hugeWeightMax: weight.max,
+      tinyHeightMin: height.min,
+      tinyHeightMax: height.min + (height.max - height.min) * 0.02,
+      tinyWeightMin: weight.min,
+      tinyWeightMax: weight.min + (weight.max - weight.min) * 0.02,
+    });
+  }
+  const handbookNo = (value?: string): number | undefined => {
+    if (!value) return undefined;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? numeric : undefined;
+  };
+  return [...entries.values()].sort((a, b) => {
+    const left = handbookNo(a.handbookNo);
+    const right = handbookNo(b.handbookNo);
+    if (left !== undefined && right !== undefined && left !== right) return left - right;
+    if (left !== undefined && right === undefined) return -1;
+    if (left === undefined && right !== undefined) return 1;
+    if (a.name !== b.name) return a.name < b.name ? -1 : 1;
+    const leftForm = a.formLabel ?? '';
+    const rightForm = b.formLabel ?? '';
+    if (leftForm !== rightForm) return leftForm < rightForm ? -1 : 1;
+    const leftEgg = Number(a.eggConfId);
+    const rightEgg = Number(b.eggConfId);
+    if (Number.isFinite(leftEgg) && Number.isFinite(rightEgg) && leftEgg !== rightEgg) return leftEgg - rightEgg;
+    return a.eggConfId < b.eggConfId ? -1 : a.eggConfId > b.eggConfId ? 1 : 0;
+  });
+}
+
+function eggGroupNames(raw: Record<string, any>): string[] {  const pet = asObject(raw.pet);
   const value = pet.egg_group_names ?? pet.egg_groups ?? raw.egg_group_names ?? raw.egg_groups;
   if (!Array.isArray(value)) return [];
   return [...new Set(value.flatMap((group: unknown) => {
@@ -1639,4 +1723,70 @@ export async function queryActivities(credentials: Credentials, refresh = false)
     params: refresh ? { refresh: 'true' } : undefined,
   });
   return normalizeActivities(dataFrom(payload));
+}
+
+// ---------------------------------------------------------------------------
+// 兑换码：官方没有独立的兑换码接口，只能扫公告。公告正文里「口令码：」这类
+// 结构是官方固定写法（见 S3「远哥」系列、S5「圣龙宝藏」魔法快报），因此按
+// 标题优先级挑最近的公告，再逐条读详情解析，解析失败的单条直接跳过。
+// ---------------------------------------------------------------------------
+
+export type RedeemScanResult = {
+  codes: RedeemCode[];
+  /** 实际读取过正文的公告数 */
+  scanned: number;
+  /** 候选公告数（标题命中或最近若干条） */
+  candidates: number;
+  fetchedAt: number;
+};
+
+const REDEEM_TITLE_HINT = /兑换码|口令|礼包|福利|魔法快报|前瞻|庆典|嘉年华/;
+
+export async function queryRedeemCodes(
+  credentials: Credentials,
+  options: { pages?: number; maxDetails?: number } = {},
+): Promise<RedeemScanResult> {
+  const pages = Math.min(3, Math.max(1, options.pages ?? 2));
+  const maxDetails = Math.min(10, Math.max(1, options.maxDetails ?? 6));
+  const listed: AnnouncementItem[] = [];
+  for (let page = 1; page <= pages; page += 1) {
+    try {
+      const result = await queryAnnouncements(credentials, page, 20);
+      listed.push(...result.items);
+      if (!result.hasMore) break;
+    } catch (error) {
+      // 首页失败才算整体失败；后续页失败就用已拿到的部分继续扫。
+      if (page === 1) throw error;
+      break;
+    }
+  }
+  if (!listed.length) return { codes: [], scanned: 0, candidates: 0, fetchedAt: Date.now() };
+
+  // 标题带兑换码线索的优先，其次是最新的几条（官方有时把码写进「魔法快报」这类标题）。
+  const scored = listed.map((item, index) => ({
+    item,
+    score: REDEEM_TITLE_HINT.test(item.title) ? 0 : index < 6 ? 1 : 2,
+    index,
+  }));
+  const candidates = scored
+    .filter((entry) => entry.score < 2)
+    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .slice(0, maxDetails);
+
+  const codes: RedeemCode[] = [];
+  let scanned = 0;
+  for (const entry of candidates) {
+    try {
+      const detail = await queryAnnouncementDetail(credentials, entry.item.threadId || entry.item.id);
+      scanned += 1;
+      codes.push(...parseRedeemText(detail.paragraphs, {
+        publishedAt: detail.publishedAtMs ?? entry.item.publishedAtMs,
+        title: detail.title || entry.item.title,
+        announcementId: entry.item.threadId || entry.item.id,
+      }));
+    } catch {
+      // 单条公告读不到不影响整次扫描。
+    }
+  }
+  return { codes, scanned, candidates: candidates.length, fetchedAt: Date.now() };
 }

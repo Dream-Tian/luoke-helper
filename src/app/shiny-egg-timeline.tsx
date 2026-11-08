@@ -227,7 +227,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   railLineLast: { height: 13 },
   railDot: { position: 'absolute', left: 5.5, top: 13, width: 9, height: 9, borderRadius: 5, backgroundColor: t.colors.green },
   railDotMinus: { backgroundColor: t.colors.rose },
-  eventCard: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, marginBottom: 6, borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.lineSoft },
+  eventCard: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, marginBottom: 6, borderRadius: radius.sm, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder },
   eggBox: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.primaryPale },
   eggImage: { width: 34, height: 34 },
   eventBody: { flex: 1, minWidth: 0 },

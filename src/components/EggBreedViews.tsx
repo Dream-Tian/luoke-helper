@@ -50,9 +50,9 @@ export function EggBreedRow({ item }: { item: EggPartner }) {
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   fallback: { fontSize: 20, color: t.colors.green },
-  card: { borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.md, backgroundColor: t.colors.card, overflow: 'hidden' },
+  card: { borderWidth: 1, borderColor: t.colors.cardGlassBorder, borderRadius: radius.md, backgroundColor: t.colors.cardGlass, overflow: 'hidden' },
   artwork: { height: 74, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.mint },
-  nameBar: { minHeight: 36, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 5, backgroundColor: t.colors.card, borderTopWidth: 1, borderTopColor: t.colors.lineSoft },
+  nameBar: { minHeight: 36, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 5, backgroundColor: t.colors.cardGlass, borderTopWidth: 1, borderTopColor: t.colors.lineSoft },
   name: { color: t.colors.ink, fontSize: font.label, fontWeight: '900', textAlign: 'center' },
   form: { color: t.colors.muted, fontSize: font.caption, textAlign: 'center', marginTop: 1 },
   meta: { minHeight: 32, paddingHorizontal: 6, paddingVertical: 5, gap: 3 },

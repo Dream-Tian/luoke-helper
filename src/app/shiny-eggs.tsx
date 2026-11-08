@@ -144,7 +144,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   missingPill: { color: t.colors.primaryDark, fontSize: font.caption, fontWeight: '700', backgroundColor: t.colors.primarySoft, paddingHorizontal: 8, paddingVertical: 5, borderRadius: radius.xs, overflow: 'hidden' },
   eggGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
   eggSlot: { maxWidth: MAX_EGG_SLOT_WIDTH, paddingHorizontal: 4, marginBottom: 10 },
-  eggCard: { aspectRatio: 1, borderRadius: radius.sm, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.lineSoft, alignItems: 'center', justifyContent: 'center', padding: 3 },
+  eggCard: { aspectRatio: 1, borderRadius: radius.sm, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', padding: 3 },
   eggCardCollected: { backgroundColor: t.colors.primaryPale, borderColor: t.colors.primaryBorder },
   eggImage: { width: '84%', height: '84%', maxWidth: 56, maxHeight: 56 },
   uncollectedImage: { opacity: 0.58 },

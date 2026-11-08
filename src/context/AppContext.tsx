@@ -2,9 +2,10 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryGlassInventory, queryHome, queryHomeScene, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin, HomeSceneSnapshot } from '../rocom';
+import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeGuideEntry, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, queryRedeemCodes, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryEggSizeGuide as requestEggSizeGuide, queryGlassInventory, queryHome, queryHomeScene, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin, HomeSceneSnapshot } from '../rocom';
 import { addEggHistoryEntry, EggHistoryEntry, removeEggHistoryEntry } from '../egg-history';
 import { loadEggHistory, saveEggHistory } from '../egg-history-storage';
+import { bundledRedeemCodes, mergeRedeemCodes, RedeemCode } from '../redeem-codes';
 import { useMerchant } from '../hooks/useMerchant';
 
 import { GlassInventory } from '../glass';
@@ -19,6 +20,8 @@ const PROFILE_REFRESH_MS = 5 * 60 * 1000;
 // 公告与活动属低频变化内容，短时间内重复进页面直接用内存缓存。
 const NEWS_CACHE_MS = 5 * 60 * 1000;
 const NEWS_PAGE_SIZE = 20;
+// 兑换码来自公告扫描，一次要读多条详情，缓存久一点避免反复请求。
+const REDEEM_CACHE_MS = 30 * 60 * 1000;
 
 export type QrDisplay = { value: string; mode: 'image' | 'code' };
 
@@ -72,6 +75,7 @@ type DashboardContextValue = {
   eggError: string;
   eggProgress: string;
   queryEgg: (height: string, weight: string, pool?: EggPoolFilter) => Promise<boolean>;
+  queryEggSizeGuide: (onProgress?: (completed: number, total: number) => void) => Promise<EggSizeGuideEntry[]>;
   breedBusy: boolean;
   breedError: string;
   breedProgress: string;
@@ -140,9 +144,19 @@ type NewsContextValue = {
   refreshActivities: (force?: boolean) => Promise<void>;
 };
 
+type RedeemContextValue = {
+  /** 内置种子 + 公告扫描结果合并后的兑换码 */
+  redeemCodes: RedeemCode[];
+  redeemBusy: boolean;
+  redeemError: string;
+  /** 最近一次成功扫描公告的时间 */
+  redeemScannedAt?: number;
+  refreshRedeemCodes: (force?: boolean) => Promise<void>;
+};
+
 const GlassContext = createContext<GlassContextValue | null>(null);
 const NewsContext = createContext<NewsContextValue | null>(null);
-
+const RedeemContext = createContext<RedeemContextValue | null>(null);
 const AccountContext = createContext<AccountContextValue | null>(null);
 const HomeContext = createContext<HomeContextValue | null>(null);
 const DashboardContext = createContext<DashboardContextValue | null>(null);
@@ -635,6 +649,10 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     }
   }, [credentials, persistEggHistory]);
 
+  const queryEggSizeGuide = useCallback(async (onProgress?: (completed: number, total: number) => void) => {
+    return requestEggSizeGuide(await credentials(false), onProgress);
+  }, [credentials]);
+
   const queryBreed = useCallback(async (name: string, gender?: BreedGender) => {
     if (!name.trim()) {
       setBreedError('请输入精灵名称。');
@@ -799,6 +817,46 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const newsRequest = useRef(0);
   const detailRequest = useRef(0);
 
+  // ---- 兑换码：种子数据先上屏，再扫官方公告补充 ----
+  const [redeemCodes, setRedeemCodes] = useState<RedeemCode[]>(bundledRedeemCodes);
+  const [redeemBusy, setRedeemBusy] = useState(false);
+  const [redeemError, setRedeemError] = useState('');
+  const [redeemScannedAt, setRedeemScannedAt] = useState<number | undefined>();
+  const redeemCache = useRef<{ at: number; codes: RedeemCode[] } | null>(null);
+  const redeemInFlight = useRef<Promise<void> | null>(null);
+
+  const refreshRedeemCodes = useCallback(async (force = false) => {
+    if (!ready) return;
+    if (!apiKeyConfigured) { setRedeemError('此安装包未内置有效的 API Key，请重新构建。'); return; }
+    const cached = redeemCache.current;
+    if (!force && cached && Date.now() - cached.at < REDEEM_CACHE_MS) {
+      setRedeemCodes(cached.codes);
+      setRedeemError('');
+      return;
+    }
+    if (redeemInFlight.current) return redeemInFlight.current;
+    setRedeemBusy(true);
+    setRedeemError('');
+    let request!: Promise<void>;
+    request = (async () => {
+      try {
+        const scan = await queryRedeemCodes(await credentials(false));
+        // 公告里可能只写「口令码」不写时间，合并时保留种子数据里更完整的有效期。
+        const merged = mergeRedeemCodes(bundledRedeemCodes, scan.codes);
+        redeemCache.current = { at: Date.now(), codes: merged };
+        setRedeemCodes(merged);
+        setRedeemScannedAt(scan.fetchedAt);
+      } catch (error) {
+        setRedeemError(error instanceof Error ? error.message : '兑换码暂时不可用，请稍后重试。');
+      } finally {
+        if (redeemInFlight.current === request) redeemInFlight.current = null;
+        setRedeemBusy(false);
+      }
+    })();
+    redeemInFlight.current = request;
+    return request;
+  }, [apiKeyConfigured, credentials, ready]);
+
   const refreshNews = useCallback(async (force = false) => {
     if (!ready) return;
     if (!apiKeyConfigured) { setNewsError('此安装包未内置有效的 API Key，请重新构建。'); return; }
@@ -960,12 +1018,13 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     eggError,
     eggProgress,
     queryEgg,
+    queryEggSizeGuide,
     breedBusy,
     breedError,
     breedProgress,
     queryBreed,
   }), [
-    apiKeyConfigured, merchant, merchantBusy, merchantError, refreshMerchant, eggBusy, eggError, eggProgress, queryEgg, breedBusy, breedError, breedProgress, queryBreed,
+    apiKeyConfigured, merchant, merchantBusy, merchantError, refreshMerchant, eggBusy, eggError, eggProgress, queryEgg, queryEggSizeGuide, breedBusy, breedError, breedProgress, queryBreed,
   ]);
 
   const eggResultsValue = useMemo<EggResultsContextValue>(() => ({ eggResult, eggBusy, eggError }), [eggResult, eggBusy, eggError]);
@@ -1003,10 +1062,19 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     activities, activitiesBusy, activitiesError, refreshActivities,
   ]);
 
+  const redeemValue = useMemo<RedeemContextValue>(() => ({
+    redeemCodes,
+    redeemBusy,
+    redeemError,
+    redeemScannedAt,
+    refreshRedeemCodes,
+  }), [redeemCodes, redeemBusy, redeemError, redeemScannedAt, refreshRedeemCodes]);
+
   return (
     <GlassContext.Provider value={{ inventory, glassBusy, glassError, glassProgress, zone: glassZone, zoneLabel: glassZoneLabel, refreshGlass }}>
     <WorldContext.Provider value={worldValue}>
     <NewsContext.Provider value={newsValue}>
+    <RedeemContext.Provider value={redeemValue}>
     <AccountContext.Provider value={accountValue}>
       <AuthSessionContext.Provider value={loggedIn}>
         <HomeContext.Provider value={homeValue}>
@@ -1028,6 +1096,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         </HomeContext.Provider>
       </AuthSessionContext.Provider>
     </AccountContext.Provider>
+    </RedeemContext.Provider>
     </NewsContext.Provider>
     </WorldContext.Provider>
     </GlassContext.Provider>
@@ -1111,5 +1180,11 @@ export function useGlassData() {
 export function useNewsData() {
   const context = useContext(NewsContext);
   if (!context) throw new Error('useNewsData must be used inside AppProvider.');
+  return context;
+}
+
+export function useRedeemCodes() {
+  const context = useContext(RedeemContext);
+  if (!context) throw new Error('useRedeemCodes must be used inside AppProvider.');
   return context;
 }

@@ -364,7 +364,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   skeletonHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   skeletonPetCopy: { flex: 1, gap: 6 },
   petGrid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', rowGap: 8, marginTop: 5 },
-  petCard: { width: '100%', borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.md, backgroundColor: t.colors.card, overflow: 'hidden', padding: 7 },
+  petCard: { width: '100%', borderWidth: 1, borderColor: t.colors.cardGlassBorder, borderRadius: radius.md, backgroundColor: t.colors.cardGlass, overflow: 'hidden', padding: 7 },
   petCardHalf: { width: '49%' },
   petCardFull: { padding: 10 },
   petTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },

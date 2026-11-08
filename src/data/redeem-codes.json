@@ -1,0 +1,64 @@
+[
+  {
+    "code": "恶龙的奢望",
+    "rewards": ["分光水晶 ×300"],
+    "startAt": "2026-10-23T12:00:00+08:00",
+    "endAt": "2026-11-05T00:00:00+08:00",
+    "publishedAt": "2026-10-23T12:00:00+08:00",
+    "confidence": "official",
+    "sourceTitle": "S5赛季 | 「圣龙宝藏」魔法快报",
+    "announcementId": "76014"
+  },
+  {
+    "code": "全服唯一白金独角兽",
+    "rewards": ["同乘独角兽精灵蛋"],
+    "startAt": "2026-08-28T00:00:00+08:00",
+    "endAt": "2026-09-10T23:59:59+08:00",
+    "publishedAt": "2026-09-01T17:58:00+08:00",
+    "confidence": "media",
+    "sourceTitle": "S4 赛季前瞻口令码（游民星空）",
+    "sourceUrl": "https://www.gamersky.com/handbook/202609/2200765.shtml"
+  },
+  {
+    "code": "铭记于月亮",
+    "rewards": ["分光水晶 ×300"],
+    "endAt": "2026-09-09T23:59:59+08:00",
+    "publishedAt": "2026-09-01T17:58:00+08:00",
+    "confidence": "media",
+    "sourceTitle": "S4 赛季前瞻口令码（游民星空）",
+    "sourceUrl": "https://www.gamersky.com/handbook/202609/2200765.shtml"
+  },
+  {
+    "code": "洛神杯冠军之夜",
+    "rewards": ["同乘精灵蛋（了不起天赋）"],
+    "endAt": "2026-05-31T23:59:59+08:00",
+    "publishedAt": "2026-05-04T00:00:00+08:00",
+    "confidence": "media",
+    "sourceTitle": "洛神杯冠军赛专属兑换码（3DM）",
+    "sourceUrl": "https://ol.3dmgame.com/gl/340817.html"
+  },
+  {
+    "code": "还得是远哥",
+    "rewards": ["炫彩精灵蛋"],
+    "publishedAt": "2026-07-16T10:00:00+08:00",
+    "confidence": "official",
+    "sourceTitle": "远哥来洛！远哥福利第一弹：炫彩精灵蛋！直接领！",
+    "announcementId": "29515"
+  },
+  {
+    "code": "远哥的心意",
+    "rewards": ["祝福项坠"],
+    "publishedAt": "2026-07-17T10:00:00+08:00",
+    "confidence": "official",
+    "sourceTitle": "远哥来洛！远哥福利第二弹：祝福项坠！",
+    "announcementId": "29968"
+  },
+  {
+    "code": "远哥严选",
+    "rewards": ["棱镜球"],
+    "publishedAt": "2026-07-18T10:00:00+08:00",
+    "confidence": "official",
+    "sourceTitle": "远哥来洛！远哥打call福利「第三弹」如约而至！棱镜球！",
+    "announcementId": "30517"
+  }
+]

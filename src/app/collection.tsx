@@ -77,7 +77,7 @@ export default function CollectionScreen() {
 const makeStyles = (t: Theme) => StyleSheet.create({
   listContent: { paddingHorizontal: 12, paddingBottom: 20 },
   column: { gap: 10 },
-  listHeader: { flexDirection: 'row', alignItems: 'center', backgroundColor: t.colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: t.colors.lineSoft, padding: 12, marginBottom: 10, ...t.shadows.card },
+  listHeader: { flexDirection: 'row', alignItems: 'center', backgroundColor: t.colors.cardGlass, borderRadius: radius.md, borderWidth: 1, borderColor: t.colors.cardGlassBorder, padding: 12, marginBottom: 10, ...t.shadows.card },
   headingIcon: { width: 43, height: 43, borderRadius: radius.xs, backgroundColor: t.colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   headingIconImage: { width: 32, height: 32 },
   headingText: { flex: 1, marginLeft: 10 },
@@ -85,7 +85,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   headingDetail: { color: t.colors.muted, fontSize: font.label, marginTop: 3 },
   reload: { minHeight: 32, paddingHorizontal: 11, borderRadius: radius.sm, backgroundColor: t.colors.primaryPale, justifyContent: 'center' },
   reloadText: { color: t.colors.primaryDark, fontSize: font.label, fontWeight: '800' },
-  petCard: { flex: 1, minWidth: 0, backgroundColor: t.colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: t.colors.lineSoft, padding: 9, alignItems: 'center', ...t.shadows.card },
+  petCard: { flex: 1, minWidth: 0, backgroundColor: t.colors.cardGlass, borderRadius: radius.md, borderWidth: 1, borderColor: t.colors.cardGlassBorder, padding: 9, alignItems: 'center', ...t.shadows.card },
   petImageBox: { width: '100%', aspectRatio: 1.2, borderRadius: radius.sm, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center' },
   petImage: { width: '84%', height: '84%' },
   fallbackImage: { width: 35, height: 35, opacity: 0.7 },

@@ -127,6 +127,26 @@ const copy = () => JSON.parse(JSON.stringify(fixture));
   assert.equal((await api.searchEggBySize(credentials, .23, .84)).matches.find((pet) => pet.name === '布鲁斯').sizeHint, '小不点');
   assert.equal((await api.searchEggBySize(credentials, .32, 1.5)).matches.find((pet) => pet.name === '布鲁斯').sizeHint, undefined, 'both dimensions must reach a medal threshold');
 
+  ({ api } = client(() => ok(fixture)));
+  const sizeGuide = await api.queryEggSizeGuide(credentials);
+  assert.equal(sizeGuide.length, 4, 'one guide row per egg config');
+  const pearGuide = sizeGuide.find((pet) => pet.name === '菊花梨');
+  assert.ok(pearGuide);
+  assert.equal(pearGuide.eggHeightLabel, '0.27–0.37 m');
+  assert.equal(pearGuide.eggWeightLabel, '1.47–2.32 kg');
+  assert.ok(Math.abs(pearGuide.hugeHeightMin - (0.27 + (0.37 - 0.27) * 0.98)) < 1e-9);
+  assert.ok(Math.abs(pearGuide.hugeWeightMin - (1.47 + (2.32 - 1.47) * 0.98)) < 1e-9);
+  assert.equal(pearGuide.hugeHeightMax, 0.37);
+  assert.equal(pearGuide.hugeWeightMax, 2.32);
+  assert.equal(pearGuide.tinyHeightMin, 0.27);
+  assert.equal(pearGuide.tinyWeightMin, 1.47);
+  assert.ok(Math.abs(pearGuide.tinyHeightMax - (0.27 + (0.37 - 0.27) * 0.02)) < 1e-9);
+  assert.ok(Math.abs(pearGuide.tinyWeightMax - (1.47 + (2.32 - 1.47) * 0.02)) < 1e-9);
+  assert.equal(pearGuide.poolLabel, '炫彩');
+  assert.equal(sizeGuide.find((pet) => pet.name === '布鲁斯').poolLabel, '同乘');
+  assert.equal(sizeGuide.filter((pet) => pet.name === '海枝枝').length, 2, 'same species with different forms stays separate');
+  assert.deepEqual(Array.from(sizeGuide.filter((pet) => pet.name === '海枝枝'), (pet) => pet.formLabel).sort(), ['杏黄百合', '碧蓝珊瑚']);
+
   for (const reply of [
     { code: 0, data: { unexpected: true } },
     ok([{ egg_conf_id: null }]),

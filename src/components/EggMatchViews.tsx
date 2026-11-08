@@ -88,7 +88,7 @@ export function EggListRow({ item, showSize }: { item: EggMatch; showSize: boole
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   fallback: { fontSize: 26, color: t.colors.primary },
-  card: { borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.md, backgroundColor: t.colors.card, overflow: 'hidden' },
+  card: { borderWidth: 1, borderColor: t.colors.cardGlassBorder, borderRadius: radius.md, backgroundColor: t.colors.cardGlass, overflow: 'hidden' },
   artwork: { alignItems: 'center', justifyContent: 'center', paddingTop: 6 },
   percentBadge: { position: 'absolute', top: 7, right: 7, backgroundColor: t.colors.primarySoft, borderRadius: radius.pill, paddingHorizontal: 7, paddingVertical: 3, maxWidth: '72%' },
   percentBadgeRange: { backgroundColor: t.colors.surfaceMuted },
@@ -100,7 +100,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   types: { flexDirection: 'row', gap: 3 },
   typeCircle: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   typeText: { fontSize: font.caption, fontWeight: '900', color: '#fff' },
-  nameBar: { backgroundColor: t.colors.card, minHeight: 30, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 4, borderTopWidth: 1, borderTopColor: t.colors.lineSoft },
+  nameBar: { backgroundColor: t.colors.cardGlass, minHeight: 30, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 4, borderTopWidth: 1, borderTopColor: t.colors.lineSoft },
   cardName: { color: t.colors.ink, fontSize: font.meta, fontWeight: '800', textAlign: 'center' },
   formText: { color: t.colors.muted, fontSize: font.caption, textAlign: 'center', marginTop: 2 },
   sizeSlot: { minHeight: 24, alignItems: 'center', justifyContent: 'center', paddingTop: 5 },

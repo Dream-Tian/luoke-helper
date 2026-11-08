@@ -28,12 +28,14 @@ export default function RootLayout() {
               <Stack.Screen name="world" />
               <Stack.Screen name="egg-results" />
               <Stack.Screen name="egg-history" />
+              <Stack.Screen name="size-guide" />
               <Stack.Screen name="breed-results" />
               <Stack.Screen name="collection" />
               <Stack.Screen name="shiny-eggs" options={{ animation: 'fade' }} />
               <Stack.Screen name="shiny-egg-timeline" />
               <Stack.Screen name="glass-stats" />
               <Stack.Screen name="news" />
+              <Stack.Screen name="redeem-codes" />
             </Stack>
             <AccountModal />
           </View>

@@ -113,6 +113,29 @@ export function BackupIcon({ size = 26 }: { size?: number }) {
   );
 }
 
+export function SizeIcon({ size = 26 }: { size?: number }) {
+  const { colors } = useTheme();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 32 32" pointerEvents="none">
+      <Rect x={4} y={12.6} width={24} height={6.8} rx={2.2} fill={colors.primaryDark} />
+      <Path d="M8 12.6v3.2M12 12.6v4.4M16 12.6v3.2M20 12.6v4.4M24 12.6v3.2" stroke={colors.primaryPale} strokeWidth={1.5} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+// 兑换码入口：票券造型 + 撕口虚线，右侧一枚圆点当作兑奖章。
+export function TicketIcon({ size = 26 }: { size?: number }) {
+  const { colors } = useTheme();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 32 32" pointerEvents="none">
+      <Rect x={3.4} y={8.6} width={25.2} height={14.8} rx={3.6} fill={colors.primaryDark} />
+      <Path d="M20.4 9.4v13.2" stroke={colors.primaryPale} strokeWidth={1.5} strokeDasharray="2 2.4" />
+      <Path d="M7.2 13.4h9M7.2 17h6" stroke={colors.primaryPale} strokeWidth={2} strokeLinecap="round" />
+      <Circle cx={24.4} cy={16} r={2.3} fill={colors.primaryPale} />
+    </Svg>
+  );
+}
+
 export function RefreshIcon({ size, color, strokeWidth = 1.9 }: IconProps) {
   return (
     <Base size={size} color={color} strokeWidth={strokeWidth}>

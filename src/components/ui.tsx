@@ -190,8 +190,8 @@ export function AppTabBar({ tabNavigation }: { tabNavigation?: BottomTabBarProps
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: t.colors.page },
-  panel: { backgroundColor: t.colors.card, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: t.colors.lineSoft, ...t.shadows.card },
-  panelHero: { backgroundColor: t.colors.primaryPale, borderColor: t.colors.primaryBorder },
+  panel: { backgroundColor: t.colors.cardGlass, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: t.colors.cardGlassBorder, ...t.shadows.card },
+  panelHero: { backgroundColor: t.colors.cardGlass, borderColor: t.colors.cardGlassBorder },
   panelSunken: { backgroundColor: t.colors.surface, borderColor: t.colors.line, shadowOpacity: 0, elevation: 0 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sectionTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
-import { BreedIcon, GlassIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, WorldIcon } from '../../components/icons';
+import { BreedIcon, GlassIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
 import { EggQueryPanel } from '../../components/EggQueryPanel';
 import { useDashboardData } from '../../context/AppContext';
 import { MerchantGood } from '../../rocom';
@@ -198,9 +198,11 @@ export default function DashboardScreen() {
               <FeatureTile label="场景详情" tile="mint" onPress={() => router.push('/home-scene')}><SceneIcon size={26} /></FeatureTile>
               <FeatureTile label="世界信息" tile="lilac" onPress={() => router.push('/world')}><WorldIcon size={26} /></FeatureTile>
               <FeatureTile label="可繁殖查询" tile="mint" onPress={() => router.push('/breed-results')}><BreedIcon size={26} /></FeatureTile>
+              <FeatureTile label="蛋体型" tile="cream" onPress={() => router.push('/size-guide')}><SizeIcon size={26} /></FeatureTile>
               <FeatureTile label="异色蛋收集" onPress={() => router.push('/shiny-eggs')}><ShinyEggIcon size={26} /></FeatureTile>
               <FeatureTile label="炫彩统计" tile="cream" onPress={() => router.push('/glass-stats')}><GlassIcon size={26} /></FeatureTile>
               <FeatureTile label="公告活动" tile="lilac" onPress={() => router.push('/news')}><NewsIcon size={26} /></FeatureTile>
+              <FeatureTile label="兑换码" tile="cream" onPress={() => router.push('/redeem-codes')}><TicketIcon size={26} /></FeatureTile>
             </View>
           </Panel>
 
@@ -228,7 +230,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   refreshButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
   goodsList: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
   merchantSkeleton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
-  merchantItem: { width: 44, minHeight: 45, borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5 },
+  merchantItem: { width: 44, minHeight: 45, borderRadius: radius.sm, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5 },
   merchantItemBig: { width: 57, minHeight: 56 },
   merchantItemHighlight: { backgroundColor: t.colors.cream, borderWidth: 1.5, borderColor: t.colors.gold },
   merchantImageBox: { width: 21, height: 21, alignItems: 'center', justifyContent: 'center' },
