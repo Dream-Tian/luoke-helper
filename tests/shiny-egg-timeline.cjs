@@ -74,7 +74,7 @@ const dirty = {
     { ...base, id: 'dup' },
     { ...base, id: 'dup' },
     { ...base, id: 'bad-at', at: 0 },
-    { ...base, id: 'bad-season', season: 5 },
+    { ...base, id: 'bad-season', season: 6 },
     { ...base, id: 'bad-delta', delta: 0 },
     { ...base, id: 'bad-count', countAfter: -1 },
     { ...base, id: 'no-name', eggName: '' },
@@ -85,6 +85,14 @@ const cleaned = parseShinyEggTimeline(JSON.stringify(dirty));
 assert.equal(cleaned.length, 3, 'invalid and empty-name entries are skipped, duplicates collapse');
 assert.equal(cleaned.filter((item) => item.id === 'dup').length, 1);
 assert.equal(cleaned.find((item) => item.id === 'bad-form').form, undefined, 'non-string form is dropped');
+
+// —— 新赛季不能被旧上限吞掉：S5 记录必须能落盘再读回 ——
+const season5 = parseShinyEggTimeline(serializeShinyEggTimeline([
+  createShinyEggTimelineEntry(input({ at: at(8, 10, 0), eggId: '3820', eggName: '滴溜豚', season: 5 }), at(8, 10, 0)),
+]));
+assert.equal(season5.length, 1, 'S5 entries survive a save and reload');
+assert.equal(season5[0].season, 5);
+assert.equal(season5[0].eggName, '滴溜豚');
 
 // —— 按天分组 ——
 const dayEntries = [

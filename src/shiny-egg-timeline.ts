@@ -1,8 +1,13 @@
 // 异色蛋收集时间线：记录每次手动 +1 / -1 的时间、精灵与变动后数量。
 // 纯数据逻辑，文件读写由 shiny-egg-timeline-storage.ts 负责，便于单测。
 
+import { eggSeasons } from './shiny-eggs';
+
 export const SHINY_EGG_TIMELINE_VERSION = 1;
 export const SHINY_EGG_TIMELINE_LIMIT = 300;
+
+// 赛季上限跟随收集图鉴，新增赛季时不需要再改这里。
+const MAX_SEASON = eggSeasons[eggSeasons.length - 1];
 
 export type ShinyEggTimelineEntry = {
   id: string;
@@ -110,7 +115,7 @@ function parseEntry(raw: unknown): ShinyEggTimelineEntry | null {
   const season = finite(value.season);
   const countAfter = finite(value.countAfter);
   if (!id || at === undefined || at <= 0 || !eggId || !eggName) return null;
-  if (season === undefined || !Number.isInteger(season) || season < 1 || season > 4) return null;
+  if (season === undefined || !Number.isInteger(season) || season < 1 || season > MAX_SEASON) return null;
   if (value.delta !== 1 && value.delta !== -1) return null;
   if (countAfter === undefined || !Number.isSafeInteger(countAfter) || countAfter < 0) return null;
   return {
