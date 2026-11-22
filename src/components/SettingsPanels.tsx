@@ -7,20 +7,10 @@ import { ALERT_DURATIONS } from '../merchant-alert';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ActionButton, Chip, Panel, SectionTitle } from './ui';
 
-function alertStatusText(supported: boolean, status: ReturnType<typeof useMerchantAlert>['status']): string {
-  if (!supported) return '当前运行环境没有本地通知模块（iOS 与 Expo Go 不支持）：流体云提醒需要 Android 安装包。';
-  if (!status.permissionGranted) return '通知权限未开启：点「通知设置」允许通知后才会弹出提醒。';
-  if (!status.liveSupported) {
-    return `当前系统是 Android ${status.sdkInt}（低于 Android 16）：提醒会以普通通知显示，ColorOS 16 及以上才会进入流体云。`;
-  }
-  const device = [status.manufacturer, `Android ${status.sdkInt}`].filter(Boolean).join(' · ');
-  return `流体云已就绪（${device}）：稀有商品上架时以胶囊卡片提醒，到达设定时间自动收起。`;
-}
-
 export function MerchantAlertPanel() {
   const styles = useThemedStyles(makeStyles);
   const {
-    settings, status, supported, backgroundReady, message,
+    settings, status, supported, message,
     setEnabled, setDuration, dismissAlert, openSystemSettings,
   } = useMerchantAlert();
 
@@ -55,13 +45,10 @@ export function MerchantAlertPanel() {
         ))}
       </View>
 
-      <Text style={styles.alertStatus}>{alertStatusText(supported, status)}</Text>
-      {supported ? (
-        <Text style={styles.alertStatus}>
-          {settings.enabled
-            ? `后台检查：${backgroundReady ? '已安排，系统大约每 15 分钟检查一次' : '未排入计划'}（需允许「自启动 / 后台运行」，清掉后台会暂停到下次打开应用）。`
-            : '关闭提醒后不会在后台检查商品。'}
-        </Text>
+      {!supported ? (
+        <Text style={styles.warning}>当前环境不支持本地通知，提醒仅在 Android 安装包可用。</Text>
+      ) : !status.permissionGranted ? (
+        <Text style={styles.warning}>通知权限未开启，点「通知设置」允许后才会提醒。</Text>
       ) : null}
       {message ? <Text style={styles.message}>{message}</Text> : null}
       <View style={styles.actionRow}>
@@ -144,7 +131,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   switchKnobOn: { alignSelf: 'flex-end' },
   subLabel: { color: t.colors.ink, fontSize: font.label, fontWeight: '800', marginTop: 14 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 8 },
-  alertStatus: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 12 },
+  warning: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 12 },
   qrBackdrop: { flex: 1, backgroundColor: t.colors.backdrop, alignItems: 'center', justifyContent: 'center', padding: 18 },
   qrSheet: { width: '100%', maxWidth: 390, backgroundColor: t.colors.card, borderRadius: radius.xl, padding: 20, alignItems: 'center', ...t.shadows.overlay },
   qrTitle: { color: t.colors.ink, fontSize: font.display, fontWeight: '900' },
