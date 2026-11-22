@@ -175,6 +175,16 @@ export function SearchIcon({ size = 18, color, strokeWidth = 2 }: IconProps) {
   );
 }
 
+// 远行商人提醒入口：铃铛 + 提示点。
+export function BellIcon({ size = 17, color, strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Base size={size} color={color} strokeWidth={strokeWidth}>
+      <Path d="M6.4 10.2a5.6 5.6 0 0 1 11.2 0c0 3 .7 4.6 1.5 5.6H4.9c.8-1 1.5-2.6 1.5-5.6Z" />
+      <Path d="M9.8 18.8a2.4 2.4 0 0 0 4.4 0" />
+    </Base>
+  );
+}
+
 export function CopyIcon({ size = 16, color, strokeWidth = 1.8 }: IconProps) {
   return (
     <Base size={size} color={color} strokeWidth={strokeWidth}>

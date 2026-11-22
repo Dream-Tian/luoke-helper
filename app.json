@@ -19,7 +19,8 @@
         }
       ],
       "expo-router",
-      "expo-image"
+      "expo-image",
+      "expo-background-task"
     ],
     "ios": {
       "supportsTablet": false,

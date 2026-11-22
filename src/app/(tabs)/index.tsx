@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
-import { BreedIcon, GlassIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
+import { BellIcon, BreedIcon, GlassIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
 import { EggQueryPanel } from '../../components/EggQueryPanel';
-import { useDashboardData } from '../../context/AppContext';
+import { useDashboardData, useSettingsActions } from '../../context/AppContext';
+import { useMerchantAlert } from '../../context/MerchantAlertContext';
 import { MerchantGood } from '../../rocom';
+import { matchWatchedGoods } from '../../merchant-alert';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
 import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../../components/motion';
@@ -131,8 +133,11 @@ export default function DashboardScreen() {
   const {
     apiKeyConfigured, merchant, merchantBusy, merchantError, refreshMerchant,
   } = useDashboardData();
+  const { settings: alertSettings } = useMerchantAlert();
+  const { openSettings } = useSettingsActions();
   const goodsCount = merchant?.goods.length ?? 0;
   const bigGoods = goodsCount > 0 && goodsCount <= 4;
+  const watchedGoods = matchWatchedGoods(merchant?.goods).keywords.length > 0;
   const prevGoodsCount = useRef(0);
 
   useEffect(() => {
@@ -158,6 +163,14 @@ export default function DashboardScreen() {
                   <Text style={[styles.openText, merchant?.isOpen && styles.openTextOn]}>{merchant?.isOpen ? '营业中' : merchantBusy ? '查询中' : '营业状态未知'}</Text>
                 </View>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={alertSettings.enabled ? '远行商人提醒已开启，打开提醒设置' : '打开远行商人提醒设置'}
+                onPress={openSettings}
+                style={styles.bellButton}>
+                <BellIcon size={17} color={watchedGoods ? colors.goldDark : alertSettings.enabled ? colors.primaryDark : colors.muted} />
+                {watchedGoods && alertSettings.enabled ? <View style={styles.bellDot} /> : null}
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="刷新远行商人商品"
@@ -228,6 +241,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   openText: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
   openTextOn: { color: t.colors.greenDark, fontWeight: '800' },
   refreshButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
+  bellButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
+  bellDot: { position: 'absolute', top: 5, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: t.colors.gold },
   goodsList: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
   merchantSkeleton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
   merchantItem: { width: 44, minHeight: 45, borderRadius: radius.sm, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5 },

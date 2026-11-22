@@ -1,0 +1,12 @@
+{
+  "name": "merchant-alert",
+  "version": "1.0.0",
+  "description": "远行商人稀有商品提醒：ColorOS 流体云（Android 16 Live Updates）本地通知",
+  "main": "index.ts",
+  "private": true,
+  "peerDependencies": {
+    "expo": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

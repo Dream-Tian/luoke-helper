@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Android 13+ 的运行时通知权限 -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <!-- Android 16 实时更新（ColorOS 16 流体云）要求声明该普通权限才会被提升为常驻实时通知 -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
+</manifest>

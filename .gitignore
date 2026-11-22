@@ -40,5 +40,10 @@ yarn-error.*
 /ios
 /android
 
+# local expo module build output (modules/*/android 是手写源码，只忽略构建产物)
+modules/*/android/build/
+modules/*/android/.gradle/
+modules/*/ios/build/
+
 # Private configuration for the personal build
 src/private-config.json

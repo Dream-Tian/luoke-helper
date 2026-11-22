@@ -1,5 +1,7 @@
 import React from 'react';
 import '../reference-storage';
+// 后台检查的 TaskManager.defineTask 必须在模块作用域执行，headless 启动时也要注册到。
+import '../merchant-alert-background';
 import { Stack } from 'expo-router';
 import { useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';

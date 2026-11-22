@@ -7,6 +7,7 @@ import { addEggHistoryEntry, EggHistoryEntry, removeEggHistoryEntry } from '../e
 import { loadEggHistory, saveEggHistory } from '../egg-history-storage';
 import { bundledRedeemCodes, mergeRedeemCodes, RedeemCode } from '../redeem-codes';
 import { useMerchant } from '../hooks/useMerchant';
+import { MerchantAlertProvider } from './MerchantAlertContext';
 
 import { GlassInventory } from '../glass';
 
@@ -1079,6 +1080,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       <AuthSessionContext.Provider value={loggedIn}>
         <HomeContext.Provider value={homeValue}>
           <DashboardContext.Provider value={dashboardValue}>
+            <MerchantAlertProvider merchant={merchant}>
             <EggResultsContext.Provider value={eggResultsValue}>
             <EggHistoryContext.Provider value={eggHistoryValue}>
             <EggBreedResultsContext.Provider value={eggBreedResultsValue}>
@@ -1092,6 +1094,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
             </EggBreedResultsContext.Provider>
             </EggHistoryContext.Provider>
             </EggResultsContext.Provider>
+            </MerchantAlertProvider>
           </DashboardContext.Provider>
         </HomeContext.Provider>
       </AuthSessionContext.Provider>
