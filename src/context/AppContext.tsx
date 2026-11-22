@@ -168,8 +168,6 @@ const WorldContext = createContext<WorldContextValue | null>(null);
 const ProfileContext = createContext<ProfileContextValue | null>(null);
 const CollectionContext = createContext<CollectionContextValue | null>(null);
 const AuthSessionContext = createContext(false);
-const SettingsVisibilityContext = createContext(false);
-const SettingsActionsContext = createContext<{ openSettings: () => void; closeSettings: () => void } | null>(null);
 
 export function AppProvider({ children }: React.PropsWithChildren) {
   const apiKeyRef = useRef(privateConfig.apiKey.trim());
@@ -186,10 +184,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [qrMessage, setQrMessage] = useState('');
   const [authMessage, setAuthMessage] = useState('');
-  const [settingsVisible, setSettingsVisible] = useState(false);
-  const openSettings = useCallback(() => setSettingsVisible(true), []);
-  const closeSettings = useCallback(() => setSettingsVisible(false), []);
-  const settingsActions = useMemo(() => ({ openSettings, closeSettings }), [openSettings, closeSettings]);
   const [uid, setUidState] = useState('');
   const [homeAllowed, setHomeAllowedState] = useState(false);
   const [homeResult, setHomeResult] = useState<QueryResult | null>(null);
@@ -442,7 +436,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     }
     if (!apiKeyConfigured) {
       setHomeError('此安装包未配置有效的 API Key。');
-      setSettingsVisible(true);
       return false;
     }
     try {
@@ -1086,9 +1079,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
             <EggBreedResultsContext.Provider value={eggBreedResultsValue}>
               <ProfileContext.Provider value={profileValue}>
                 <CollectionContext.Provider value={{ collection, collectionKind, collectionBusy, collectionError, loadCollection }}>
-                <SettingsActionsContext.Provider value={settingsActions}>
-                  <SettingsVisibilityContext.Provider value={settingsVisible}>{children}</SettingsVisibilityContext.Provider>
-                </SettingsActionsContext.Provider>
+                {children}
                 </CollectionContext.Provider>
               </ProfileContext.Provider>
             </EggBreedResultsContext.Provider>
@@ -1156,16 +1147,6 @@ export function useEggBreedResults() {
 
 export function useAuthSession() {
   return useContext(AuthSessionContext);
-}
-
-export function useSettingsActions() {
-  const context = useContext(SettingsActionsContext);
-  if (!context) throw new Error('useSettingsActions must be used inside AppProvider.');
-  return context;
-}
-
-export function useSettingsVisible() {
-  return useContext(SettingsVisibilityContext);
 }
 
 export function useWorldData() {

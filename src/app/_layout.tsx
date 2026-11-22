@@ -6,7 +6,6 @@ import { Stack } from 'expo-router';
 import { useColorScheme, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AccountModal } from '../components/AccountModal';
 import { AppProvider } from '../context/AppContext';
 import { darkTheme, lightTheme, ThemeContext } from '../theme';
 
@@ -38,8 +37,8 @@ export default function RootLayout() {
               <Stack.Screen name="glass-stats" />
               <Stack.Screen name="news" />
               <Stack.Screen name="redeem-codes" />
+              <Stack.Screen name="settings" />
             </Stack>
-            <AccountModal />
           </View>
         </AppProvider>
       </SafeAreaProvider>

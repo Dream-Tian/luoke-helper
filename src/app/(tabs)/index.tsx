@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
 import { BellIcon, BreedIcon, GlassIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
 import { EggQueryPanel } from '../../components/EggQueryPanel';
-import { useDashboardData, useSettingsActions } from '../../context/AppContext';
+import { useDashboardData } from '../../context/AppContext';
 import { useMerchantAlert } from '../../context/MerchantAlertContext';
 import { MerchantGood } from '../../rocom';
 import { matchWatchedGoods } from '../../merchant-alert';
@@ -134,7 +134,6 @@ export default function DashboardScreen() {
     apiKeyConfigured, merchant, merchantBusy, merchantError, refreshMerchant,
   } = useDashboardData();
   const { settings: alertSettings } = useMerchantAlert();
-  const { openSettings } = useSettingsActions();
   const goodsCount = merchant?.goods.length ?? 0;
   const bigGoods = goodsCount > 0 && goodsCount <= 4;
   const watchedGoods = matchWatchedGoods(merchant?.goods).keywords.length > 0;
@@ -166,7 +165,7 @@ export default function DashboardScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={alertSettings.enabled ? '远行商人提醒已开启，打开提醒设置' : '打开远行商人提醒设置'}
-                onPress={openSettings}
+                onPress={() => router.push('/settings')}
                 style={styles.bellButton}>
                 <BellIcon size={17} color={watchedGoods ? colors.goldDark : alertSettings.enabled ? colors.primaryDark : colors.muted} />
                 {watchedGoods && alertSettings.enabled ? <View style={styles.bellDot} /> : null}

@@ -4,7 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ActionButton, ChevronRight, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
 import { GlassIcon, NewsIcon, RefreshIcon, BackupIcon } from '../../components/icons';
-import { useHomeData, useProfileData, useSettingsActions } from '../../context/AppContext';
+import { useHomeData, useProfileData } from '../../context/AppContext';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
 import { PressableScale } from '../../components/motion';
@@ -14,7 +14,6 @@ export default function MineScreen() {
   const { colors } = useTheme();
   const { ready, uid, bindUid, homeError } = useHomeData();
   const { profile, profileBusy, profileError, refreshProfile } = useProfileData();
-  const { openSettings } = useSettingsActions();
   const [editingUid, setEditingUid] = useState(false);
   const [uidDraft, setUidDraft] = useState('');
   const [uidFocused, setUidFocused] = useState(false);
@@ -42,7 +41,7 @@ export default function MineScreen() {
 
   return (
     <Page>
-      <PageHeader title="我的" onSettings={openSettings} compactSettings />
+      <PageHeader title="我的" onSettings={() => router.push('/settings')} compactSettings />
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Panel style={styles.identityPanel}>
           <View style={styles.identityRow}>
