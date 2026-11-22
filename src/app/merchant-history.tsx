@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chip, EmptyState, Page, PageHeader, Panel } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
-import { HistoryIcon } from '../components/icons';
+import { ChevronRight, HistoryIcon } from '../components/icons';
 import { loadMerchantHistory } from '../merchant-history-storage';
 import { matchWatchedGoods } from '../merchant-alert';
 import { MerchantRound, MerchantStatsRange, merchantStats } from '../merchant-history';
@@ -57,6 +57,7 @@ export default function MerchantHistoryScreen() {
   const styles = useThemedStyles(makeStyles);
   const [rounds, setRounds] = useState<MerchantRound[] | null>(null);
   const [range, setRange] = useState<MerchantStatsRange>('week');
+  const [statsOpen, setStatsOpen] = useState(true);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -99,9 +100,19 @@ export default function MerchantHistoryScreen() {
             <View style={styles.rangeChips}>
               <Chip label="本周" selected={range === 'week'} onPress={() => setRange('week')} />
               <Chip label="本月" selected={range === 'month'} onPress={() => setRange('month')} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={statsOpen ? '收起上架统计' : '展开上架统计'}
+                accessibilityState={{ expanded: statsOpen }}
+                onPress={() => setStatsOpen((open) => !open)}
+                style={styles.foldButton}>
+                <View style={{ transform: [{ rotate: statsOpen ? '-90deg' : '90deg' }] }}>
+                  <ChevronRight size={14} />
+                </View>
+              </Pressable>
             </View>
           </View>
-          <View style={styles.statGrid}>
+          {statsOpen ? <View style={styles.statGrid}>
             {stats.items.map((item) => (
               <View key={item.keyword} style={styles.statCard}>
                 <View style={styles.statTop}>
@@ -113,7 +124,7 @@ export default function MerchantHistoryScreen() {
                 </Text>
               </View>
             ))}
-          </View>
+          </View> : null}
         </Panel>
 
         {rounds === null ? null : groups.length ? groups.map((group) => (
@@ -158,7 +169,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   statPanel: { padding: 12 },
   statHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   statTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
-  rangeChips: { flexDirection: 'row', gap: 6 },
+  rangeChips: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  foldButton: { width: 26, height: 26, borderRadius: 13, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, alignItems: 'center', justifyContent: 'center' },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   statCard: { width: '48%', flexGrow: 1, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 6 },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
