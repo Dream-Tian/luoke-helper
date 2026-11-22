@@ -1,10 +1,27 @@
 import catalog from './data/shiny-eggs.json';
 
-export type ShinyEgg = typeof catalog.eggs[number];
+export type ShinyEgg = typeof catalog.eggs[number] & { premium?: boolean; special?: boolean };
 export type EggCounts = Record<string, number>;
 export type EggFilter = 'all' | 'missing' | 'collected';
 export const shinyEggs: ShinyEgg[] = catalog.eggs;
 export const eggSeasons = [1, 2, 3, 4, 5] as const;
+
+/** 通行证异色蛋：赛季内排在前面。 */
+export function isPremiumEgg(egg: ShinyEgg): boolean {
+  return egg.premium === true;
+}
+
+/** 特殊组：火红尾、云梦豚、共创精灵等不按赛季归组的手动归属。 */
+export const specialEggs: ShinyEgg[] = shinyEggs.filter((egg) => egg.special === true);
+
+export function isSpecialEgg(id: string): boolean {
+  return specialEggs.some((egg) => egg.id === id);
+}
+
+/** 展示顺序：通行证在前，其余保持图鉴原有顺序。 */
+export function sortEggsForDisplay(eggs: ShinyEgg[]): ShinyEgg[] {
+  return [...eggs].sort((a, b) => Number(isPremiumEgg(b)) - Number(isPremiumEgg(a)));
+}
 
 export function collectionStats(eggs: ShinyEgg[], counts: EggCounts) {
   const collected = eggs.filter((egg) => (counts[egg.id] ?? 0) > 0).length;

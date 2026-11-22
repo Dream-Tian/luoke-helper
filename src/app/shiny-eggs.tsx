@@ -6,7 +6,7 @@ import { ActionButton, Page, PageHeader, Panel } from '../components/ui';
 import { HistoryIcon } from '../components/icons';
 import { shinyEggImages } from '../data/shiny-egg-images';
 import { useEggCollection } from '../hooks/useEggCollection';
-import { collectionStats, EggFilter, eggSeasons, filterEggs, ShinyEgg, shinyEggs } from '../shiny-eggs';
+import { collectionStats, EggFilter, eggSeasons, filterEggs, ShinyEgg, shinyEggs, sortEggsForDisplay, specialEggs } from '../shiny-eggs';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
 const filters: { key: EggFilter; label: string }[] = [
@@ -26,10 +26,29 @@ export default function ShinyEggsScreen() {
   const columnCount = Math.max(5, Math.ceil(gridWidth / MAX_EGG_SLOT_WIDTH));
   const eggSlotWidth = `${100 / columnCount}%` as const;
   const summary = useMemo(() => collectionStats(shinyEggs, counts), [counts]);
-  const sections = useMemo(() => eggSeasons.map((season) => {
-    const eggs = shinyEggs.filter((egg) => egg.season === season);
-    return { season, stats: collectionStats(eggs, counts), eggs: filterEggs(eggs, counts, filter, query) };
-  }), [counts, filter, query]);
+  const sections = useMemo(() => {
+    const groups: {
+      key: string; badge: string; title: string;
+      stats: ReturnType<typeof collectionStats>; visible: ShinyEgg[];
+    }[] = [];
+    // 特殊组（火红尾 / 云梦豚 / 共创精灵）放在最前面，不重复出现在赛季里。
+    if (specialEggs.length) {
+      groups.push({
+        key: 'special', badge: '特', title: '特殊',
+        stats: collectionStats(specialEggs, counts),
+        visible: filterEggs(sortEggsForDisplay(specialEggs), counts, filter, query),
+      });
+    }
+    for (const season of eggSeasons) {
+      const eggs = sortEggsForDisplay(shinyEggs.filter((egg) => egg.season === season && !egg.special));
+      groups.push({
+        key: `s${season}`, badge: `S${season}`, title: `第 ${season} 赛季`,
+        stats: collectionStats(eggs, counts),
+        visible: filterEggs(eggs, counts, filter, query),
+      });
+    }
+    return groups;
+  }, [counts, filter, query]);
   const selectedCount = selected ? counts[selected.id] ?? 0 : 0;
   const close = () => { if (!busy) setSelected(null); };
   const save = async (delta: 1 | -1) => {
@@ -43,7 +62,7 @@ export default function ShinyEggsScreen() {
         <Panel style={styles.summary}>
           <View style={styles.summaryHeading}>
             <Image source={shinyEggImages['3011'].color} style={styles.summaryEgg} resizeMode="contain" />
-            <View style={styles.summaryText}><Text style={styles.title}>我的异色蛋图鉴</Text><Text style={styles.caption}>S1–S4 · 点击蛋图标，确认后收集 +1</Text></View>
+            <View style={styles.summaryText}><Text style={styles.title}>我的异色蛋图鉴</Text><Text style={styles.caption}>S1–S5 · 特殊 · 点击蛋图标，确认后收集 +1</Text></View>
             <Pressable accessibilityRole="button" accessibilityLabel="查看异色蛋收集时间线" hitSlop={8} onPress={() => router.push('/shiny-egg-timeline')} style={({ pressed }) => [styles.timelineButton, pressed && styles.pressed]}>
               <HistoryIcon size={17} />
             </Pressable>
@@ -65,14 +84,14 @@ export default function ShinyEggsScreen() {
 
         {!ready ? <Panel style={styles.state}>{busy ? <><ActivityIndicator color={colors.primary} /><Text style={styles.note}>正在读取收集记录…</Text></> : <><Text style={styles.error}>{error}</Text><ActionButton title="重新读取" tone="soft" onPress={() => void load()} compact /></>}</Panel> : <>
           {error && !selected ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-          {sections.map((section) => <Panel key={section.season} style={styles.seasonPanel}>
+          {sections.map((section) => <Panel key={section.key} style={styles.seasonPanel}>
             <View style={styles.seasonHeader}>
-              <View style={styles.seasonBadge}><Text style={styles.seasonBadgeText}>S{section.season}</Text></View>
-              <View style={styles.seasonText}><Text style={styles.seasonTitle}>第 {section.season} 赛季</Text><Text style={styles.seasonDetail}>已收集 {section.stats.collected}/{section.stats.total} 种 · 共 {section.stats.quantity} 枚</Text></View>
+              <View style={styles.seasonBadge}><Text style={styles.seasonBadgeText}>{section.badge}</Text></View>
+              <View style={styles.seasonText}><Text style={styles.seasonTitle}>{section.title}</Text><Text style={styles.seasonDetail}>已收集 {section.stats.collected}/{section.stats.total} 种 · 共 {section.stats.quantity} 枚</Text></View>
               <Text style={styles.missingPill}>还差 {section.stats.missing} 种</Text>
             </View>
             <View style={styles.eggGrid} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>
-              {section.eggs.map((egg) => {
+              {section.visible.map((egg) => {
                 const count = counts[egg.id] ?? 0;
                 return <View key={egg.id} style={[styles.eggSlot, { width: eggSlotWidth }]}>
                   <Pressable accessibilityRole="button" accessibilityLabel={`${egg.name}${egg.form ? `，${egg.form}` : ''}，${count > 0 ? `已收集 ${count} 枚` : '未收集'}，点击记录数量`} disabled={busy} onPress={() => setSelected(egg)} style={({ pressed }) => [styles.eggCard, count > 0 && styles.eggCardCollected, pressed && styles.pressed]}>
@@ -84,7 +103,7 @@ export default function ShinyEggsScreen() {
                 </View>;
               })}
             </View>
-            {section.eggs.length === 0 ? <Text style={styles.empty}>{query.trim() ? '本赛季没有匹配的异色蛋' : filter === 'missing' ? '本赛季已全部收集！' : '本赛季还没有收集记录'}</Text> : null}
+            {section.visible.length === 0 ? <Text style={styles.empty}>{query.trim() ? '没有匹配的异色蛋' : filter === 'missing' ? '已全部收集！' : '还没有收集记录'}</Text> : null}
           </Panel>)}
         </>}
       </ScrollView>
@@ -97,7 +116,7 @@ export default function ShinyEggsScreen() {
               <Image source={shinyEggImages[selected.id].color} style={styles.dialogImage} resizeMode="contain" />
               <Text style={styles.dialogTitle}>收集这枚异色蛋？</Text>
               <Text style={styles.dialogName}>{selected.name}{selected.form ? ` · ${selected.form}` : ''}</Text>
-              <Text style={styles.dialogNote}>S{selected.season} · 当前 {selectedCount} 枚，确认后为 {selectedCount + 1} 枚</Text>
+              <Text style={styles.dialogNote}>{selected.special ? '特殊' : `S${selected.season}`} · 当前 {selectedCount} 枚，确认后为 {selectedCount + 1} 枚</Text>
               {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
               <View style={styles.dialogActions}>
                 <View style={styles.dialogButton}><ActionButton title="取消" tone="quiet" onPress={close} disabled={busy} /></View>

@@ -242,7 +242,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150701/big.png",
       "handbookNo": "307",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3309",
@@ -255,7 +256,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150702/big.png",
       "handbookNo": "310",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3744",
@@ -268,7 +270,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150719/big.png",
       "handbookNo": "340",
-      "seasonSource": "user-confirmed"
+      "seasonSource": "user-confirmed",
+      "special": true
     },
     {
       "id": "3180",
@@ -294,7 +297,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150720/big.png",
       "handbookNo": "354",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3572",
@@ -307,7 +311,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150721/big.png",
       "handbookNo": "356",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3010",
@@ -558,7 +563,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150767/big.png",
       "handbookNo": "418",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3718",
@@ -571,7 +577,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150768/big.png",
       "handbookNo": "420",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3020",
@@ -825,7 +832,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150812/big.png",
       "handbookNo": "446",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3574",
@@ -838,7 +846,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150813/big.png",
       "handbookNo": "449",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3145",
@@ -1093,7 +1102,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150858/big.png",
       "handbookNo": "467",
-      "seasonSource": "user-confirmed"
+      "seasonSource": "user-confirmed",
+      "special": true
     },
     {
       "id": "3069",
@@ -1219,7 +1229,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150875/big.png",
       "handbookNo": "471",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3802",
@@ -1232,7 +1243,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150876/big.png",
       "handbookNo": "474",
-      "seasonSource": "wiki/pets.season_id"
+      "seasonSource": "wiki/pets.season_id",
+      "premium": true
     },
     {
       "id": "3805",
@@ -1357,7 +1369,8 @@
       ],
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150905/big.png",
       "handbookNo": "494",
-      "seasonSource": "user-confirmed"
+      "seasonSource": "user-confirmed",
+      "special": true
     }
   ]
 }

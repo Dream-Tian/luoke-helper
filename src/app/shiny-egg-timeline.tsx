@@ -14,6 +14,7 @@ import {
   shinyEggTimelineSide,
 } from '../shiny-egg-timeline';
 import { clearShinyEggTimeline, loadShinyEggTimeline } from '../shiny-egg-timeline-storage';
+import { isSpecialEgg } from '../shiny-eggs';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
 type TimelineRow =
@@ -54,7 +55,7 @@ function TimelineEvent({ entry, last, side }: { entry: ShinyEggTimelineEntry; la
           </View>
         </View>
         <View style={styles.metaRow}>
-          <View style={styles.seasonChip}><Text style={styles.seasonText}>S{entry.season}</Text></View>
+          <View style={styles.seasonChip}><Text style={styles.seasonText}>{isSpecialEgg(entry.eggId) ? '特殊' : `S${entry.season}`}</Text></View>
           <Text style={styles.metaText} numberOfLines={1}>
             {formatShinyEggTimelineTime(entry.at)} · {minus ? '更正后' : '收集后'} x{entry.countAfter}
           </Text>

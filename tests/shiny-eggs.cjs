@@ -357,6 +357,12 @@ function screen(storage, options = {}) {
   const daidailing = catalog.eggs.find((egg) => egg.name === '呆呆铃');
   assert.equal(daidailing.season, 5, 'the 2026-11-19 co-created pet lands in S5');
   assert.equal(daidailing.seasonSource, 'user-confirmed');
+  const premium = catalog.eggs.filter((egg) => egg.premium === true);
+  assert.equal(premium.length, 10, 'each season ships two battle-pass eggs');
+  assert.deepEqual(premium.map((egg) => egg.season).sort(), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  const special = catalog.eggs.filter((egg) => egg.special === true).map((egg) => egg.name).sort();
+  assert.deepEqual(special, ['云梦豚', '呆呆铃', '火红尾'].sort(), 'special group holds the manually assigned pets');
+  assert.ok(catalog.eggs.filter((egg) => egg.special).every((egg) => egg.seasonSource === 'user-confirmed'));
   assert.ok(catalog.eggs.filter((egg) => egg.season === 5)
     .every((egg) => egg.seasonSource === 'wiki/pets.season_id' || egg.seasonSource === 'user-confirmed'));
   const { eggSeasons, shinyEggs } = require('./helpers/load-source.cjs')()('shiny-eggs');
