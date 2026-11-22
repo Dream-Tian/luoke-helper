@@ -1,0 +1,174 @@
+// 远行商人轮次记录与上架统计：纯逻辑，文件读写见 merchant-history-storage.ts。
+// 商人每天 4 轮（北京时间 08 / 12 / 16 / 20 点各一轮，每轮 4 小时），按轮次开始时间去重。
+
+import { MerchantSnapshot } from './rocom';
+import { merchantPeriod } from './merchant';
+import { matchWatchedGoods, WATCHED_MERCHANT_GOODS } from './merchant-alert';
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const SHANGHAI_OFFSET = 8 * HOUR;
+
+/** 保留最近 60 天的四轮记录，足够统计当月，也不会让文件无限增长。 */
+export const MERCHANT_HISTORY_LIMIT = 240;
+
+export type MerchantHistoryGood = {
+  name: string;
+  image?: string;
+  category?: string;
+  price?: string | number;
+  limit?: string | number;
+};
+
+export type MerchantRound = {
+  /** 本轮开始时间（毫秒时间戳） */
+  start: number;
+  /** 当天第几轮（1–4） */
+  round: number;
+  goods: MerchantHistoryGood[];
+  /** 最近一次写入这条记录的时间 */
+  recordedAt: number;
+};
+
+export type MerchantStatsRange = 'week' | 'month';
+
+export type MerchantGoodStat = {
+  /** 命中关键词（与提醒设置共用） */
+  keyword: string;
+  label: string;
+  /** 区间内上架过该商品的轮数 */
+  count: number;
+  /** 区间内最近一次上架的时间 */
+  lastAt?: number;
+};
+
+export type MerchantHistoryStats = {
+  range: MerchantStatsRange;
+  /** 区间起点（含）与终点（含） */
+  from: number;
+  to: number;
+  /** 区间内记录到的轮数 */
+  rounds: number;
+  items: MerchantGoodStat[];
+};
+
+const LABELS: Record<string, string> = {
+  棱镜球: '棱镜球',
+  国王球: '国王球',
+  祝福项坠: '祝福项坠',
+  炫彩蛋: '炫彩精灵蛋',
+};
+
+function text(value: unknown, maxLength = 60): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, maxLength) : undefined;
+}
+
+function money(value: unknown): string | number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  return text(value, 20);
+}
+
+/** 只保留展示需要的字段，避免把每轮的时间字段重复存一遍。 */
+function historyGood(raw: unknown): MerchantHistoryGood | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const value = raw as Record<string, unknown>;
+  const name = text(value.name);
+  if (!name) return null;
+  return {
+    name,
+    image: text(value.image, 400),
+    category: text(value.category, 30),
+    price: money(value.price),
+    limit: money(value.limit),
+  };
+}
+
+function sameGoods(left: MerchantHistoryGood[], right: MerchantHistoryGood[]): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** 合并一轮数据：同一轮重复读取时以最新商品为准，返回按时间倒序、去重后的列表。 */
+export function recordMerchantRound(rounds: MerchantRound[], snapshot: Pick<MerchantSnapshot, 'goods'>, now = Date.now()): MerchantRound[] {
+  const period = merchantPeriod(now);
+  // 08:00 之前是昨天的收摊时间，没有本轮商品可记。
+  if (period.round === 0) return rounds;
+  const goods = snapshot.goods.map(historyGood).filter((good): good is MerchantHistoryGood => good !== null);
+  if (!goods.length) return rounds;
+
+  const existing = rounds.find((round) => round.start === period.start);
+  if (existing && sameGoods(existing.goods, goods)) return rounds;
+
+  const next: MerchantRound = { start: period.start, round: period.round, goods, recordedAt: now };
+  const merged = [next, ...rounds.filter((round) => round.start !== period.start)]
+    .sort((a, b) => b.start - a.start)
+    .slice(0, MERCHANT_HISTORY_LIMIT);
+  return merged;
+}
+
+/** 北京时间本周一 00:00（周一为一周开始）。 */
+export function weekStart(now = Date.now()): number {
+  const date = new Date(now + SHANGHAI_OFFSET);
+  const midnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - SHANGHAI_OFFSET;
+  const back = (date.getUTCDay() + 6) % 7;
+  return midnight - back * DAY;
+}
+
+/** 北京时间本月 1 日 00:00。 */
+export function monthStart(now = Date.now()): number {
+  const date = new Date(now + SHANGHAI_OFFSET);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) - SHANGHAI_OFFSET;
+}
+
+export function merchantStats(rounds: MerchantRound[], range: MerchantStatsRange, now = Date.now()): MerchantHistoryStats {
+  const from = range === 'week' ? weekStart(now) : monthStart(now);
+  const counted = rounds.filter((round) => round.start >= from && round.start <= now);
+  const items = WATCHED_MERCHANT_GOODS.map((keyword) => {
+    let count = 0;
+    let lastAt: number | undefined;
+    for (const round of counted) {
+      if (!matchWatchedGoods(round.goods).keywords.includes(keyword)) continue;
+      count += 1;
+      if (lastAt === undefined || round.start > lastAt) lastAt = round.start;
+    }
+    return { keyword, label: LABELS[keyword] ?? keyword, count, lastAt };
+  });
+  return { range, from, to: now, rounds: counted.length, items };
+}
+
+/** 解析落盘数据：坏行跳过，重复轮次只保留最新一条，按时间倒序。 */
+export function parseMerchantHistory(raw: string | null): MerchantRound[] {
+  if (!raw || !raw.trim()) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  const root = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+  if (!root || !Array.isArray(root.rounds)) return [];
+  const byStart = new Map<number, MerchantRound>();
+  for (const item of root.rounds) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const value = item as Record<string, unknown>;
+    const start = value.start;
+    const round = value.round;
+    const recordedAt = value.recordedAt;
+    if (typeof start !== 'number' || !Number.isFinite(start) || start <= 0) continue;
+    if (typeof round !== 'number' || !Number.isInteger(round) || round < 1 || round > 4) continue;
+    if (typeof recordedAt !== 'number' || !Number.isFinite(recordedAt)) continue;
+    const goods = Array.isArray(value.goods)
+      ? value.goods.map(historyGood).filter((good): good is MerchantHistoryGood => good !== null)
+      : [];
+    if (!goods.length) continue;
+    const previous = byStart.get(start);
+    if (previous && previous.recordedAt > recordedAt) continue;
+    byStart.set(start, { start, round, goods, recordedAt });
+  }
+  return [...byStart.values()].sort((a, b) => b.start - a.start).slice(0, MERCHANT_HISTORY_LIMIT);
+}
+
+export function serializeMerchantHistory(rounds: MerchantRound[]): string {
+  return JSON.stringify({ version: 1, rounds: rounds.slice(0, MERCHANT_HISTORY_LIMIT) });
+}

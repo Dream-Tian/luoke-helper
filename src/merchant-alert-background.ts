@@ -5,6 +5,7 @@ import privateConfig from './private-config.json';
 import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, merchantPeriod, MerchantCache, readMerchantCache } from './merchant';
 import { alertContent, alertDurationMs, alertSignature, matchWatchedGoods } from './merchant-alert';
 import { loadMerchantAlertSettings, saveMerchantAlertSettings } from './merchant-alert-storage';
+import { recordMerchantHistory } from './merchant-history-storage';
 import { getMerchantInfo, MerchantSnapshot } from './rocom';
 import { getAlertStatus, isNativeAlertAvailable, showNativeAlert } from '../modules/merchant-alert';
 
@@ -54,6 +55,9 @@ export async function runMerchantAlertCheck(): Promise<MerchantAlertCheckResult>
       // 缓存写失败不影响本次提醒。
     });
   }
+
+  // 应用不在前台时也补记一轮，避免只靠打开首页才留下记录。
+  await recordMerchantHistory(snapshot).catch(() => undefined);
 
   const match = matchWatchedGoods(snapshot.goods);
   if (!match.keywords.length) return 'idle';

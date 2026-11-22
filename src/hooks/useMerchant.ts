@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Credentials, getMerchantInfo, MerchantSnapshot } from '../rocom';
 import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, MERCHANT_RETRY_MS, MerchantCache, merchantPeriod, readMerchantCache } from '../merchant';
+import { recordMerchantHistory } from '../merchant-history-storage';
 
 export function useMerchant(enabled: boolean, credentials: (withToken?: boolean) => Promise<Credentials>) {
   const [merchant, setMerchant] = useState<MerchantSnapshot | null>(null);
@@ -29,6 +30,8 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
         if (isCurrentMerchantCache(saved)) {
           cache.current = saved;
           setMerchant(saved.snapshot);
+          // 冷启动直接命中本机缓存时，这一轮同样要补一条记录。
+          void recordMerchantHistory(saved.snapshot, Date.now()).catch(() => undefined);
         }
       } catch {
         // A cache read failure must not stop the current round from being fetched.
@@ -46,7 +49,11 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
     const current = isCurrentMerchantCache(cache.current, now);
     if (!current) setMerchant(null);
     if (inFlight.current) return inFlight.current;
-    if (!refresh && current) return;
+    if (!refresh && current) {
+      // 本轮缓存已经可用：不重新请求，但仍然把这一轮写进记录。
+      if (cache.current) void recordMerchantHistory(cache.current.snapshot, now).catch(() => undefined);
+      return;
+    }
     setMerchantBusy(true);
     setMerchantError('');
     let request!: Promise<void>;
@@ -62,6 +69,8 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
         const snapshot = { ...result, nextRefreshAt: period.round > 0 ? period.end : result.nextRefreshAt };
         cache.current = { periodStart: period.start, snapshot };
         setMerchant(snapshot);
+        // 每轮商品落一份本机记录，供「远行商人记录」页统计；失败不影响主流程。
+        void recordMerchantHistory(snapshot, receivedAt).catch(() => undefined);
         try {
           await SecureStore.setItemAsync(MERCHANT_CACHE_KEY, JSON.stringify(cache.current));
         } catch {

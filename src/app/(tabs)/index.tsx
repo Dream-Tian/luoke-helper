@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
-import { BellIcon, BreedIcon, GlassIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
+import { BellIcon, BreedIcon, GlassIcon, HistoryIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
 import { EggQueryPanel } from '../../components/EggQueryPanel';
 import { useDashboardData } from '../../context/AppContext';
 import { useMerchantAlert } from '../../context/MerchantAlertContext';
@@ -162,6 +162,13 @@ export default function DashboardScreen() {
                   <Text style={[styles.openText, merchant?.isOpen && styles.openTextOn]}>{merchant?.isOpen ? '营业中' : merchantBusy ? '查询中' : '营业状态未知'}</Text>
                 </View>
               </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="查看远行商人记录与上架统计"
+                onPress={() => router.push('/merchant-history')}
+                style={styles.bellButton}>
+                <HistoryIcon size={17} />
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={alertSettings.enabled ? '远行商人提醒已开启，打开提醒设置' : '打开远行商人提醒设置'}
