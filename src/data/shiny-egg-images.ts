@@ -97,5 +97,6 @@ export const shinyEggImages: Record<string, { color: ImageSourcePropType; gray: 
   '3816': { color: require('../../assets/shiny-eggs/3816.png'), gray: require('../../assets/shiny-eggs/3816-gray.png') },
   '3818': { color: require('../../assets/shiny-eggs/3818.png'), gray: require('../../assets/shiny-eggs/3818-gray.png') },
   '3820': { color: require('../../assets/shiny-eggs/3820.png'), gray: require('../../assets/shiny-eggs/3820-gray.png') },
+  '3822': { color: require('../../assets/shiny-eggs/3822.png'), gray: require('../../assets/shiny-eggs/3822-gray.png') },
   '3180': { color: require('../../assets/shiny-eggs/3180.png'), gray: require('../../assets/shiny-eggs/3180-gray.png') },
 };

@@ -1345,6 +1345,19 @@
       "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150874/big.png",
       "handbookNo": "491",
       "seasonSource": "wiki/pets.season_id"
+    },
+    {
+      "id": "3822",
+      "name": "呆呆铃",
+      "season": 5,
+      "itemId": 150905,
+      "eggConfId": 3822003,
+      "itemIds": [
+        150905
+      ],
+      "sourceImage": "https://wegame.shallow.ink/api/v1/resources/wiki/assets/items/bag/150905/big.png",
+      "handbookNo": "494",
+      "seasonSource": "user-confirmed"
     }
   ]
 }

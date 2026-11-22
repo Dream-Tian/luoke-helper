@@ -349,12 +349,16 @@ function screen(storage, options = {}) {
     counts[egg.season] = (counts[egg.season] ?? 0) + 1;
     return counts;
   }, {});
-  assert.deepEqual(seasonCounts, { 1: 20, 2: 19, 3: 19, 4: 20, 5: 18 }, 'S5 ships with 18 shiny eggs, 云梦豚 joins S4 and 钨丝贝贝 joins S2');
+  assert.deepEqual(seasonCounts, { 1: 20, 2: 19, 3: 19, 4: 20, 5: 19 }, 'S5 ships with 19 shiny eggs, 云梦豚 joins S4 and 钨丝贝贝 joins S2');
   assert.equal(new Set(catalog.eggs.map((egg) => egg.id)).size, catalog.eggs.length, 'pet ids stay unique across seasons');
   const cloudPig = catalog.eggs.find((egg) => egg.name === '云梦豚');
   assert.equal(cloudPig.season, 4);
   assert.equal(cloudPig.seasonSource, 'user-confirmed');
-  assert.ok(catalog.eggs.filter((egg) => egg.season === 5).every((egg) => egg.seasonSource === 'wiki/pets.season_id'));
+  const daidailing = catalog.eggs.find((egg) => egg.name === '呆呆铃');
+  assert.equal(daidailing.season, 5, 'the 2026-11-19 co-created pet lands in S5');
+  assert.equal(daidailing.seasonSource, 'user-confirmed');
+  assert.ok(catalog.eggs.filter((egg) => egg.season === 5)
+    .every((egg) => egg.seasonSource === 'wiki/pets.season_id' || egg.seasonSource === 'user-confirmed'));
   const { eggSeasons, shinyEggs } = require('./helpers/load-source.cjs')()('shiny-eggs');
   assert.deepEqual([...eggSeasons], [1, 2, 3, 4, 5], 'the collection renders every season that ships eggs');
   assert.equal(shinyEggs.length, catalog.eggs.length);
