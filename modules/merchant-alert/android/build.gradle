@@ -18,4 +18,6 @@ dependencies {
   // NotificationCompat 1.17.0 起才有 ProgressStyle / setRequestPromotedOngoing /
   // setShortCriticalText，Android 16 实时更新（ColorOS 流体云）依赖这些 API。
   implementation "androidx.core:core-ktx:1.17.0"
+  // 到点检查用 WorkManager：应用进程不在时也能被系统唤醒，拉取商品并发通知。
+  implementation "androidx.work:work-runtime-ktx:2.9.1"
 }

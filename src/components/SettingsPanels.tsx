@@ -6,6 +6,7 @@ import { useMerchantAlert } from '../context/MerchantAlertContext';
 import { ALERT_DURATIONS } from '../merchant-alert';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ActionButton, Chip, Panel, SectionTitle } from './ui';
+import { openBatterySettings } from '../../modules/merchant-alert';
 
 export function MerchantAlertPanel() {
   const styles = useThemedStyles(makeStyles);
@@ -32,6 +33,11 @@ export function MerchantAlertPanel() {
           <View style={[styles.switchKnob, settings.enabled && styles.switchKnobOn]} />
         </View>
       </Pressable>
+
+      <View style={styles.batteryRow}>
+        <Text style={styles.batteryLabel}>后台运行</Text>
+        <ActionButton title="系统设置" tone="quiet" compact onPress={openBatterySettings} />
+      </View>
 
       <Text style={styles.subLabel}>提醒存续时间</Text>
       <View style={styles.chipRow}>
@@ -125,6 +131,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, backgroundColor: t.colors.surfaceMuted, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10 },
   switchLabel: { color: t.colors.ink, fontSize: font.label, fontWeight: '800' },
+  batteryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
+  batteryLabel: { color: t.colors.ink, fontSize: font.label, fontWeight: '800' },
   switch: { width: 42, height: 24, borderRadius: 12, backgroundColor: t.colors.line, padding: 2, justifyContent: 'center' },
   switchOn: { backgroundColor: t.colors.primary },
   switchKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff', ...t.shadows.card },

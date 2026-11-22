@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+import privateConfig from '../private-config.json';
 import { merchantPeriod } from '../merchant';
 import {
   alertContent, alertDurationMs, alertSignature, DEFAULT_ALERT_SETTINGS,
@@ -8,8 +10,8 @@ import {
 import { loadMerchantAlertSettings, saveMerchantAlertSettings } from '../merchant-alert-storage';
 import { isBackgroundMerchantCheckRegistered, syncBackgroundMerchantCheck } from '../merchant-alert-background';
 import {
-  dismissNativeAlert, EMPTY_ALERT_STATUS, getAlertStatus, isNativeAlertAvailable,
-  MerchantAlertNativeStatus, openAlertSystemSettings, requestAlertPermission, showNativeAlert,
+  configureNativeAlert, dismissNativeAlert, EMPTY_ALERT_STATUS, getAlertStatus, isNativeAlertAvailable,
+  isNativeAlerted, MerchantAlertNativeStatus, openAlertSystemSettings, requestAlertPermission, showNativeAlert,
 } from '../../modules/merchant-alert';
 import type { MerchantSnapshot } from '../rocom';
 
@@ -76,17 +78,27 @@ export function MerchantAlertProvider({ merchant, children }: React.PropsWithChi
     setStatus(getAlertStatus());
   }, []);
 
-  // 开关变化时同步系统的后台检查任务
+  // 开关 / 时长变化时同步两套后台检查：
+  // - 原生 WorkManager：每轮开门后 90 秒定点检查（应用没打开也能提醒）；
+  // - expo 后台任务：15 分钟一次的兜底与历史补记。
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
     (async () => {
       const scheduled = await syncBackgroundMerchantCheck(settings.enabled);
+      const userIdentifier = await SecureStore.getItemAsync('rocom.user-identifier').catch(() => null);
+      const configured = await configureNativeAlert({
+        apiKey: privateConfig.apiKey.trim(),
+        userIdentifier: userIdentifier ?? '',
+        enabled: settings.enabled,
+        durationMinutes: settings.durationMinutes,
+      });
       if (cancelled) return;
-      setBackgroundReady(scheduled);
+      setBackgroundReady(scheduled || configured.scheduled);
+      setStatus(getAlertStatus());
     })();
     return () => { cancelled = true; };
-  }, [ready, settings.enabled]);
+  }, [ready, settings.enabled, settings.durationMinutes]);
 
   useEffect(() => {
     void isBackgroundMerchantCheckRegistered().then(setBackgroundReady);
@@ -137,16 +149,25 @@ export function MerchantAlertProvider({ merchant, children }: React.PropsWithChi
           setStatus(getAlertStatus());
         }
         if (!granted || !settingsRef.current.enabled || signature === alertedRef.current) return;
-        // 后台任务可能已经在这一轮提醒过，以前台/后台共用的记录为准。
+        // 原生定时任务 / expo 后台任务可能已经在同一轮提醒过，共用的签名记录为准。
         const stored = await loadMerchantAlertSettings();
-        if (stored.lastSignature === signature) {
+        if (stored.lastSignature === signature || isNativeAlerted(signature)) {
           alertedRef.current = signature;
           return;
         }
         const minutes = settingsRef.current.durationMinutes;
-        const result = showNativeAlert({
-          ...alertContent(match.names, minutes),
+        const period = merchantPeriod();
+        const content = alertContent(
+          merchant.goods
+            .filter((good) => match.names.includes(good.name))
+            .map(({ name, price, image }) => ({ name, price, image })),
+          minutes,
+          { round: period.round, start: period.start, end: period.end },
+        );
+        const result = await showNativeAlert({
+          ...content,
           durationMs: alertDurationMs(minutes),
+          signature,
         });
         if (!result.posted) return;
         alertedRef.current = signature;

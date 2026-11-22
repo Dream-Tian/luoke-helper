@@ -3,4 +3,18 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <!-- Android 16 实时更新（ColorOS 16 流体云）要求声明该普通权限才会被提升为常驻实时通知 -->
   <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
+  <!-- 每轮到点检查：精确闹钟 + 重启后恢复 -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+  <application>
+    <receiver android:name=".MerchantAlarmReceiver" android:exported="false" />
+    <receiver android:name=".MerchantBootReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+
+  </application>
 </manifest>

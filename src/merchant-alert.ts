@@ -103,22 +103,70 @@ export function summarizeGoods(names: readonly string[], limit = 3): string {
   return unique.length > limit ? `${head} 等 ${unique.length} 件` : head;
 }
 
+export type MerchantAlertGood = { name: string; price?: string | number; image?: string };
+
+export type MerchantAlertPeriod = { round: number; start: number; end: number };
+
 export type MerchantAlertContent = {
   /** 通知标题：Android 16 实时更新必须设置 contentTitle */
   title: string;
-  /** 通知正文 */
+  /** 通知正文（折叠时显示） */
   text: string;
+  /** 展开后的商品明细 */
+  bigText: string;
   /** 流体云状态栏胶囊的短标签（ColorOS 胶囊宽度约 96dp，文本需很短） */
   chip: string;
+  /** 标题右侧的小字：第几轮、时间段 */
+  subText?: string;
+  /** 商品图标，作为通知大图标 */
+  largeIconUrl?: string;
+  /** 强调色（按命中商品区分） */
+  accent: string;
 };
 
-export function alertContent(names: readonly string[], durationMinutes: number): MerchantAlertContent {
+const ACCENTS: Record<string, string> = {
+  棱镜球: '#3B82F6',
+  国王球: '#D4A017',
+  祝福项坠: '#A855F7',
+  炫彩蛋: '#EC4899',
+};
+
+function clockOf(ms: number): string {
+  const date = new Date(ms + 8 * 60 * 60 * 1000);
+  return `${String(date.getUTCHours()).padStart(2, '0')}:${String(date.getUTCMinutes()).padStart(2, '0')}`;
+}
+
+function priceLine(good: MerchantAlertGood): string {
+  if (good.price === undefined || good.price === '') return good.name;
+  return `${good.name} · ${good.price}`;
+}
+
+/** 通知文案：标题、正文都带具体商品，展开行补充价格，胶囊用命中关键词。 */
+export function alertContent(
+  goods: readonly MerchantAlertGood[],
+  durationMinutes: number,
+  period?: MerchantAlertPeriod,
+): MerchantAlertContent {
   const minutes = clampAlertDuration(durationMinutes);
+  const unique: MerchantAlertGood[] = [];
+  for (const good of goods) {
+    const name = typeof good?.name === 'string' ? good.name.trim() : '';
+    if (!name || unique.some((item) => item.name === name)) continue;
+    unique.push({ ...good, name });
+  }
+  const names = unique.map((good) => good.name);
+  const first = names[0] ?? '稀有商品';
+  const keyword = watchedKeyword(first);
+  const window = period ? `${clockOf(period.start)}–${clockOf(period.end)}` : '';
   const summary = summarizeGoods(names) || '稀有商品';
   return {
-    title: '远行商人上架稀有商品',
-    text: `${summary} · ${minutes} 分钟后自动收起`,
-    chip: '稀有',
+    title: period ? `远行商人 · 第 ${period.round} 轮` : '远行商人 · 稀有商品',
+    text: period ? `${summary} · ${window}` : `${summary} · ${minutes} 分钟后自动收起`,
+    bigText: (unique.length ? unique : [{ name: summary }]).map(priceLine).join('\n'),
+    chip: keyword === '炫彩蛋' ? '炫彩蛋' : keyword ?? '稀有',
+    subText: unique.length ? unique.map(priceLine).join(' · ') : undefined,
+    largeIconUrl: unique.find((good) => typeof good.image === 'string' && good.image)?.image,
+    accent: (keyword && ACCENTS[keyword]) || '#D4A017',
   };
 }
 

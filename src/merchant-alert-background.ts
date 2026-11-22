@@ -7,7 +7,7 @@ import { alertContent, alertDurationMs, alertSignature, matchWatchedGoods } from
 import { loadMerchantAlertSettings, saveMerchantAlertSettings } from './merchant-alert-storage';
 import { recordMerchantHistory } from './merchant-history-storage';
 import { getMerchantInfo, MerchantSnapshot } from './rocom';
-import { getAlertStatus, isNativeAlertAvailable, showNativeAlert } from '../modules/merchant-alert';
+import { getAlertStatus, isNativeAlertAvailable, isNativeAlerted, showNativeAlert } from '../modules/merchant-alert';
 
 /**
  * 后台检查：应用不在前台时，由系统（Android WorkManager，最小粒度 15 分钟）唤醒一次，
@@ -62,11 +62,19 @@ export async function runMerchantAlertCheck(): Promise<MerchantAlertCheckResult>
   const match = matchWatchedGoods(snapshot.goods);
   if (!match.keywords.length) return 'idle';
   const signature = alertSignature(period.start, match.keywords);
-  if (!signature || signature === settings.lastSignature) return 'idle';
+  if (!signature || signature === settings.lastSignature || isNativeAlerted(signature)) return 'idle';
 
-  const result = showNativeAlert({
-    ...alertContent(match.names, settings.durationMinutes),
+  const content = alertContent(
+    snapshot.goods
+      .filter((good) => match.names.includes(good.name))
+      .map(({ name, price, image }) => ({ name, price, image })),
+    settings.durationMinutes,
+    { round: period.round, start: period.start, end: period.end },
+  );
+  const result = await showNativeAlert({
+    ...content,
     durationMs: alertDurationMs(settings.durationMinutes),
+    signature,
   });
   if (!result.posted) return 'idle';
 

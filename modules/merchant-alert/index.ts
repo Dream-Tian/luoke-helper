@@ -4,8 +4,10 @@ import { Platform } from 'react-native';
 /**
  * 远行商人提醒的原生模块封装（仅 Android）。
  *
- * Android 16 的设备会把通知提升为「实时更新」：ColorOS 16 的流体云胶囊、
- * 状态栏胶囊和锁屏卡片都由系统负责展示；旧系统退化为普通高优先级通知。
+ * 两件事都在原生完成：
+ * 1. 通知样式：商品名、价格、商品图标与「实时更新」进度胶囊（ColorOS 流体云）；
+ * 2. 到点检查：WorkManager 在每轮开门后唤醒原生代码拉取商品，不依赖 JS，
+ *    因此应用没打开、进程被杀也能收到提醒。
  */
 
 export type MerchantAlertNativeStatus = {
@@ -25,14 +27,29 @@ export type MerchantAlertNativeStatus = {
   shown: boolean;
   /** 该通知是否已被系统提升（流体云 / 状态栏胶囊） */
   promoted: boolean;
+  /** 下一次到点检查的计划时间 */
+  nextRunAt: number;
+  /** 原生定时检查是否已登记 */
+  scheduled: boolean;
+  /** 原生侧已提醒过的轮次签名，用于前台/后台去重 */
+  lastSignature: string;
 };
 
 export type MerchantAlertNativePayload = {
   title: string;
   text: string;
+  /** 展开后的多行商品明细 */
+  bigText?: string;
+  /** 流体云状态栏胶囊的短标签 */
   chip?: string;
+  /** 标题下方的小字：第几轮、时间段 */
+  subText?: string;
+  /** 商品图标，作为通知大图标 */
+  largeIconUrl?: string;
   durationMs: number;
   accent?: string;
+  /** 本轮签名；发送成功后由原生保存，避免同一轮重复提醒 */
+  signature?: string;
 };
 
 export type MerchantAlertNativeResult = {
@@ -45,12 +62,30 @@ export type MerchantAlertNativeResult = {
   reason?: string;
 };
 
+export type MerchantAlertConfigure = {
+  apiKey: string;
+  userIdentifier: string;
+  enabled: boolean;
+  durationMinutes: number;
+};
+
+export type MerchantAlertConfigureResult = {
+  scheduled: boolean;
+  nextRunAt?: number;
+};
+
 type MerchantAlertNativeModule = {
   getStatus(): MerchantAlertNativeStatus;
   requestPermission(): Promise<boolean>;
-  showAlert(payload: MerchantAlertNativePayload): MerchantAlertNativeResult;
+  showAlert(payload: MerchantAlertNativePayload): Promise<MerchantAlertNativeResult>;
+  configure(config: MerchantAlertConfigure): Promise<MerchantAlertConfigureResult>;
+  schedule(): boolean;
+  cancelSchedule(): boolean;
+  isAlerted(signature: string): boolean;
   dismissAlert(): boolean;
   openNotificationSettings(): boolean;
+  isBatteryOptimizationIgnored(): boolean;
+  openBatterySettings(): boolean;
 };
 
 export const EMPTY_ALERT_STATUS: MerchantAlertNativeStatus = {
@@ -66,6 +101,9 @@ export const EMPTY_ALERT_STATUS: MerchantAlertNativeStatus = {
   channelCreated: false,
   shown: false,
   promoted: false,
+  nextRunAt: 0,
+  scheduled: false,
+  lastSignature: '',
 };
 
 const nativeModule = Platform.OS === 'android'
@@ -94,12 +132,50 @@ export async function requestAlertPermission(): Promise<boolean> {
   }
 }
 
-export function showNativeAlert(payload: MerchantAlertNativePayload): MerchantAlertNativeResult {
+export async function showNativeAlert(payload: MerchantAlertNativePayload): Promise<MerchantAlertNativeResult> {
   if (!nativeModule) return { posted: false, live: false, reason: 'unsupported' };
   try {
-    return nativeModule.showAlert(payload);
+    return await nativeModule.showAlert(payload);
   } catch {
     return { posted: false, live: false, reason: 'native-error' };
+  }
+}
+
+/** 下发配置并安排/取消原生的轮次定时检查。 */
+export async function configureNativeAlert(config: MerchantAlertConfigure): Promise<MerchantAlertConfigureResult> {
+  if (!nativeModule) return { scheduled: false };
+  try {
+    return await nativeModule.configure(config);
+  } catch {
+    return { scheduled: false };
+  }
+}
+
+export function scheduleNativeAlert(): boolean {
+  if (!nativeModule) return false;
+  try {
+    return nativeModule.schedule();
+  } catch {
+    return false;
+  }
+}
+
+export function cancelNativeAlertSchedule(): boolean {
+  if (!nativeModule) return false;
+  try {
+    return nativeModule.cancelSchedule();
+  } catch {
+    return false;
+  }
+}
+
+/** 原生侧是否已经提醒过这个轮次（前台与 WorkManager 共用）。 */
+export function isNativeAlerted(signature: string): boolean {
+  if (!nativeModule || !signature) return false;
+  try {
+    return nativeModule.isAlerted(signature);
+  } catch {
+    return false;
   }
 }
 
@@ -109,6 +185,26 @@ export function dismissNativeAlert(): void {
     nativeModule.dismissAlert();
   } catch {
     // 通知已经消失时不需要处理。
+  }
+}
+
+/** 后台提醒是否已忽略电池优化（自启动等 OPPO 专属开关仍需手动设置）。 */
+export function isBatteryOptimizationIgnored(): boolean {
+  if (!nativeModule) return false;
+  try {
+    return nativeModule.isBatteryOptimizationIgnored();
+  } catch {
+    return false;
+  }
+}
+
+/** 打开系统的后台运行 / 电池优化设置。 */
+export function openBatterySettings(): void {
+  if (!nativeModule) return;
+  try {
+    nativeModule.openBatterySettings();
+  } catch {
+    // 设置页不可用时不阻塞界面。
   }
 }
 

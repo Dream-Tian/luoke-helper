@@ -50,10 +50,22 @@ assert.equal(summarizeGoods(['棱镜球', '棱镜球']), '棱镜球');
 assert.equal(summarizeGoods(['a', 'b', 'c', 'd']), 'a、b、c 等 4 件');
 assert.equal(summarizeGoods([]), '');
 
-const content = alertContent(['棱镜球', '国王球'], 5);
-assert.equal(content.title, '远行商人上架稀有商品');
-assert.equal(content.text, '棱镜球、国王球 · 5 分钟后自动收起');
-assert.equal(content.chip, '稀有');
+const period = { round: 4, start: Date.parse('2026-11-22T20:00:00+08:00'), end: Date.parse('2026-11-23T00:00:00+08:00') };
+const content = alertContent([
+  { name: '棱镜球', price: '1200', image: 'https://img.example/1.png' },
+  { name: '国王球' },
+], 5, period);
+assert.equal(content.title, '远行商人 · 第 4 轮');
+assert.equal(content.text, '棱镜球、国王球 · 20:00–00:00');
+assert.equal(content.subText, '棱镜球 · 1200 · 国王球');
+assert.equal(content.bigText, '棱镜球 · 1200\n国王球');
+assert.equal(content.chip, '棱镜球');
+assert.equal(content.largeIconUrl, 'https://img.example/1.png');
+assert.equal(content.accent, '#3B82F6');
+// 没有轮次信息时的兜底文案
+const plainContent = alertContent([{ name: '棱镜球' }], 5);
+assert.equal(plainContent.title, '远行商人 · 稀有商品');
+assert.equal(plainContent.text, '棱镜球 · 5 分钟后自动收起');
 assert.equal(alertContent([], 5).text, '稀有商品 · 5 分钟后自动收起');
 
 // —— 时间设置 ——
