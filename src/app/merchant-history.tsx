@@ -104,17 +104,16 @@ export default function MerchantHistoryScreen() {
           <View style={styles.statGrid}>
             {stats.items.map((item) => (
               <View key={item.keyword} style={styles.statCard}>
-                <Text style={styles.statLabel}>{item.label}</Text>
-                <Text style={styles.statValue}>{item.count}<Text style={styles.statUnit}> 次</Text></Text>
+                <View style={styles.statTop}>
+                  <Text style={styles.statLabel}>{item.label}</Text>
+                  <Text style={styles.statValue}>{item.count}<Text style={styles.statUnit}> 次</Text></Text>
+                </View>
                 <Text style={styles.statLast} numberOfLines={1}>
-                  {item.lastAt === undefined ? '区间内未上架' : `最近 ${statMoment(item.lastAt, now)}`}
+                  {item.lastAt === undefined ? '未上架' : `最近 ${statMoment(item.lastAt, now)}`}
                 </Text>
               </View>
             ))}
           </View>
-          <Text style={styles.statFoot}>
-            共记录 {rounds?.length ?? 0} 轮 · {range === 'week' ? '本周' : '本月'} {stats.rounds} 轮
-          </Text>
         </Panel>
 
         {rounds === null ? null : groups.length ? groups.map((group) => (
@@ -156,17 +155,17 @@ export default function MerchantHistoryScreen() {
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   content: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 24, gap: 10 },
-  statPanel: { padding: 13 },
+  statPanel: { padding: 12 },
   statHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   statTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
   rangeChips: { flexDirection: 'row', gap: 6 },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  statCard: { width: '48%', flexGrow: 1, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, borderRadius: radius.md, paddingHorizontal: 11, paddingVertical: 9 },
-  statLabel: { color: t.colors.ink, fontSize: font.label, fontWeight: '800' },
-  statValue: { color: t.colors.ink, fontSize: 24, fontWeight: '900', marginTop: 2 },
-  statUnit: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
+  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  statCard: { width: '48%', flexGrow: 1, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 6 },
+  statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  statLabel: { color: t.colors.ink, fontSize: font.caption, fontWeight: '800' },
+  statValue: { color: t.colors.ink, fontSize: 16, fontWeight: '900' },
+  statUnit: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
   statLast: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
-  statFoot: { color: t.colors.muted, fontSize: font.caption, marginTop: 11 },
   dayPanel: { padding: 12 },
   dayLabel: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
   roundRow: { marginTop: 10 },
