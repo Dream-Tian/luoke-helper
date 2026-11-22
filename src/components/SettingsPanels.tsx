@@ -30,9 +30,6 @@ export function MerchantAlertPanel() {
         title="远行商人提醒"
         action={<Text style={[styles.state, settings.enabled && styles.stateOn]}>{settings.enabled ? '已开启' : '已关闭'}</Text>}
       />
-      <Text style={styles.note}>
-        棱镜球、国王球、祝福项坠、炫彩蛋上架时发一条通知；ColorOS 16 及以上会以流体云胶囊显示。
-      </Text>
 
       <Pressable
         accessibilityRole="switch"
@@ -92,7 +89,6 @@ export function AccountPanel() {
         title="游戏账号"
         action={<Text style={[styles.state, loggedIn && styles.stateOn]}>{stateLabel}</Text>}
       />
-      <Text style={styles.note}>游戏账号登录为可选功能，家园和窝宠查询只需绑定 UID。</Text>
       <View style={styles.actionRow}>
         <ActionButton title="微信扫码" tone="soft" onPress={() => void beginLogin('wechat')} compact disabled={!ready || !apiKeyConfigured || loginBusy} />
         <ActionButton title="QQ 扫码" tone="soft" onPress={() => void beginLogin('qq')} compact disabled={!ready || !apiKeyConfigured || loginBusy} />
