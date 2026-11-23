@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 /** 从新到旧；设置页「更新记录」按这个顺序展示。 */
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.8.0',
+    date: '2026-11-23',
+    notes: ['桌面小组件图标放大，整体内容改为垂直居中'],
+  },
+  {
     version: '1.7.0',
     date: '2026-11-23',
     notes: ['桌面小组件改为图标网格：直接展示本轮商品图、名称与价格（最多 4 件）', '小组件图标异步下载并缓存，加载失败时保留浅色占位'],
