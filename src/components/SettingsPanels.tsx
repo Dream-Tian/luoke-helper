@@ -1,5 +1,5 @@
-import React from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useAccount } from '../context/AppContext';
 import { useMerchantAlert } from '../context/MerchantAlertContext';
@@ -7,6 +7,8 @@ import { ALERT_DURATIONS } from '../merchant-alert';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ActionButton, Chip, Panel, SectionTitle } from './ui';
 import { openBatterySettings } from '../../modules/merchant-alert';
+import appConfig from '../../app.json';
+import { changelog } from '../data/changelog';
 
 export function MerchantAlertPanel() {
   const styles = useThemedStyles(makeStyles);
@@ -122,8 +124,61 @@ export function LoginQrModal() {
   );
 }
 
+
+export function AboutPanel() {
+  const styles = useThemedStyles(makeStyles);
+  const [open, setOpen] = useState(false);
+  const version = appConfig.expo.version;
+  return (
+    <Panel style={styles.panel}>
+      <SectionTitle title="关于" detail={`版本 ${version}`} />
+      <View style={styles.aboutRow}>
+        <Text style={styles.aboutVersion}>洛克家园 · {version}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="查看更新记录" hitSlop={8} onPress={() => setOpen(true)} style={({ pressed }) => [styles.aboutLink, pressed && styles.aboutLinkPressed]}>
+          <Text style={styles.aboutLinkText}>更新记录</Text>
+        </Pressable>
+      </View>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={styles.aboutBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel="关闭更新记录" style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
+          <View accessibilityViewIsModal style={styles.changelogSheet}>
+            <Text style={styles.changelogTitle}>更新记录</Text>
+            <ScrollView style={styles.changelogList} showsVerticalScrollIndicator={false}>
+              {changelog.map((entry) => (
+                <View key={entry.version} style={styles.changelogEntry}>
+                  <View style={styles.changelogHeading}>
+                    <Text style={styles.changelogVersion}>{entry.version}</Text>
+                    <Text style={styles.changelogDate}>{entry.date}</Text>
+                  </View>
+                  {entry.notes.map((note) => <Text key={note} style={styles.changelogNote}>· {note}</Text>)}
+                </View>
+              ))}
+            </ScrollView>
+            <ActionButton title="关闭" onPress={() => setOpen(false)} />
+          </View>
+        </View>
+      </Modal>
+    </Panel>
+  );
+}
+
 const makeStyles = (t: Theme) => StyleSheet.create({
   panel: { gap: 0 },
+  aboutRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  aboutVersion: { color: t.colors.ink, fontSize: font.body, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  aboutLink: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: t.colors.surfaceMuted },
+  aboutLinkPressed: { opacity: 0.7 },
+  aboutLinkText: { color: t.colors.primaryDark, fontSize: font.label, fontWeight: '800' },
+  aboutBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  changelogSheet: { width: '100%', maxWidth: 380, maxHeight: '72%', backgroundColor: t.colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: t.colors.lineSoft, padding: 18, gap: 10, ...t.shadows.overlay },
+  changelogTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  changelogList: { flexGrow: 0 },
+  changelogEntry: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.colors.line },
+  changelogHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  changelogVersion: { color: t.colors.ink, fontSize: font.body, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  changelogDate: { color: t.colors.subtle, fontSize: font.caption, fontWeight: '600' },
+  changelogNote: { color: t.colors.muted, fontSize: font.label, lineHeight: 18, marginTop: 5 },
   state: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
   stateOn: { color: t.colors.green },
   note: { color: t.colors.muted, fontSize: font.label, lineHeight: 16, marginTop: 7 },

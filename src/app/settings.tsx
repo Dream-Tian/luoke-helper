@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { Page, PageHeader } from '../components/ui';
-import { AccountPanel, LoginQrModal, MerchantAlertPanel } from '../components/SettingsPanels';
+import { AboutPanel, AccountPanel, LoginQrModal, MerchantAlertPanel } from '../components/SettingsPanels';
 import { Theme, useThemedStyles } from '../theme';
 
 export default function SettingsScreen() {
@@ -12,6 +12,7 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <MerchantAlertPanel />
         <AccountPanel />
+        <AboutPanel />
       </ScrollView>
       <LoginQrModal />
     </Page>

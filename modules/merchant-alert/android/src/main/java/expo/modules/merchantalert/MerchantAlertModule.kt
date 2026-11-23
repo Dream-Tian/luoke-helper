@@ -48,6 +48,13 @@ class MerchantAlertConfigureOptions : Record {
   @Field var durationMinutes: Double? = null
 }
 
+class MerchantWidgetPayload(
+  @Field val nextRefreshAt: Double? = null,
+  @Field val roundLabel: String = "",
+  @Field val rares: List<String> = emptyList(),
+  @Field val updatedAt: Double? = null
+) : Record
+
 class MerchantAlertModule : Module() {
   private val handler = Handler(Looper.getMainLooper())
   private var ticker: Runnable? = null
@@ -228,6 +235,19 @@ class MerchantAlertModule : Module() {
         "promotable" to MerchantNotifier.canPostPromoted(target),
         "durationMs" to duration
       )
+    }
+
+    Function("updateMerchantWidget") { payload: MerchantWidgetPayload ->
+      val context = appContext.reactContext ?: return@Function false
+      MerchantWidgetStore.save(
+        context,
+        payload.nextRefreshAt?.toLong() ?: 0L,
+        payload.roundLabel,
+        payload.rares.filter { it.isNotBlank() },
+        payload.updatedAt?.toLong() ?: System.currentTimeMillis()
+      )
+      MerchantWidgetProvider.refresh(context)
+      true
     }
 
     /** 是否已不受电池优化限制（ColorOS 仍需「自启动 / 允许后台活动」）。 */

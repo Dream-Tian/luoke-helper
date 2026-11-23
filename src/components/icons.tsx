@@ -264,6 +264,15 @@ export function EggGlyph({ size = 40, color }: IconProps) {
   );
 }
 
+export function PlayerCardIcon({ size = 26, color, strokeWidth = 1.7 }: IconProps) {
+  return <Base size={size} color={color} strokeWidth={strokeWidth}>
+    <Rect x="3" y="4.5" width="18" height="15" rx="3" />
+    <Circle cx="9" cy="10.5" r="2.2" />
+    <Path d="M5.8 16.2c.4-1.6 1.7-2.5 3.2-2.5s2.8.9 3.2 2.5" />
+    <Path d="M14.8 9.5h3.6M14.8 13h3.6M14.8 16.5h2.2" />
+  </Base>;
+}
+
 export function TabHomeIcon({ size = 23, active = false }: { size?: number; active?: boolean }) {
   const { colors } = useTheme();
   const color = active ? colors.primary : colors.muted;

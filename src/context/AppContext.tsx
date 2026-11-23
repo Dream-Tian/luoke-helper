@@ -107,6 +107,8 @@ type ProfileContextValue = {
   profileBusy: boolean;
   profileError: string;
   refreshProfile: (force?: boolean) => Promise<void>;
+  /** 按 UID 查任意玩家名片（不改变已绑定 UID）。 */
+  lookupProfile: (uid: string) => Promise<PlayerProfile>;
 };
 
 type CollectionContextValue = {
@@ -1030,7 +1032,12 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     clearEggHistory,
   }), [eggHistory, eggHistoryError, selectEggHistoryEntry, deleteEggHistoryEntry, clearEggHistory]);
   const eggBreedResultsValue = useMemo<EggBreedResultsContextValue>(() => ({ breedResult, breedBusy, breedError }), [breedResult, breedBusy, breedError]);
-  const profileValue = useMemo<ProfileContextValue>(() => ({ profile, profileBusy, profileError, refreshProfile }), [profile, profileBusy, profileError, refreshProfile]);
+  const lookupProfile = useCallback(async (targetUid: string) => {
+    const auth = await credentials(false);
+    return queryPlayerProfile(auth, targetUid.trim());
+  }, [credentials]);
+
+  const profileValue = useMemo<ProfileContextValue>(() => ({ profile, profileBusy, profileError, refreshProfile, lookupProfile }), [profile, profileBusy, profileError, refreshProfile, lookupProfile]);
 
   const worldValue = useMemo<WorldContextValue>(() => ({ ready, uid, world, worldBusy, worldError, refreshWorld }), [ready, uid, world, worldBusy, worldError, refreshWorld]);
 

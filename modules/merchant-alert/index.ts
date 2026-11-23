@@ -62,6 +62,16 @@ export type MerchantAlertNativeResult = {
   reason?: string;
 };
 
+export type MerchantWidgetPayload = {
+  /** 下一轮刷新时间（毫秒时间戳） */
+  nextRefreshAt?: number;
+  /** 例如「第 4 轮 · 20:00–00:00」 */
+  roundLabel: string;
+  /** 本轮命中的稀有商品名 */
+  rares: string[];
+  updatedAt?: number;
+};
+
 export type MerchantAlertConfigure = {
   apiKey: string;
   userIdentifier: string;
@@ -86,6 +96,7 @@ type MerchantAlertNativeModule = {
   openNotificationSettings(): boolean;
   isBatteryOptimizationIgnored(): boolean;
   openBatterySettings(): boolean;
+  updateMerchantWidget(payload: MerchantWidgetPayload): boolean;
 };
 
 export const EMPTY_ALERT_STATUS: MerchantAlertNativeStatus = {
@@ -205,6 +216,16 @@ export function openBatterySettings(): void {
     nativeModule.openBatterySettings();
   } catch {
     // 设置页不可用时不阻塞界面。
+  }
+}
+
+/** 把本轮商品与刷新时间推给桌面小组件。 */
+export function updateMerchantWidget(payload: MerchantWidgetPayload): void {
+  if (!nativeModule || Platform.OS !== 'android') return;
+  try {
+    nativeModule.updateMerchantWidget(payload);
+  } catch {
+    // 小组件不可用（未添加/被系统移除）时忽略。
   }
 }
 

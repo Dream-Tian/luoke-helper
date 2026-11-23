@@ -29,6 +29,8 @@ export default function RootLayout() {
               <Stack.Screen name="world" />
               <Stack.Screen name="egg-results" />
               <Stack.Screen name="egg-query" />
+              <Stack.Screen name="search" />
+              <Stack.Screen name="player-card" />
               <Stack.Screen name="egg-history" />
               <Stack.Screen name="size-guide" />
               <Stack.Screen name="breed-results" />

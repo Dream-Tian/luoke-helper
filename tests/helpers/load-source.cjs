@@ -17,7 +17,7 @@ module.exports = function createLoader(globals = {}, overrides = {}) {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, esModuleInterop: true },
     }).outputText;
     vm.runInNewContext(source, {
-      URL, AbortController, Date, setTimeout, clearTimeout, ...globals,
+      URL, URLSearchParams, AbortController, Date, setTimeout, clearTimeout, ...globals,
       module: sourceModule, exports: sourceModule.exports,
       require: (dependency) => dependency in overrides ? overrides[dependency]
         : dependency.startsWith('.') ? load(path.relative(path.resolve(__dirname, '../../src'), path.resolve(path.dirname(resolved), dependency))) : require(dependency),

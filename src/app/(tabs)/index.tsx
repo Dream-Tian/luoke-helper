@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
-import { BellIcon, BreedIcon, EggGlyph, GlassIcon, HistoryIcon, NewsIcon, RefreshIcon, SceneIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
+import { BellIcon, BreedIcon, EggGlyph, GlassIcon, HistoryIcon, NewsIcon, PlayerCardIcon, RefreshIcon, SceneIcon, SearchIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
 import { useDashboardData } from '../../context/AppContext';
 import { useMerchantAlert } from '../../context/MerchantAlertContext';
 import { MerchantGood } from '../../rocom';
@@ -215,6 +215,7 @@ export default function DashboardScreen() {
               <FeatureTile label="家园信息" onPress={() => router.push('/home')}><HomeFeatureIcon size={26} /></FeatureTile>
               <FeatureTile label="场景详情" tile="mint" onPress={() => router.push('/home-scene')}><SceneIcon size={26} /></FeatureTile>
               <FeatureTile label="世界信息" tile="lilac" onPress={() => router.push('/world')}><WorldIcon size={26} /></FeatureTile>
+              <FeatureTile label="玩家名片" tile="mint" onPress={() => router.push('/player-card')}><PlayerCardIcon size={26} /></FeatureTile>
               <FeatureTile label="可繁殖查询" tile="mint" onPress={() => router.push('/breed-results')}><BreedIcon size={26} /></FeatureTile>
               <FeatureTile label="蛋体型" tile="cream" onPress={() => router.push('/size-guide')}><SizeIcon size={26} /></FeatureTile>
               <FeatureTile label="查蛋鉴定" tile="mint" onPress={() => router.push('/egg-query')}><EggGlyph size={26} /></FeatureTile>
@@ -222,6 +223,7 @@ export default function DashboardScreen() {
               <FeatureTile label="炫彩统计" tile="cream" onPress={() => router.push('/glass-stats')}><GlassIcon size={26} /></FeatureTile>
               <FeatureTile label="公告活动" tile="lilac" onPress={() => router.push('/news')}><NewsIcon size={26} /></FeatureTile>
               <FeatureTile label="兑换码" tile="cream" onPress={() => router.push('/redeem-codes')}><TicketIcon size={26} /></FeatureTile>
+              <FeatureTile label="全局搜索" tile="lilac" onPress={() => router.push('/search')}><SearchIcon size={26} /></FeatureTile>
             </View>
           </Panel>
 

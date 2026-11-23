@@ -9,6 +9,12 @@
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
   <application>
     <receiver android:name=".MerchantAlarmReceiver" android:exported="false" />
+    <receiver android:name=".MerchantWidgetProvider" android:exported="true">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/merchant_widget_info" />
+    </receiver>
     <receiver android:name=".MerchantBootReceiver" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />
