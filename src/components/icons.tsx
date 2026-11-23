@@ -145,6 +145,17 @@ export function RefreshIcon({ size, color, strokeWidth = 1.9 }: IconProps) {
   );
 }
 
+export function ArrowUpIcon({ size = 18, color, strokeWidth = 2 }: IconProps) {
+  return <Base size={size} color={color} strokeWidth={strokeWidth}><Path d="M12 19V5" /><Path d="m5 12 7-7 7 7" /></Base>;
+}
+
+export function CalendarIcon({ size = 18, color, strokeWidth = 1.7 }: IconProps) {
+  return <Base size={size} color={color} strokeWidth={strokeWidth}>
+    <Rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+    <Path d="M8 3.5V7M16 3.5V7M3.5 10h17" />
+  </Base>;
+}
+
 export function HistoryIcon({ size = 18, color, strokeWidth = 1.7 }: IconProps) {
   return (
     <Base size={size} color={color} strokeWidth={strokeWidth}>

@@ -72,7 +72,7 @@ export function ActionButton({
   );
 }
 
-export function PageHeader({ title, back = false, onSettings, compactSettings = false }: { title: string; back?: boolean; onSettings?: () => void; compactSettings?: boolean }) {
+export function PageHeader({ title, back = false, onSettings, compactSettings = false, action }: { title: string; back?: boolean; onSettings?: () => void; compactSettings?: boolean; action?: React.ReactNode }) {
   const styles = useThemedStyles(makeStyles);
   // 深链或冷启动直接落在该页时，导航栈里没有上一页，router.back() 会变成静默空操作，表现为“返回按钮点不动”。兜底回首页。
   const goBack = () => {
@@ -95,6 +95,8 @@ export function PageHeader({ title, back = false, onSettings, compactSettings = 
             <MoreDots size={compactSettings ? 18 : 22} compact={compactSettings} />
           </Pressable>
         </View>
+      ) : action ? (
+        <View style={styles.headerActionSlot}>{action}</View>
       ) : <View style={styles.headerSpacer} />}
     </View>
   );

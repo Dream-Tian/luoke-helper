@@ -1,8 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, EmptyState, Page, PageHeader, Panel } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
-import { ChevronRight, HistoryIcon } from '../components/icons';
+import { ArrowUpIcon, CalendarIcon, ChevronRight, HistoryIcon } from '../components/icons';
+import { MerchantCalendar } from '../components/MerchantCalendar';
+import { beijingDayKey } from '../merchant-calendar';
+
 import { loadMerchantHistory, syncMerchantHistory } from '../merchant-history-storage';
 import { matchWatchedGoods } from '../merchant-alert';
 import { MerchantRound, MerchantStatsRange, merchantStats } from '../merchant-history';
@@ -62,6 +66,12 @@ export default function MerchantHistoryScreen() {
   const [now, setNow] = useState(() => Date.now());
   const [syncing, setSyncing] = useState(false);
   const [visibleDays, setVisibleDays] = useState(7);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState('');
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [showTop, setShowTop] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const insets = useSafeAreaInsets();
   const alive = useRef(true);
 
   const sync = useCallback(async (force: boolean) => {
@@ -108,19 +118,51 @@ export default function MerchantHistoryScreen() {
     return result;
   }, [now, rounds]);
 
-  const visibleGroups = useMemo(() => groups.slice(0, visibleDays), [groups, visibleDays]);
-  const loadMore = () => setVisibleDays((count) => Math.min(count + 7, groups.length));
+  const markedDays = useMemo(() => new Set(groups.map((group) => group.key)), [groups]);
+  const filteredGroups = useMemo(() => (selectedDay ? groups.filter((group) => group.key === selectedDay) : groups), [groups, selectedDay]);
+  const visibleGroups = useMemo(() => filteredGroups.slice(0, visibleDays), [filteredGroups, visibleDays]);
+  const loadMore = () => setVisibleDays((count) => Math.min(count + 7, filteredGroups.length));
+  const backToTop = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
+  const selectDay = (day: string) => {
+    setSelectedDay(day);
+    setVisibleDays(7);
+    setCalendarOpen(false);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
+  };
+  const clearDay = () => {
+    setSelectedDay(null);
+    setVisibleDays(7);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
+  };
+  const selectedLabel = selectedDay ? groups.find((group) => group.key === selectedDay)?.label ?? selectedDay : '';
+  const todayKey = beijingDayKey(now);
+  const openCalendar = () => {
+    setCalendarMonth((selectedDay ?? groups[0]?.key ?? todayKey).slice(0, 7));
+    setCalendarOpen(true);
+  };
 
   return (
     <Page>
-      <PageHeader title="远行商人记录" back />
+      <PageHeader title="远行商人记录" back action={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="按日期筛选"
+          accessibilityState={{ expanded: calendarOpen }}
+          hitSlop={8}
+          onPress={openCalendar}
+          style={({ pressed }) => [styles.headerButton, selectedDay && styles.headerButtonActive, pressed && styles.headerButtonPressed]}>
+          <CalendarIcon size={18} />
+        </Pressable>
+      } />
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void sync(true)} tintColor={colors.primary} colors={[colors.primary]} />}
         onScroll={({ nativeEvent }) => {
           const { contentOffset, layoutMeasurement, contentSize } = nativeEvent;
-          if (visibleDays < groups.length && contentOffset.y + layoutMeasurement.height >= contentSize.height - 360) loadMore();
+          setShowTop(contentOffset.y > 520);
+          if (visibleDays < filteredGroups.length && contentOffset.y + layoutMeasurement.height >= contentSize.height - 360) loadMore();
         }}
         scrollEventThrottle={120}>
         <Panel variant="hero" style={styles.statPanel}>
@@ -156,6 +198,15 @@ export default function MerchantHistoryScreen() {
           </View> : null}
         </Panel>
 
+        {selectedDay ? (
+          <View style={styles.filterBar}>
+            <Text style={styles.filterText}>筛选：{selectedLabel}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="清除日期筛选" onPress={clearDay} hitSlop={8}>
+              <Text style={styles.filterClear}>清除</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {rounds === null ? null : groups.length ? visibleGroups.map((group) => (
           <Panel key={group.key} style={styles.dayPanel}>
             <Text style={styles.dayLabel}>{group.label}</Text>
@@ -183,23 +234,55 @@ export default function MerchantHistoryScreen() {
           <Panel style={styles.emptyPanel}>
             <EmptyState
               icon={<HistoryIcon size={38} />}
-              title="还没有商人记录"
-              hint="打开首页、远行商人出摊后会自动记录每天四轮的商品。"
+              title={selectedDay ? "这一天没有记录" : "还没有商人记录"}
+              hint={selectedDay ? "换一天看看，或清除日期筛选。" : "打开首页、远行商人出摊后会自动记录每天四轮的商品。"}
             />
           </Panel>
         )}
-        {rounds !== null && visibleDays < groups.length ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`显示更多，还有 ${groups.length - visibleDays} 天`} onPress={loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.loadMorePressed]}>
-            <Text style={styles.loadMoreText}>显示更多 · 还有 {groups.length - visibleDays} 天</Text>
+        {rounds !== null && visibleDays < filteredGroups.length ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`显示更多，还有 ${filteredGroups.length - visibleDays} 天`} onPress={loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.loadMorePressed]}>
+            <Text style={styles.loadMoreText}>显示更多 · 还有 {filteredGroups.length - visibleDays} 天</Text>
           </Pressable>
         ) : null}
       </ScrollView>
+
+      {showTop ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="回到顶部"
+          onPress={backToTop}
+          style={({ pressed }) => [styles.fab, { bottom: Math.max(insets.bottom, 12) + 12 }, pressed && styles.fabPressed]}>
+          <ArrowUpIcon size={19} />
+        </Pressable>
+      ) : null}
+
+      <MerchantCalendar
+        visible={calendarOpen}
+        selected={selectedDay}
+        month={calendarMonth || todayKey.slice(0, 7)}
+        onMonthChange={setCalendarMonth}
+        today={todayKey}
+        marked={markedDays}
+        earliest={groups[groups.length - 1]?.key ?? null}
+        latest={groups[0]?.key ?? null}
+        onSelect={selectDay}
+        onClear={clearDay}
+        onClose={() => setCalendarOpen(false)}
+      />
     </Page>
   );
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   content: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 24, gap: 10 },
+  headerButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line },
+  headerButtonActive: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
+  headerButtonPressed: { opacity: 0.7 },
+  filterBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
+  filterText: { color: t.colors.ink, fontSize: font.label, fontWeight: '800' },
+  filterClear: { color: t.colors.primary, fontSize: font.label, fontWeight: '800' },
+  fab: { position: 'absolute', right: 16, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, ...t.shadows.overlay },
+  fabPressed: { opacity: 0.7 },
   statPanel: { padding: 12 },
   statHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   statTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
