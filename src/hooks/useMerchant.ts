@@ -4,7 +4,6 @@ import * as SecureStore from 'expo-secure-store';
 import { Credentials, getMerchantInfo, MerchantSnapshot } from '../rocom';
 import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, MERCHANT_RETRY_MS, MerchantCache, merchantPeriod, readMerchantCache } from '../merchant';
 import { recordMerchantHistory } from '../merchant-history-storage';
-import { matchWatchedGoods } from '../merchant-alert';
 import { updateMerchantWidget } from '../../modules/merchant-alert';
 
 export function useMerchant(enabled: boolean, credentials: (withToken?: boolean) => Promise<Credentials>) {
@@ -25,12 +24,14 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
   useEffect(() => {
     if (!merchant) return;
     const period = merchantPeriod();
-    const rares = [...new Set(merchant.goods.filter((good) => matchWatchedGoods([good]).keywords.length > 0).map((good) => good.name))];
     updateMerchantWidget({
-      nextRefreshAt: merchant.nextRefreshAt ?? (period.round > 0 ? period.end : undefined),
       roundLabel: period.round > 0 ? `第 ${period.round} 轮 · ${clock(period.start)}–${clock(period.end)}` : '等待营业',
-      rares,
-      updatedAt: merchant.fetchedAt ? Date.parse(merchant.fetchedAt) : Date.now(),
+      goods: merchant.goods.map((good) => ({
+        name: good.name,
+        price: good.price === undefined || good.price === null
+          ? (good.category && good.category !== '道具' ? good.category : '')
+          : String(good.price),
+      })),
     });
   }, [merchant]);
 

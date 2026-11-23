@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="merchant_widget_description">远行商人刷新倒计时与本轮稀有商品</string>
+  <string name="merchant_widget_description">远行商人本轮商品</string>
 </resources>

@@ -12,7 +12,7 @@ type EggQueryInput = { height: string; weight: string; pool: EggPoolFilter };
 // 中文输入法可能把小数点打成全角「。」或「．」，统一成 ASCII 句点。
 const asciiDecimal = (value: string) => value.replace(/[。．]/g, '.');
 
-export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQueryInput; onSuccess?: () => void }) {
+export function EggQueryPanel({ initialQuery, onSuccess, onInputsChange }: { initialQuery?: EggQueryInput; onSuccess?: () => void; onInputsChange?: (inputs: EggQueryInput) => void }) {
   const styles = useThemedStyles(makeStyles);
   const { queryEgg, eggBusy, eggError, eggProgress } = useDashboardData();
   const { eggHistory } = useEggHistory();
@@ -49,16 +49,16 @@ export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQ
       <View style={styles.inputRow}>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>蛋身高 / m</Text>
-          <TextInput value={height} onChangeText={(value) => setHeight(asciiDecimal(value))} editable={!eggBusy} style={[styles.input, focused === 'height' && styles.inputFocused]} placeholder="例如 0.23" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="next" accessibilityLabel="孵蛋身高，米" onFocus={() => setFocused('height')} onBlur={() => setFocused(null)} />
+          <TextInput value={height} onChangeText={(value) => { const next = asciiDecimal(value); setHeight(next); onInputsChange?.({ height: next, weight, pool }); }} editable={!eggBusy} style={[styles.input, focused === 'height' && styles.inputFocused]} placeholder="例如 0.23" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="next" accessibilityLabel="孵蛋身高，米" onFocus={() => setFocused('height')} onBlur={() => setFocused(null)} />
         </View>
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>蛋体重 / kg</Text>
-          <TextInput value={weight} onChangeText={(value) => setWeight(asciiDecimal(value))} editable={!eggBusy} style={[styles.input, focused === 'weight' && styles.inputFocused]} placeholder="例如 1.28" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="search" onSubmitEditing={() => void submit()} accessibilityLabel="孵蛋体重，千克" onFocus={() => setFocused('weight')} onBlur={() => setFocused(null)} />
+          <TextInput value={weight} onChangeText={(value) => { const next = asciiDecimal(value); setWeight(next); onInputsChange?.({ height, weight: next, pool }); }} editable={!eggBusy} style={[styles.input, focused === 'weight' && styles.inputFocused]} placeholder="例如 1.28" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="search" onSubmitEditing={() => void submit()} accessibilityLabel="孵蛋体重，千克" onFocus={() => setFocused('weight')} onBlur={() => setFocused(null)} />
         </View>
       </View>
       <View style={styles.poolRow}>
         {eggPoolOptions.map((option) => (
-          <Chip key={option.key} label={option.label} selected={pool === option.key} disabled={eggBusy} onPress={() => setPool(option.key)} />
+          <Chip key={option.key} label={option.label} selected={pool === option.key} disabled={eggBusy} onPress={() => { setPool(option.key); onInputsChange?.({ height, weight, pool: option.key }); }} />
         ))}
       </View>
       {eggError ? <Text accessibilityRole="alert" style={styles.errorText}>{eggError}</Text> : null}

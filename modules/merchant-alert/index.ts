@@ -62,14 +62,17 @@ export type MerchantAlertNativeResult = {
   reason?: string;
 };
 
+export type MerchantWidgetGood = {
+  name: string;
+  /** 价格文本，没有价格时传空字符串 */
+  price?: string;
+};
+
 export type MerchantWidgetPayload = {
-  /** 下一轮刷新时间（毫秒时间戳） */
-  nextRefreshAt?: number;
   /** 例如「第 4 轮 · 20:00–00:00」 */
   roundLabel: string;
-  /** 本轮命中的稀有商品名 */
-  rares: string[];
-  updatedAt?: number;
+  /** 本轮全部商品 */
+  goods: MerchantWidgetGood[];
 };
 
 export type MerchantAlertConfigure = {

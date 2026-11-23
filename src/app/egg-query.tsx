@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { EggGlyph, EmptyState, Page, PageHeader, Panel } from '../components/ui';
 import { EggGridCard, EggListRow } from '../components/EggMatchViews';
 import { EggQueryPanel } from '../components/EggQueryPanel';
@@ -8,10 +9,26 @@ import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ResultsList } from '../components/ResultsList';
 import { beginEntrance } from '../components/motion';
 
+function inputKey(inputs: { height: string; weight: string; pool: string }): string {
+  return `${inputs.height.trim()}|${inputs.weight.trim()}|${inputs.pool}`;
+}
+
 export default function EggQueryScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { eggResult, eggBusy } = useEggResults();
+  const params = useLocalSearchParams<{ height?: string; weight?: string; pool?: string }>();
+  const initialInputs = useMemo(() => ({
+    height: typeof params.height === 'string' ? params.height : '',
+    weight: typeof params.weight === 'string' ? params.weight : '',
+    pool: (params.pool === 'normal' || params.pool === 'same_ride' || params.pool === 'magic' ? params.pool : 'all') as 'all' | 'normal' | 'same_ride' | 'magic',
+  }), [params.height, params.pool, params.weight]);
+  const [inputs, setInputs] = useState(initialInputs);
+  const [resultKey, setResultKey] = useState<string | null>(() => (
+    initialInputs.height.trim() && initialInputs.weight.trim() ? inputKey(initialInputs) : null
+  ));
+  // 只有输入框里还是这次查询的参数时才展示结果；清空或改动输入后旧结果自动隐藏。
+  const visibleResult = eggResult && resultKey && inputKey(inputs) === resultKey && inputs.height.trim() && inputs.weight.trim() ? eggResult : null;
   const [viewMode, setViewMode] = useState<'卡片' | '列表'>('卡片');
   const [showSize, setShowSize] = useState(true);
   const [gridWidth, setGridWidth] = useState(330);
@@ -21,13 +38,13 @@ export default function EggQueryScreen() {
   const targetCardWidth = Math.max(84, previousCardWidth / 2);
   const columns = Math.max(1, Math.floor((gridWidth + 9) / (targetCardWidth + 9)));
   const cardWidth = Math.floor((gridWidth - (columns - 1) * 9) / columns);
-  const matches = eggResult?.matches || [];
+  const matches = visibleResult?.matches || [];
 
   useEffect(() => {
     // 新查询结果到达时打开进场动画窗口；结果直接留在当前页。
-    if (eggResult && (!prevHadResult.current || prevHadResult.current !== eggResult)) beginEntrance(900);
-    prevHadResult.current = eggResult;
-  }, [eggResult]);
+    if (visibleResult && (!prevHadResult.current || prevHadResult.current !== visibleResult)) beginEntrance(900);
+    prevHadResult.current = visibleResult;
+  }, [visibleResult]);
 
   return (
     <Page>
@@ -44,11 +61,11 @@ export default function EggQueryScreen() {
           contentContainerStyle={styles.scrollContent}
           onLayout={(event) => setGridWidth(Math.max(1, event.nativeEvent.layout.width - 48))}
           header={<View style={styles.headerContent}>
-            <EggQueryPanel />
-            {eggResult ? <>
+            <EggQueryPanel initialQuery={initialInputs} onInputsChange={setInputs} onSuccess={() => setResultKey(inputKey(inputs))} />
+            {visibleResult ? <>
               <Panel variant="hero" style={styles.summary}>
                 <Text style={styles.summaryTitle}>找到 {matches.length} 个候选结果</Text>
-                <Text style={styles.summarySubtitle}>{eggResult.sourceLabel}</Text>
+                <Text style={styles.summarySubtitle}>{visibleResult.sourceLabel}</Text>
                 <View style={styles.sizeControl}>
                   <Text style={styles.sizeControlText}>大块头 / 小不点推测</Text>
                   <Switch value={showSize} onValueChange={setShowSize} trackColor={{ false: colors.line, true: colors.primaryBorder }} thumbColor={showSize ? colors.primary : '#fff'} ios_backgroundColor={colors.line} accessibilityLabel="显示大块头或小不点推测" />
@@ -72,14 +89,14 @@ export default function EggQueryScreen() {
               </View>
             </> : null}
           </View>}
-          empty={eggResult ? <View style={[styles.resultRow, styles.emptyRow]}>
+          empty={visibleResult ? <View style={[styles.resultRow, styles.emptyRow]}>
             <EmptyState icon={<EggGlyph size={40} />} title="没有匹配到候选精灵" hint="请核对输入或切换蛋的筛选条件。" />
           </View> : (
             <Panel style={styles.noResults}>
               <EmptyState icon={<EggGlyph size={40} />} title={eggBusy ? '正在查询' : '还没有查蛋结果'} hint={eggBusy ? '查询完成后将在这里显示结果。' : '在上方输入蛋的身高和体重即可查询。'} />
             </Panel>
           )}
-          footer={eggResult ? <><View style={styles.resultsBottom} /><Text style={styles.notice}>{eggResult.notice}</Text></> : undefined}
+          footer={visibleResult ? <><View style={styles.resultsBottom} /><Text style={styles.notice}>{visibleResult.notice}</Text></> : undefined}
         />
       </KeyboardAvoidingView>
     </Page>

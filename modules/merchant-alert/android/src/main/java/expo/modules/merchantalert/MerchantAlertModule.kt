@@ -48,11 +48,14 @@ class MerchantAlertConfigureOptions : Record {
   @Field var durationMinutes: Double? = null
 }
 
+class MerchantWidgetGood(
+  @Field val name: String = "",
+  @Field val price: String = ""
+) : Record
+
 class MerchantWidgetPayload(
-  @Field val nextRefreshAt: Double? = null,
   @Field val roundLabel: String = "",
-  @Field val rares: List<String> = emptyList(),
-  @Field val updatedAt: Double? = null
+  @Field val goods: List<MerchantWidgetGood> = emptyList()
 ) : Record
 
 class MerchantAlertModule : Module() {
@@ -251,10 +254,8 @@ class MerchantAlertModule : Module() {
       val context = appContext.reactContext ?: return@Function false
       MerchantWidgetStore.save(
         context,
-        payload.nextRefreshAt?.toLong() ?: 0L,
         payload.roundLabel,
-        payload.rares.filter { it.isNotBlank() },
-        payload.updatedAt?.toLong() ?: System.currentTimeMillis()
+        payload.goods.filter { it.name.isNotBlank() }.map { MerchantWidgetStore.Good(it.name, it.price) }
       )
       MerchantWidgetProvider.refresh(context)
       true

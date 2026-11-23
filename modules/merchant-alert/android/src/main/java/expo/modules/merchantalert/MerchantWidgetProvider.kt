@@ -6,42 +6,45 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** 桌面小组件的数据：由 JS 或后台检查在拿到本轮商品后写入。 */
 internal object MerchantWidgetStore {
   private const val PREFS = "merchant-widget-v1"
-  private const val KEY_NEXT = "nextRefreshAt"
   private const val KEY_LABEL = "roundLabel"
-  private const val KEY_RARES = "rares"
-  private const val KEY_UPDATED = "updatedAt"
+  private const val KEY_GOODS = "goods"
 
-  data class Data(val nextRefreshAt: Long, val roundLabel: String, val rares: List<String>, val updatedAt: Long)
+  data class Good(val name: String, val price: String)
 
-  fun save(context: Context, nextRefreshAt: Long, roundLabel: String, rares: List<String>, updatedAt: Long = System.currentTimeMillis()) {
+  data class Data(val roundLabel: String, val goods: List<Good>)
+
+  fun save(context: Context, roundLabel: String, goods: List<Good>) {
+    val array = JSONArray()
+    goods.forEach { good ->
+      array.put(JSONObject().put("name", good.name).put("price", good.price))
+    }
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-      .putLong(KEY_NEXT, nextRefreshAt)
       .putString(KEY_LABEL, roundLabel)
-      .putString(KEY_RARES, rares.joinToString("\n"))
-      .putLong(KEY_UPDATED, updatedAt)
+      .putString(KEY_GOODS, array.toString())
       .apply()
   }
 
   fun load(context: Context): Data? {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    if (!prefs.contains(KEY_UPDATED)) return null
-    val rares = prefs.getString(KEY_RARES, "").orEmpty().split("\n").filter { it.isNotBlank() }
-    return Data(
-      nextRefreshAt = prefs.getLong(KEY_NEXT, 0L),
-      roundLabel = prefs.getString(KEY_LABEL, "").orEmpty(),
-      rares = rares,
-      updatedAt = prefs.getLong(KEY_UPDATED, 0L)
-    )
+    val raw = prefs.getString(KEY_GOODS, null) ?: return null
+    val goods = mutableListOf<Good>()
+    runCatching {
+      val array = JSONArray(raw)
+      for (index in 0 until array.length()) {
+        val item = array.optJSONObject(index) ?: continue
+        val name = item.optString("name").trim()
+        if (name.isNotEmpty()) goods.add(Good(name, item.optString("price").trim()))
+      }
+    }
+    return Data(prefs.getString(KEY_LABEL, "").orEmpty(), goods)
   }
 }
 
@@ -53,6 +56,16 @@ class MerchantWidgetProvider : AppWidgetProvider() {
   }
 
   companion object {
+    private val ROWS = intArrayOf(
+      R.id.merchant_widget_row_1, R.id.merchant_widget_row_2, R.id.merchant_widget_row_3
+    )
+    private val NAMES = intArrayOf(
+      R.id.merchant_widget_name_1, R.id.merchant_widget_name_2, R.id.merchant_widget_name_3
+    )
+    private val PRICES = intArrayOf(
+      R.id.merchant_widget_price_1, R.id.merchant_widget_price_2, R.id.merchant_widget_price_3
+    )
+
     fun refresh(context: Context) {
       val manager = AppWidgetManager.getInstance(context)
       val ids = manager.getAppWidgetIds(ComponentName(context, MerchantWidgetProvider::class.java))
@@ -64,32 +77,31 @@ class MerchantWidgetProvider : AppWidgetProvider() {
     private fun build(context: Context): RemoteViews {
       val views = RemoteViews(context.packageName, R.layout.merchant_widget)
       val data = MerchantWidgetStore.load(context)
-      if (data == null) {
-        views.setTextViewText(R.id.merchant_widget_round, "打开 App 同步本轮商品")
-        views.setTextViewText(R.id.merchant_widget_rares, "同步后显示稀有商品")
-        views.setViewVisibility(R.id.merchant_widget_chrono, View.GONE)
-        views.setViewVisibility(R.id.merchant_widget_waiting, View.VISIBLE)
-        attachLaunch(context, views)
-        return views
-      }
+      val goods = data?.goods.orEmpty()
 
-      views.setTextViewText(R.id.merchant_widget_round, data.roundLabel.ifBlank { "本轮商品" })
-      val stamp = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(data.updatedAt))
-      views.setTextViewText(R.id.merchant_widget_updated, "更新于 $stamp")
+      val label = data?.roundLabel?.ifBlank { "本轮商品" } ?: "打开 App 同步本轮商品"
       views.setTextViewText(
-        R.id.merchant_widget_rares,
-        if (data.rares.isEmpty()) "本轮没有稀有商品" else data.rares.joinToString(" · ")
+        R.id.merchant_widget_round,
+        if (goods.size > ROWS.size) "$label · 共 ${goods.size} 件" else label
       )
-
-      val remaining = data.nextRefreshAt - System.currentTimeMillis()
-      if (remaining > 0) {
-        views.setChronometerCountDown(R.id.merchant_widget_chrono, true)
-        views.setChronometer(R.id.merchant_widget_chrono, SystemClock.elapsedRealtime() + remaining, null, true)
-        views.setViewVisibility(R.id.merchant_widget_chrono, View.VISIBLE)
-        views.setViewVisibility(R.id.merchant_widget_waiting, View.GONE)
+      if (goods.isEmpty()) {
+        views.setTextViewText(NAMES[0], "本轮暂无商品")
+        views.setTextViewText(PRICES[0], "")
+        views.setViewVisibility(ROWS[0], View.VISIBLE)
+        for (index in 1 until ROWS.size) views.setViewVisibility(ROWS[index], View.GONE)
+        views.setViewVisibility(R.id.merchant_widget_more, View.GONE)
       } else {
-        views.setViewVisibility(R.id.merchant_widget_chrono, View.GONE)
-        views.setViewVisibility(R.id.merchant_widget_waiting, View.VISIBLE)
+        for (index in ROWS.indices) {
+          if (index < goods.size) {
+            val good = goods[index]
+            views.setTextViewText(NAMES[index], good.name)
+            views.setTextViewText(PRICES[index], good.price)
+            views.setViewVisibility(ROWS[index], View.VISIBLE)
+          } else {
+            views.setViewVisibility(ROWS[index], View.GONE)
+          }
+        }
+        views.setViewVisibility(R.id.merchant_widget_more, View.GONE)
       }
 
       attachLaunch(context, views)

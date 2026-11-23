@@ -29,7 +29,7 @@ export default function EggHistoryScreen() {
 
   const openEntry = (entry: EggHistoryEntry) => {
     selectEggHistoryEntry(entry);
-    router.push('/egg-results');
+    router.push({ pathname: '/egg-query', params: { height: String(entry.result.heightMeters), weight: String(entry.result.weightKg), pool: entry.result.poolFilter } });
   };
 
   const confirmDelete = (entry: EggHistoryEntry) => {

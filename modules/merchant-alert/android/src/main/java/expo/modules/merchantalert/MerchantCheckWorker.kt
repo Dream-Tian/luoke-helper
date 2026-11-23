@@ -52,12 +52,10 @@ internal object MerchantChecker {
     }
     val matches = MerchantApi.rareMatches(goods)
     Log.i(tag, "round=${period.round} goods=${goods.size} rare=${matches.map { it.item.name }}")
-    val nextRefreshAt = if (period.round == 4) period.end + 8 * 60 * 60 * 1000L else period.end
     MerchantWidgetStore.save(
       context,
-      nextRefreshAt,
       "第 ${period.round} 轮 · ${MerchantClock.clock(period.start)}–${MerchantClock.clock(period.end)}",
-      matches.map { it.item.name }.distinct()
+      goods.distinctBy { it.name }.map { MerchantWidgetStore.Good(it.name, it.price ?: "") }
     )
     MerchantWidgetProvider.refresh(context)
     if (matches.isNotEmpty()) {

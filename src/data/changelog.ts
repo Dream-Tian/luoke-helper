@@ -7,6 +7,11 @@ export type ChangelogEntry = {
 /** 从新到旧；设置页「更新记录」按这个顺序展示。 */
 export const changelog: ChangelogEntry[] = [
   {
+    version: '1.6.0',
+    date: '2026-11-23',
+    notes: ['桌面小组件改为直接展示本轮全部商品与价格', '查蛋结果与输入框绑定：清空或改动输入后旧结果自动隐藏'],
+  },
+  {
     version: '1.5.0',
     date: '2026-11-23',
     notes: ['全局搜索支持通过链接带入关键词', '玩家名片支持通过链接带入 UID', '设置页「关于」可直接添加桌面小组件'],
