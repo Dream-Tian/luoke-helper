@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chip, EmptyState, Page, PageHeader, Panel } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { ChevronRight, HistoryIcon } from '../components/icons';
-import { loadMerchantHistory } from '../merchant-history-storage';
+import { loadMerchantHistory, syncMerchantHistory } from '../merchant-history-storage';
 import { matchWatchedGoods } from '../merchant-alert';
 import { MerchantRound, MerchantStatsRange, merchantStats } from '../merchant-history';
-import { font, radius, Theme, useThemedStyles } from '../theme';
+import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
 const HOUR = 60 * 60 * 1000;
 const SHANGHAI_OFFSET = 8 * HOUR;
@@ -55,25 +55,42 @@ type DayGroup = { key: string; label: string; rounds: MerchantRound[] };
 
 export default function MerchantHistoryScreen() {
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const [rounds, setRounds] = useState<MerchantRound[] | null>(null);
   const [range, setRange] = useState<MerchantStatsRange>('week');
   const [statsOpen, setStatsOpen] = useState(true);
   const [now, setNow] = useState(() => Date.now());
+  const [syncing, setSyncing] = useState(false);
+  const alive = useRef(true);
+
+  const sync = useCallback(async (force: boolean) => {
+    if (force) setSyncing(true);
+    try {
+      const result = await syncMerchantHistory(force);
+      if (!alive.current) return;
+      if (result.rounds) setRounds(result.rounds);
+      setNow(Date.now());
+    } finally {
+      if (alive.current && force) setSyncing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let alive = true;
+    alive.current = true;
     (async () => {
       try {
         const saved = await loadMerchantHistory();
-        if (alive) setRounds(saved);
+        if (alive.current) setRounds(saved);
       } catch {
-        if (alive) setRounds([]);
+        if (alive.current) setRounds([]);
       } finally {
-        if (alive) setNow(Date.now());
+        if (alive.current) setNow(Date.now());
       }
+      // 打开页面时自动补齐第三方提供的往期轮次（5 分钟内不重复请求）。
+      void sync(false);
     })();
-    return () => { alive = false; };
-  }, []);
+    return () => { alive.current = false; };
+  }, [sync]);
 
   const stats = useMemo(() => merchantStats(rounds ?? [], range, now), [range, rounds, now]);
 
@@ -93,7 +110,10 @@ export default function MerchantHistoryScreen() {
   return (
     <Page>
       <PageHeader title="远行商人记录" back />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void sync(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
         <Panel variant="hero" style={styles.statPanel}>
           <View style={styles.statHeading}>
             <Text style={styles.statTitle}>上架统计</Text>

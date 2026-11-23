@@ -9,8 +9,8 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const SHANGHAI_OFFSET = 8 * HOUR;
 
-/** 保留最近 60 天的四轮记录，足够统计当月，也不会让文件无限增长。 */
-export const MERCHANT_HISTORY_LIMIT = 240;
+/** 保留最近 100 天的四轮记录（约 400 轮），足够月度统计与翻往期，也不会让文件无限增长。 */
+export const MERCHANT_HISTORY_LIMIT = 400;
 
 export type MerchantHistoryGood = {
   name: string;
@@ -119,6 +119,36 @@ export function weekStart(now = Date.now()): number {
 export function monthStart(now = Date.now()): number {
   const date = new Date(now + SHANGHAI_OFFSET);
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) - SHANGHAI_OFFSET;
+}
+
+export type ExternalMerchantRound = { start: number; round: number; goods: { name: string }[] };
+
+/**
+ * 合并第三方往期记录：本机已有的轮次优先（带图片/价格），只补自己没有的；
+ * 未来轮次和不合法数据直接忽略。
+ */
+export function mergeExternalRounds(
+  rounds: MerchantRound[],
+  external: ExternalMerchantRound[],
+  now = Date.now(),
+): { rounds: MerchantRound[]; added: number } {
+  const byStart = new Map(rounds.map((round) => [round.start, round]));
+  let added = 0;
+  for (const item of external) {
+    if (!Number.isFinite(item.start) || item.start <= 0 || item.start > now) continue;
+    if (!Number.isInteger(item.round) || item.round < 1 || item.round > 4) continue;
+    if (!Array.isArray(item.goods) || !item.goods.length) continue;
+    if (byStart.has(item.start)) continue;
+    const goods = item.goods
+      .map((good) => ({ name: typeof good?.name === 'string' ? good.name.trim() : '' }))
+      .filter((good) => good.name);
+    if (!goods.length) continue;
+    byStart.set(item.start, { start: item.start, round: item.round, goods, recordedAt: now });
+    added += 1;
+  }
+  if (!added) return { rounds, added: 0 };
+  const merged = [...byStart.values()].sort((a, b) => b.start - a.start).slice(0, MERCHANT_HISTORY_LIMIT);
+  return { rounds: merged, added };
 }
 
 export function merchantStats(rounds: MerchantRound[], range: MerchantStatsRange, now = Date.now()): MerchantHistoryStats {

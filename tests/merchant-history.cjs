@@ -45,14 +45,14 @@ assert.equal(rounds[0].round, 2);
 
 // 上限：只保留最近 MERCHANT_HISTORY_LIMIT 轮。
 let many = [];
-for (let day = 0; day < 80; day += 1) {
+for (let day = 0; day < 130; day += 1) {
   for (const hour of [8, 12, 16, 20]) {
     const at = Date.UTC(2026, 8, 1 + day, hour - 8, 10);
     many = recordMerchantRound(many, { goods: goods('网兜球') }, at);
   }
 }
 assert.equal(many.length, MERCHANT_HISTORY_LIMIT);
-assert.equal(many[0].start, Date.UTC(2026, 8, 80, 20 - 8, 0), '保留最新一轮');
+assert.equal(many[0].start, Date.UTC(2026, 8, 130, 20 - 8, 0), '保留最新一轮');
 assert.ok(many.every((round, index) => index === 0 || round.start < many[index - 1].start), '按时间倒序');
 
 // —— 周 / 月起点（北京时间）——
