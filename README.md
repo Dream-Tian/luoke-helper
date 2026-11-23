@@ -64,6 +64,10 @@ npx eas-cli@latest build --platform ios --profile preview
 
 Android `preview` 产物为可侧载 APK。iOS 设备安装包需要 Apple 开发者签名配置；上架应用商店还需分别完成 Apple App Store 和 Google Play 的发布流程。
 
+## 版本号约定
+
+每次提交前执行 `npm run version:bump`：版本号升一个小版本（1.1.0 → 1.2.0，patch 归零）；每次 `git push` 前执行 `npm run version:major`：升一个大版本并把 minor/patch 归零（1.2.0 → 2.0.0）。脚本会同步 `package.json`、`app.json` 的 `expo.version` 与 `android.versionCode`，以及本地 `android/app/build.gradle` 的 `versionName`/`versionCode`（`versionCode = major*10000 + minor*100 + patch`，保证安装包可覆盖升级）。
+
 ## 凭证和数据
 
 - API Key 内置在自用安装包中，也保存在设备 SecureStore；“我的”右上角保留可选的游戏账号扫码登录。
