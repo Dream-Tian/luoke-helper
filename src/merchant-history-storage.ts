@@ -1,13 +1,14 @@
 import { File, Paths } from 'expo-file-system';
-import { MerchantRound, mergeExternalRounds, parseMerchantHistory, recordMerchantRound, serializeMerchantHistory } from './merchant-history';
-import { EXTERNAL_MERCHANT_HISTORY_TTL_MS, fetchExternalHistory, toExternalRounds } from './merchant-external';
+import { applyGoodIcons, collectGoodIcons, MerchantRound, mergeExternalRounds, parseMerchantHistory, recordMerchantRound, serializeMerchantHistory } from './merchant-history';
+import { fetchExternalHistory, toExternalRounds } from './merchant-external';
+import { loadGoodIconCache, resolveGoodIcons, saveGoodIconCache } from './merchant-good-icons';
+import privateConfig from './private-config.json';
 import type { MerchantSnapshot } from './rocom';
 
 // 商人轮次记录落在应用文档目录，体积小、随应用数据一起备份和清除。
 const FILE_NAME = 'merchant-history-v1.json';
 
 let cached: MerchantRound[] | null = null;
-let lastSyncAt = 0;
 
 function historyFile() {
   return new File(Paths.document, FILE_NAME);
@@ -59,28 +60,49 @@ export type MerchantHistorySync = {
 };
 
 /**
- * 用第三方「远行日历」补齐本机没有的往期轮次。自动同步有 5 分钟节流；
- * 下拉刷新传 force 可强制重拉。失败时保留本机记录并返回错误信息。
+ * 用第三方「远行日历」补齐本机没有的往期轮次和商品图标。
+ * 只在从未同步过时自动请求一次，之后都读本地；下拉刷新传 force 才重新拉取。
+ * 失败时保留本机记录并返回错误信息。
  */
 export async function syncMerchantHistory(force = false): Promise<MerchantHistorySync> {
   const current = await loadMerchantHistory();
-  if (!force && Date.now() - lastSyncAt < EXTERNAL_MERCHANT_HISTORY_TTL_MS) {
-    return { added: 0, rounds: current };
-  }
-  lastSyncAt = Date.now();
+  const cache = await loadGoodIconCache();
+  if (!force && cache.syncedAt && current.length) return { added: 0, rounds: current };
   try {
-    const records = await fetchExternalHistory(2);
-    const merged = mergeExternalRounds(current, toExternalRounds(records));
-    if (!merged.added) return { added: 0, rounds: current };
+    const records = await fetchExternalHistory();
+    if (!records.length) return { added: 0, rounds: current };
+    const localIcons = collectGoodIcons(current);
+    const external = toExternalRounds(records);
+    const missing = new Set<string>();
+    for (const round of external) {
+      for (const good of round.goods) {
+        if (!localIcons[good.name] && !cache.icons[good.name]) missing.add(good.name);
+      }
+    }
+    const fresh = missing.size ? await resolveGoodIcons([...missing], privateConfig.apiKey?.trim() ?? '') : {};
+    // 本机记录里的官方商品图优先，其次是本次/上次查到的 wiki 图标。
+    const icons = { ...fresh, ...cache.icons, ...localIcons };
+    const enriched = external.map((round) => ({
+      ...round,
+      goods: round.goods.map((good) => ({ ...good, image: icons[good.name] })),
+    }));
+    const merged = mergeExternalRounds(current, enriched);
+    const filled = applyGoodIcons(merged.rounds, icons);
+    if (merged.added || filled.changed) {
+      try {
+        await saveMerchantHistory(filled.rounds);
+        cached = filled.rounds;
+      } catch {
+        return { added: 0, rounds: current, error: '往期记录保存失败。' };
+      }
+    }
     try {
-      await saveMerchantHistory(merged.rounds);
-      cached = merged.rounds;
+      await saveGoodIconCache({ syncedAt: Date.now(), icons: { ...cache.icons, ...fresh, ...localIcons } });
     } catch {
-      return { added: 0, rounds: current, error: '往期记录保存失败。' };
+      // 图标缓存写失败不影响记录本身。
     }
     return { added: merged.added, rounds: cached ?? current };
   } catch (error) {
-    lastSyncAt = 0;
     return {
       added: 0,
       rounds: current,

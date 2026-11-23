@@ -9,8 +9,8 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const SHANGHAI_OFFSET = 8 * HOUR;
 
-/** 保留最近 100 天的四轮记录（约 400 轮），足够月度统计与翻往期，也不会让文件无限增长。 */
-export const MERCHANT_HISTORY_LIMIT = 400;
+/** 保留最近约 250 天的四轮记录（1000 轮），能存下第三方提供的全部 835 轮。 */
+export const MERCHANT_HISTORY_LIMIT = 1000;
 
 export type MerchantHistoryGood = {
   name: string;
@@ -119,6 +119,37 @@ export function weekStart(now = Date.now()): number {
 export function monthStart(now = Date.now()): number {
   const date = new Date(now + SHANGHAI_OFFSET);
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) - SHANGHAI_OFFSET;
+}
+
+/** 从已有记录里收集「商品名 → 图标」；同一个名字取最近一次带图标的记录。 */
+export function collectGoodIcons(rounds: MerchantRound[]): Record<string, string> {
+  const icons: Record<string, string> = {};
+  for (const round of rounds) {
+    for (const good of round.goods) {
+      if (good.image && !icons[good.name]) icons[good.name] = good.image;
+    }
+  }
+  return icons;
+}
+
+/** 给缺图标的商品补图标；已有图标不覆盖，没有任何变化时返回原数组。 */
+export function applyGoodIcons(
+  rounds: MerchantRound[],
+  icons: Record<string, string>,
+): { rounds: MerchantRound[]; changed: boolean } {
+  let changed = false;
+  const next = rounds.map((round) => {
+    let roundChanged = false;
+    const goods = round.goods.map((good) => {
+      if (good.image || !icons[good.name]) return good;
+      roundChanged = true;
+      return { ...good, image: icons[good.name] };
+    });
+    if (!roundChanged) return round;
+    changed = true;
+    return { ...round, goods };
+  });
+  return changed ? { rounds: next, changed } : { rounds, changed: false };
 }
 
 export type ExternalMerchantRound = { start: number; round: number; goods: { name: string }[] };

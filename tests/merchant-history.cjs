@@ -3,6 +3,8 @@ const loadSource = require('./helpers/load-source.cjs');
 
 const {
   MERCHANT_HISTORY_LIMIT,
+  applyGoodIcons,
+  collectGoodIcons,
   monthStart,
   merchantStats,
   parseMerchantHistory,
@@ -45,15 +47,28 @@ assert.equal(rounds[0].round, 2);
 
 // 上限：只保留最近 MERCHANT_HISTORY_LIMIT 轮。
 let many = [];
-for (let day = 0; day < 130; day += 1) {
+for (let day = 0; day < 300; day += 1) {
   for (const hour of [8, 12, 16, 20]) {
     const at = Date.UTC(2026, 8, 1 + day, hour - 8, 10);
     many = recordMerchantRound(many, { goods: goods('网兜球') }, at);
   }
 }
 assert.equal(many.length, MERCHANT_HISTORY_LIMIT);
-assert.equal(many[0].start, Date.UTC(2026, 8, 130, 20 - 8, 0), '保留最新一轮');
+assert.equal(many[0].start, Date.UTC(2026, 8, 300, 20 - 8, 0), '保留最新一轮');
 assert.ok(many.every((round, index) => index === 0 || round.start < many[index - 1].start), '按时间倒序');
+
+// —— 图标收集与回填 ——
+const ICON_ROUNDS = [
+  { start: BJ('2026-11-22T12:00:00'), round: 2, goods: [{ name: '国王球' }, { name: '网兜球', image: 'https://img/net.png' }], recordedAt: BJ('2026-11-22T12:05:00') },
+  { start: BJ('2026-11-22T08:00:00'), round: 1, goods: [{ name: '国王球', image: 'https://img/king.png' }], recordedAt: BJ('2026-11-22T08:05:00') },
+];
+const collected = collectGoodIcons(ICON_ROUNDS);
+assert.deepEqual(plain(collected), { '网兜球': 'https://img/net.png', '国王球': 'https://img/king.png' });
+const iconApplied = applyGoodIcons(ICON_ROUNDS, { '国王球': 'https://img/other.png', '网兜球': 'https://img/net2.png' });
+assert.equal(iconApplied.changed, true);
+assert.equal(iconApplied.rounds[0].goods[0].image, 'https://img/other.png', '缺图标的商品补上');
+assert.equal(iconApplied.rounds[0].goods[1].image, 'https://img/net.png', '已有图标不覆盖');
+assert.equal(applyGoodIcons(iconApplied.rounds, {}).rounds, iconApplied.rounds, '没变化时返回原数组');
 
 // —— 周 / 月起点（北京时间）——
 const sunday = BJ('2026-11-22T20:30:00');

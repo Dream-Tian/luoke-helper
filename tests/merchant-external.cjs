@@ -84,12 +84,12 @@ assert.equal(unchanged.rounds, local, '没有新轮次时保持原数组引用')
 
 // —— 上限：只保留最近 MERCHANT_HISTORY_LIMIT 轮 ——
 let many = [];
-for (let day = 0; day < 130; day += 1) {
+for (let day = 0; day < 300; day += 1) {
   for (const hour of [8, 12, 16, 20]) {
     many.push({ start: Date.UTC(2026, 6, 1 + day, hour - 8, 0), round: [8, 12, 16, 20].indexOf(hour) + 1, goods: [{ name: '网兜球' }] });
   }
 }
-const capped = mergeExternalRounds([], many, BJ('2026-11-23T18:00:00'));
+const capped = mergeExternalRounds([], many, BJ('2028-01-01T00:00:00'));
 assert.equal(capped.rounds.length, MERCHANT_HISTORY_LIMIT);
 assert.ok(capped.rounds.every((round, index) => index === 0 || round.start < capped.rounds[index - 1].start));
 

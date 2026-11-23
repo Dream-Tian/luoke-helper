@@ -3,8 +3,8 @@
 
 const BASE_URL = 'https://lkmerchant.online';
 const PAGE_SIZE = 200;
-/** 默认只取最近两页（约 100 天），够覆盖本机记录上限。 */
-const DEFAULT_PAGES = 2;
+/** 该站目前共 5 页（835 轮），一次拉全量后落盘，避免反复请求。 */
+const DEFAULT_PAGES = 5;
 const HOUR = 60 * 60 * 1000;
 const SHANGHAI_OFFSET = 8 * HOUR;
 
@@ -110,5 +110,4 @@ export async function fetchExternalHistory(pages = DEFAULT_PAGES): Promise<Exter
   return collected;
 }
 
-export const EXTERNAL_MERCHANT_HISTORY_TTL_MS = 5 * 60 * 1000;
 export { HOUR, SHANGHAI_OFFSET };

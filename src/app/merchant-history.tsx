@@ -61,6 +61,7 @@ export default function MerchantHistoryScreen() {
   const [statsOpen, setStatsOpen] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const [syncing, setSyncing] = useState(false);
+  const [visibleDays, setVisibleDays] = useState(7);
   const alive = useRef(true);
 
   const sync = useCallback(async (force: boolean) => {
@@ -107,13 +108,21 @@ export default function MerchantHistoryScreen() {
     return result;
   }, [now, rounds]);
 
+  const visibleGroups = useMemo(() => groups.slice(0, visibleDays), [groups, visibleDays]);
+  const loadMore = () => setVisibleDays((count) => Math.min(count + 7, groups.length));
+
   return (
     <Page>
       <PageHeader title="远行商人记录" back />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void sync(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
+        refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void sync(true)} tintColor={colors.primary} colors={[colors.primary]} />}
+        onScroll={({ nativeEvent }) => {
+          const { contentOffset, layoutMeasurement, contentSize } = nativeEvent;
+          if (visibleDays < groups.length && contentOffset.y + layoutMeasurement.height >= contentSize.height - 360) loadMore();
+        }}
+        scrollEventThrottle={120}>
         <Panel variant="hero" style={styles.statPanel}>
           <View style={styles.statHeading}>
             <Text style={styles.statTitle}>上架统计</Text>
@@ -147,7 +156,7 @@ export default function MerchantHistoryScreen() {
           </View> : null}
         </Panel>
 
-        {rounds === null ? null : groups.length ? groups.map((group) => (
+        {rounds === null ? null : groups.length ? visibleGroups.map((group) => (
           <Panel key={group.key} style={styles.dayPanel}>
             <Text style={styles.dayLabel}>{group.label}</Text>
             {group.rounds.map((round, index) => (
@@ -179,6 +188,11 @@ export default function MerchantHistoryScreen() {
             />
           </Panel>
         )}
+        {rounds !== null && visibleDays < groups.length ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`显示更多，还有 ${groups.length - visibleDays} 天`} onPress={loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.loadMorePressed]}>
+            <Text style={styles.loadMoreText}>显示更多 · 还有 {groups.length - visibleDays} 天</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </Page>
   );
@@ -199,6 +213,9 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   statUnit: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
   statLast: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
   dayPanel: { padding: 12 },
+  loadMore: { alignItems: 'center', paddingVertical: 14 },
+  loadMorePressed: { opacity: 0.6 },
+  loadMoreText: { color: t.colors.primary, fontSize: font.label, fontWeight: '800' },
   dayLabel: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
   roundRow: { marginTop: 10 },
   roundDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.line, paddingTop: 10 },
