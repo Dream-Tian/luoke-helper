@@ -151,7 +151,7 @@ export default function MerchantHistoryScreen() {
           hitSlop={8}
           onPress={openCalendar}
           style={({ pressed }) => [styles.headerButton, selectedDay && styles.headerButtonActive, pressed && styles.headerButtonPressed]}>
-          <CalendarIcon size={18} />
+          <CalendarIcon size={18} color={selectedDay ? colors.onPrimary : undefined} />
         </Pressable>
       } />
       <ScrollView
