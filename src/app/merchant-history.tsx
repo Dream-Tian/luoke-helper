@@ -240,8 +240,8 @@ export default function MerchantHistoryScreen() {
           </Panel>
         )}
         {rounds !== null && visibleDays < filteredGroups.length ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`显示更多，还有 ${filteredGroups.length - visibleDays} 天`} onPress={loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.loadMorePressed]}>
-            <Text style={styles.loadMoreText}>显示更多 · 还有 {filteredGroups.length - visibleDays} 天</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="显示更多" onPress={loadMore} style={({ pressed }) => [styles.loadMore, pressed && styles.loadMorePressed]}>
+            <Text style={styles.loadMoreText}>显示更多</Text>
           </Pressable>
         ) : null}
       </ScrollView>
