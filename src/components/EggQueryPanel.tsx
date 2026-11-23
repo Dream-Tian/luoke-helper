@@ -32,7 +32,7 @@ export function EggQueryPanel({ initialQuery, onSuccess }: { initialQuery?: EggQ
   return (
     <Panel style={styles.panel}>
       <SectionTitle
-        title="查蛋鉴定"
+        title="输入蛋数据"
         action={
           <Pressable
             accessibilityRole="button"
