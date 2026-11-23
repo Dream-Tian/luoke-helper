@@ -55,7 +55,7 @@ internal object MerchantChecker {
     MerchantWidgetStore.save(
       context,
       "第 ${period.round} 轮 · ${MerchantClock.clock(period.start)}–${MerchantClock.clock(period.end)}",
-      goods.distinctBy { it.name }.map { MerchantWidgetStore.Good(it.name, it.price ?: "") }
+      goods.distinctBy { it.name }.map { MerchantWidgetStore.Good(it.name, it.price ?: "", it.iconUrl ?: "") }
     )
     MerchantWidgetProvider.refresh(context)
     if (matches.isNotEmpty()) {

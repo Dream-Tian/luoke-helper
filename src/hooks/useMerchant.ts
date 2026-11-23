@@ -31,6 +31,7 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
         price: good.price === undefined || good.price === null
           ? (good.category && good.category !== '道具' ? good.category : '')
           : String(good.price),
+        iconUrl: good.image ?? '',
       })),
     });
   }, [merchant]);

@@ -64,8 +64,10 @@ export type MerchantAlertNativeResult = {
 
 export type MerchantWidgetGood = {
   name: string;
-  /** 价格文本，没有价格时传空字符串 */
+  /** 价格/分类文本，没有时传空字符串 */
   price?: string;
+  /** 商品图标 URL，小组件会异步下载并缓存 */
+  iconUrl?: string;
 };
 
 export type MerchantWidgetPayload = {

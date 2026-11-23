@@ -50,7 +50,8 @@ class MerchantAlertConfigureOptions : Record {
 
 class MerchantWidgetGood(
   @Field val name: String = "",
-  @Field val price: String = ""
+  @Field val price: String = "",
+  @Field val iconUrl: String = ""
 ) : Record
 
 class MerchantWidgetPayload(
@@ -255,7 +256,7 @@ class MerchantAlertModule : Module() {
       MerchantWidgetStore.save(
         context,
         payload.roundLabel,
-        payload.goods.filter { it.name.isNotBlank() }.map { MerchantWidgetStore.Good(it.name, it.price) }
+        payload.goods.filter { it.name.isNotBlank() }.map { MerchantWidgetStore.Good(it.name, it.price, it.iconUrl) }
       )
       MerchantWidgetProvider.refresh(context)
       true

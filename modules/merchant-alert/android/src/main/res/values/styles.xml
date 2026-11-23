@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="MerchantWidgetCell">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:gravity">center_horizontal</item>
+    <item name="android:paddingStart">2dp</item>
+    <item name="android:paddingEnd">2dp</item>
+  </style>
+
+  <style name="MerchantWidgetIcon">
+    <item name="android:layout_width">38dp</item>
+    <item name="android:layout_height">38dp</item>
+    <item name="android:scaleType">fitCenter</item>
+    <item name="android:background">@drawable/merchant_widget_icon_bg</item>
+    <item name="android:padding">4dp</item>
+  </style>
+
+  <style name="MerchantWidgetName">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">4dp</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:gravity">center</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:textColor">#202124</item>
+    <item name="android:textSize">10.5sp</item>
+  </style>
+
+  <style name="MerchantWidgetPrice">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">1dp</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:gravity">center</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:textColor">#9CA0A5</item>
+    <item name="android:textSize">9sp</item>
+    <item name="android:visibility">gone</item>
+  </style>
+</resources>

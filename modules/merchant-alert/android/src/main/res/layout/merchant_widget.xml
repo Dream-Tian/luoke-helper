@@ -4,126 +4,83 @@
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:orientation="vertical"
-  android:padding="12dp"
+  android:padding="14dp"
   android:background="@drawable/merchant_widget_bg">
 
-  <TextView
-    android:id="@+id/merchant_widget_title"
+  <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:maxLines="1"
-    android:text="远行商人"
-    android:textColor="#202124"
-    android:textSize="16sp"
-    android:textStyle="bold" />
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+      android:id="@+id/merchant_widget_title"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:maxLines="1"
+      android:text="远行商人"
+      android:textColor="#202124"
+      android:textSize="16sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/merchant_widget_count"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:textColor="#9CA0A5"
+      android:textSize="10sp" />
+  </LinearLayout>
 
   <TextView
     android:id="@+id/merchant_widget_round"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="2dp"
+    android:layout_marginTop="1dp"
     android:maxLines="1"
     android:text="等待同步"
     android:textColor="#6F7378"
-    android:textSize="11sp" />
+    android:textSize="10sp" />
 
   <LinearLayout
-    android:id="@+id/merchant_widget_row_1"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
-    android:background="@drawable/merchant_widget_row_bg"
-    android:paddingStart="10dp"
-    android:paddingEnd="10dp"
-    android:paddingTop="3dp"
-    android:paddingBottom="3dp"
-    android:gravity="center_vertical"
+    android:layout_marginTop="8dp"
+    android:baselineAligned="false"
     android:orientation="horizontal">
-    <TextView
-      android:id="@+id/merchant_widget_name_1"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:ellipsize="end"
-      android:maxLines="1"
-      android:textColor="#202124"
-      android:textSize="12.5sp" />
-    <TextView
-      android:id="@+id/merchant_widget_price_1"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
-      android:textColor="#6F7378"
-      android:textSize="11sp" />
-  </LinearLayout>
 
-  <LinearLayout
-    android:id="@+id/merchant_widget_row_2"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
-    android:background="@drawable/merchant_widget_row_bg"
-    android:paddingStart="10dp"
-    android:paddingEnd="10dp"
-    android:paddingTop="3dp"
-    android:paddingBottom="3dp"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
-    <TextView
-      android:id="@+id/merchant_widget_name_2"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:ellipsize="end"
-      android:maxLines="1"
-      android:textColor="#202124"
-      android:textSize="12.5sp" />
-    <TextView
-      android:id="@+id/merchant_widget_price_2"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
-      android:textColor="#6F7378"
-      android:textSize="11sp" />
-  </LinearLayout>
+    <LinearLayout android:id="@+id/merchant_widget_cell_1" style="@style/MerchantWidgetCell">
+      <ImageView android:id="@+id/merchant_widget_icon_1" style="@style/MerchantWidgetIcon" />
+      <TextView android:id="@+id/merchant_widget_name_1" style="@style/MerchantWidgetName" />
+      <TextView android:id="@+id/merchant_widget_price_1" style="@style/MerchantWidgetPrice" />
+    </LinearLayout>
 
-  <LinearLayout
-    android:id="@+id/merchant_widget_row_3"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
-    android:background="@drawable/merchant_widget_row_bg"
-    android:paddingStart="10dp"
-    android:paddingEnd="10dp"
-    android:paddingTop="3dp"
-    android:paddingBottom="3dp"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
-    <TextView
-      android:id="@+id/merchant_widget_name_3"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:ellipsize="end"
-      android:maxLines="1"
-      android:textColor="#202124"
-      android:textSize="12.5sp" />
-    <TextView
-      android:id="@+id/merchant_widget_price_3"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
-      android:textColor="#6F7378"
-      android:textSize="11sp" />
+    <LinearLayout android:id="@+id/merchant_widget_cell_2" style="@style/MerchantWidgetCell">
+      <ImageView android:id="@+id/merchant_widget_icon_2" style="@style/MerchantWidgetIcon" />
+      <TextView android:id="@+id/merchant_widget_name_2" style="@style/MerchantWidgetName" />
+      <TextView android:id="@+id/merchant_widget_price_2" style="@style/MerchantWidgetPrice" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/merchant_widget_cell_3" style="@style/MerchantWidgetCell">
+      <ImageView android:id="@+id/merchant_widget_icon_3" style="@style/MerchantWidgetIcon" />
+      <TextView android:id="@+id/merchant_widget_name_3" style="@style/MerchantWidgetName" />
+      <TextView android:id="@+id/merchant_widget_price_3" style="@style/MerchantWidgetPrice" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/merchant_widget_cell_4" style="@style/MerchantWidgetCell">
+      <ImageView android:id="@+id/merchant_widget_icon_4" style="@style/MerchantWidgetIcon" />
+      <TextView android:id="@+id/merchant_widget_name_4" style="@style/MerchantWidgetName" />
+      <TextView android:id="@+id/merchant_widget_price_4" style="@style/MerchantWidgetPrice" />
+    </LinearLayout>
   </LinearLayout>
 
   <TextView
-    android:id="@+id/merchant_widget_more"
+    android:id="@+id/merchant_widget_empty"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="5dp"
-    android:maxLines="1"
-    android:textColor="#9CA0A5"
-    android:textSize="10sp"
+    android:layout_marginTop="10dp"
+    android:text="打开 App 同步本轮商品"
+    android:textColor="#6F7378"
+    android:textSize="12sp"
     android:visibility="gone" />
 </LinearLayout>
