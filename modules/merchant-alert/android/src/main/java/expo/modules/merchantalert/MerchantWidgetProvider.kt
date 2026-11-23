@@ -9,6 +9,9 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** 桌面小组件的数据：由 JS 或后台检查在拿到本轮商品后写入。 */
 internal object MerchantWidgetStore {
@@ -71,6 +74,8 @@ class MerchantWidgetProvider : AppWidgetProvider() {
       }
 
       views.setTextViewText(R.id.merchant_widget_round, data.roundLabel.ifBlank { "本轮商品" })
+      val stamp = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(data.updatedAt))
+      views.setTextViewText(R.id.merchant_widget_updated, "更新于 $stamp")
       views.setTextViewText(
         R.id.merchant_widget_rares,
         if (data.rares.isEmpty()) "本轮没有稀有商品" else data.rares.joinToString(" · ")

@@ -97,6 +97,7 @@ type MerchantAlertNativeModule = {
   isBatteryOptimizationIgnored(): boolean;
   openBatterySettings(): boolean;
   updateMerchantWidget(payload: MerchantWidgetPayload): boolean;
+  requestWidgetPin(): boolean;
 };
 
 export const EMPTY_ALERT_STATUS: MerchantAlertNativeStatus = {
@@ -226,6 +227,16 @@ export function updateMerchantWidget(payload: MerchantWidgetPayload): void {
     nativeModule.updateMerchantWidget(payload);
   } catch {
     // 小组件不可用（未添加/被系统移除）时忽略。
+  }
+}
+
+/** 请求把桌面小组件固定到桌面（需要启动器支持）。 */
+export function requestWidgetPin(): boolean {
+  if (!nativeModule || Platform.OS !== 'android') return false;
+  try {
+    return nativeModule.requestWidgetPin();
+  } catch {
+    return false;
   }
 }
 

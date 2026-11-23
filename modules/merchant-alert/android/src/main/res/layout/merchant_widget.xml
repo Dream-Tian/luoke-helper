@@ -64,6 +64,16 @@
   </LinearLayout>
 
   <TextView
+    android:id="@+id/merchant_widget_updated"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:maxLines="1"
+    android:text=""
+    android:textColor="#9CA0A5"
+    android:textSize="10sp" />
+
+  <TextView
     android:id="@+id/merchant_widget_rares"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

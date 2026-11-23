@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
 import { ActionButton, Chip, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { useHomeData, useProfileData } from '../context/AppContext';
@@ -15,7 +16,8 @@ export default function PlayerCardScreen() {
   const insets = useSafeAreaInsets();
   const { uid } = useHomeData();
   const { profile, refreshProfile, lookupProfile } = useProfileData();
-  const [draft, setDraft] = useState('');
+  const params = useLocalSearchParams<{ uid?: string }>();
+  const [draft, setDraft] = useState(typeof params.uid === 'string' ? params.uid : '');
   const [queried, setQueried] = useState<typeof profile>(null);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState('');
@@ -94,7 +96,10 @@ export default function PlayerCardScreen() {
             {card ? (
               <>
                 <View style={styles.cardHeading}>
-                  {card.avatarUrl ? <CachedImage source={{ uri: card.avatarUrl }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarText}>{(card.name || '?').slice(0, 1)}</Text></View>}
+                  <View style={[styles.avatar, styles.avatarFallback]}>
+                    <Text style={styles.avatarText}>{(card.name || '?').slice(0, 1)}</Text>
+                    {card.avatarUrl ? <CachedImage source={{ uri: card.avatarUrl }} style={styles.avatarImage} /> : null}
+                  </View>
                   <View style={styles.cardIdentity}>
                     <Text style={styles.cardName} numberOfLines={1}>{card.name || '未命名玩家'}</Text>
                     <Text style={styles.cardMeta}>{[card.level ? `等级 ${card.level}` : '', card.worldLevel ? `世界等级 ${card.worldLevel}` : '', card.online ? '在线' : ''].filter(Boolean).join(' · ') || '资料有限'}</Text>
@@ -163,7 +168,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   cardPanel: { padding: 14 },
   cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
   avatar: { width: 54, height: 54, borderRadius: radius.md, backgroundColor: t.colors.surfaceMuted },
-  avatarFallback: { alignItems: 'center', justifyContent: 'center' },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarImage: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.md },
   avatarText: { color: t.colors.muted, fontSize: font.title, fontWeight: '900' },
   cardIdentity: { flex: 1, gap: 4 },
   cardName: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },

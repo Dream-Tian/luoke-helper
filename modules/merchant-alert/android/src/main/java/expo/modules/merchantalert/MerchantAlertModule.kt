@@ -237,6 +237,16 @@ class MerchantAlertModule : Module() {
       )
     }
 
+    Function("requestWidgetPin") {
+      val context = appContext.reactContext ?: return@Function false
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@Function false
+      val manager = android.appwidget.AppWidgetManager.getInstance(context)
+      if (!manager.isRequestPinAppWidgetSupported) return@Function false
+      val provider = android.content.ComponentName(context, MerchantWidgetProvider::class.java)
+      manager.requestPinAppWidget(provider, null, null)
+      true
+    }
+
     Function("updateMerchantWidget") { payload: MerchantWidgetPayload ->
       val context = appContext.reactContext ?: return@Function false
       MerchantWidgetStore.save(

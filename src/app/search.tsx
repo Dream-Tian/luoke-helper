@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Page, PageHeader } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { SearchIcon } from '../components/icons';
@@ -19,8 +20,10 @@ type Section = { kind: WikiSearchKind; title: string; data: WikiSearchEntry[] };
 export default function SearchScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
-  const [query, setQuery] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const params = useLocalSearchParams<{ q?: string }>();
+  const initialQuery = typeof params.q === 'string' ? params.q : '';
+  const [query, setQuery] = useState(initialQuery);
+  const [debounced, setDebounced] = useState(initialQuery.trim());
   const [tab, setTab] = useState<Tab>('all');
   const [sections, setSections] = useState<Section[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -35,6 +38,12 @@ export default function SearchScreen() {
     const timer = setTimeout(() => setDebounced(query.trim()), 280);
     return () => clearTimeout(timer);
   }, [query]);
+
+  useEffect(() => {
+    if (typeof params.q !== 'string' || !params.q) return;
+    const timer = setTimeout(() => setQuery(params.q!), 0);
+    return () => clearTimeout(timer);
+  }, [params.q]);
 
   useEffect(() => {
     if (!debounced) {

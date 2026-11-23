@@ -6,7 +6,7 @@ import { useMerchantAlert } from '../context/MerchantAlertContext';
 import { ALERT_DURATIONS } from '../merchant-alert';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ActionButton, Chip, Panel, SectionTitle } from './ui';
-import { openBatterySettings } from '../../modules/merchant-alert';
+import { openBatterySettings, requestWidgetPin } from '../../modules/merchant-alert';
 import appConfig from '../../app.json';
 import { changelog } from '../data/changelog';
 
@@ -131,12 +131,17 @@ export function AboutPanel() {
   const version = appConfig.expo.version;
   return (
     <Panel style={styles.panel}>
-      <SectionTitle title="关于" detail={`版本 ${version}`} />
+      <SectionTitle title="关于" />
       <View style={styles.aboutRow}>
         <Text style={styles.aboutVersion}>洛克家园 · {version}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="查看更新记录" hitSlop={8} onPress={() => setOpen(true)} style={({ pressed }) => [styles.aboutLink, pressed && styles.aboutLinkPressed]}>
-          <Text style={styles.aboutLinkText}>更新记录</Text>
-        </Pressable>
+        <View style={styles.aboutLinks}>
+          <Pressable accessibilityRole="button" accessibilityLabel="添加桌面小组件" hitSlop={8} onPress={() => { requestWidgetPin(); }} style={({ pressed }) => [styles.aboutLink, pressed && styles.aboutLinkPressed]}>
+            <Text style={styles.aboutLinkText}>添加小组件</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="查看更新记录" hitSlop={8} onPress={() => setOpen(true)} style={({ pressed }) => [styles.aboutLink, pressed && styles.aboutLinkPressed]}>
+            <Text style={styles.aboutLinkText}>更新记录</Text>
+          </Pressable>
+        </View>
       </View>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
@@ -165,7 +170,8 @@ export function AboutPanel() {
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   panel: { gap: 0 },
-  aboutRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  aboutRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8, flexWrap: 'wrap' },
+  aboutLinks: { flexDirection: 'row', gap: 7 },
   aboutVersion: { color: t.colors.ink, fontSize: font.body, fontWeight: '800', fontVariant: ['tabular-nums'] },
   aboutLink: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: t.colors.surfaceMuted },
   aboutLinkPressed: { opacity: 0.7 },
