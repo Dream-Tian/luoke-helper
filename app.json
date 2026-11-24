@@ -2,7 +2,7 @@
   "expo": {
     "name": "洛克助手",
     "slug": "luoke-helper",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "default",
     "scheme": "luokehome",
     "platforms": [
@@ -37,7 +37,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 20000
+      "versionCode": 20100
     }
   }
 }

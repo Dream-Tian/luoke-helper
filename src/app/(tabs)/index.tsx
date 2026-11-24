@@ -11,6 +11,9 @@ import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
 import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../../components/motion';
 
+const FEATURE_TILE_WIDTH = 46;
+const FEATURE_GAP = 14;
+
 function countdownToMerchant(now: number, nextRefreshAt?: number): { label: string; time: string } {
   if (nextRefreshAt && nextRefreshAt > now) {
     const remaining = Math.floor((nextRefreshAt - now) / 1000);
@@ -134,6 +137,9 @@ export default function DashboardScreen() {
   } = useDashboardData();
   const { settings: alertSettings } = useMerchantAlert();
   const goodsCount = merchant?.goods.length ?? 0;
+  const [featureWidth, setFeatureWidth] = useState(0);
+  const featureColumns = featureWidth > 0 ? Math.max(1, Math.floor((featureWidth + FEATURE_GAP) / (FEATURE_TILE_WIDTH + FEATURE_GAP))) : 0;
+  const featureBlockWidth = featureColumns > 0 ? featureColumns * FEATURE_TILE_WIDTH + (featureColumns - 1) * FEATURE_GAP : undefined;
   const bigGoods = goodsCount > 0 && goodsCount <= 4;
   const watchedGoods = matchWatchedGoods(merchant?.goods).keywords.length > 0;
   const prevGoodsCount = useRef(0);
@@ -211,7 +217,13 @@ export default function DashboardScreen() {
 
           <Panel style={styles.featuresPanel}>
             <SectionTitle title="更多功能" />
-            <View style={styles.featureGrid}>
+            <View
+              style={styles.featureGridWrap}
+              onLayout={(event) => {
+                const width = Math.round(event.nativeEvent.layout.width);
+                setFeatureWidth((current) => current === width ? current : width);
+              }}>
+            <View style={[styles.featureGrid, featureBlockWidth ? { width: featureBlockWidth } : null]}>
               <FeatureTile label="家园信息" onPress={() => router.push('/home')}><HomeFeatureIcon size={26} /></FeatureTile>
               <FeatureTile label="场景详情" tile="mint" onPress={() => router.push('/home-scene')}><SceneIcon size={26} /></FeatureTile>
               <FeatureTile label="世界信息" tile="lilac" onPress={() => router.push('/world')}><WorldIcon size={26} /></FeatureTile>
@@ -224,6 +236,7 @@ export default function DashboardScreen() {
               <FeatureTile label="公告活动" tile="lilac" onPress={() => router.push('/news')}><NewsIcon size={26} /></FeatureTile>
               <FeatureTile label="兑换码" tile="cream" onPress={() => router.push('/redeem-codes')}><TicketIcon size={26} /></FeatureTile>
               <FeatureTile label="全局搜索" tile="lilac" onPress={() => router.push('/search')}><SearchIcon size={26} /></FeatureTile>
+            </View>
             </View>
           </Panel>
 
@@ -269,8 +282,9 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   countdownPill: { overflow: 'hidden', borderRadius: radius.pill, color: t.colors.primaryDark, backgroundColor: t.colors.primarySoft, paddingHorizontal: 9, paddingVertical: 4, fontSize: font.caption, fontWeight: '800', fontVariant: ['tabular-nums'] },
   updateText: { color: t.colors.subtle, fontSize: font.caption, flex: 1, textAlign: 'right' },
   featuresPanel: { padding: 12 },
-  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, columnGap: 14, rowGap: 10 },
-  featureTile: { width: 46, alignItems: 'center', minHeight: 54 },
+  featureGridWrap: { marginTop: 8, alignItems: 'center' },
+  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: FEATURE_GAP, rowGap: 10 },
+  featureTile: { width: FEATURE_TILE_WIDTH, alignItems: 'center', minHeight: 54 },
   featureIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: t.colors.tileBlue, borderWidth: 1, borderColor: t.colors.tileBlueBorder, alignItems: 'center', justifyContent: 'center' },
   featureIconMint: { backgroundColor: t.colors.mint, borderColor: t.colors.mintBorder },
   featureIconLilac: { backgroundColor: t.colors.lilac, borderColor: t.colors.lilacBorder },

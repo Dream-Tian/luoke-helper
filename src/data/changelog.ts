@@ -12,6 +12,11 @@ export const changelog: ChangelogEntry[] = [
     notes: ['应用更名为「洛克助手」，GitHub 仓库改为 luoke-helper', '项目标识同步为 luoke-helper，包名保持不变以保留本机数据'],
   },
   {
+    version: '2.1.0',
+    date: '2026-11-24',
+    notes: ['首页「更多功能」整块居中：满行居中，未满的最后一行与上方左边缘对齐'],
+  },
+  {
     version: '1.8.0',
     date: '2026-11-23',
     notes: ['桌面小组件图标放大，整体内容改为垂直居中'],
