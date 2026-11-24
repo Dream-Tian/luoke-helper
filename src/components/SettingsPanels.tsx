@@ -133,7 +133,7 @@ export function AboutPanel() {
     <Panel style={styles.panel}>
       <SectionTitle title="关于" />
       <View style={styles.aboutRow}>
-        <Text style={styles.aboutVersion}>洛克家园 · {version}</Text>
+        <Text style={styles.aboutVersion}>洛克助手 · {version}</Text>
         <View style={styles.aboutLinks}>
           <Pressable accessibilityRole="button" accessibilityLabel="添加桌面小组件" hitSlop={8} onPress={() => { requestWidgetPin(); }} style={({ pressed }) => [styles.aboutLink, pressed && styles.aboutLinkPressed]}>
             <Text style={styles.aboutLinkText}>添加小组件</Text>

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "洛克家园",
-    "slug": "luoke-home-archive",
-    "version": "1.8.0",
+    "name": "洛克助手",
+    "slug": "luoke-helper",
+    "version": "1.9.0",
     "orientation": "default",
     "scheme": "luokehome",
     "platforms": [
@@ -37,7 +37,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 10800
+      "versionCode": 10900
     }
   }
 }

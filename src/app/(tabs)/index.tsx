@@ -147,7 +147,7 @@ export default function DashboardScreen() {
   return (
     <Page>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <PageHeader title="洛克家园" />
+        <PageHeader title="洛克助手" />
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
