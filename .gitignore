@@ -42,3 +42,10 @@ yarn-error.*
 
 # Private configuration for the personal build
 src/private-config.json
+
+# 本地环境与覆盖率
+.env
+.env.*
+!.env.example
+coverage/
+*.log
