@@ -7,7 +7,7 @@ export type ChangelogEntry = {
 /** 从新到旧；设置页「更新记录」按这个顺序展示。 */
 export const changelog: ChangelogEntry[] = [
   {
-    version: '1.9.0',
+    version: '2.0.0',
     date: '2026-11-24',
     notes: ['应用更名为「洛克助手」，GitHub 仓库改为 luoke-helper', '项目标识同步为 luoke-helper，包名保持不变以保留本机数据'],
   },
