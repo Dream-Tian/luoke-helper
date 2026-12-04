@@ -18,6 +18,9 @@ export type MerchantHistoryGood = {
   category?: string;
   price?: string | number;
   limit?: string | number;
+  /** 商品实际可购买的时间范围（实时接口提供；往期日历没有此字段）。 */
+  startsAt?: number;
+  endsAt?: number;
 };
 
 export type MerchantRound = {
@@ -30,7 +33,7 @@ export type MerchantRound = {
   recordedAt: number;
 };
 
-export type MerchantStatsRange = 'week' | 'month';
+export type MerchantStatsRange = 'week' | 'month' | 'all';
 
 export type MerchantGoodStat = {
   /** 命中关键词（与提醒设置共用） */
@@ -70,7 +73,11 @@ function money(value: unknown): string | number | undefined {
   return text(value, 20);
 }
 
-/** 只保留展示需要的字段，避免把每轮的时间字段重复存一遍。 */
+function timestamp(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** 只保存商品展示和统计需要的字段，避免重复保存轮次时间。 */
 function historyGood(raw: unknown): MerchantHistoryGood | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const value = raw as Record<string, unknown>;
@@ -82,6 +89,8 @@ function historyGood(raw: unknown): MerchantHistoryGood | null {
     category: text(value.category, 30),
     price: money(value.price),
     limit: money(value.limit),
+    startsAt: timestamp(value.startsAt),
+    endsAt: timestamp(value.endsAt),
   };
 }
 
@@ -119,6 +128,64 @@ export function weekStart(now = Date.now()): number {
 export function monthStart(now = Date.now()): number {
   const date = new Date(now + SHANGHAI_OFFSET);
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1) - SHANGHAI_OFFSET;
+}
+
+export type MerchantSalePeriod = { start: number; end: number; estimated: boolean };
+
+function beijingDayStart(at: number): number {
+  const date = new Date(at + SHANGHAI_OFFSET);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()) - SHANGHAI_OFFSET;
+}
+
+/** 相同时间范围只计一次；旧记录按轮次统计，棱镜球按已知的全天售卖规则按天估算。 */
+function saleWindows(rounds: MerchantRound[], keyword: string): MerchantSalePeriod[] {
+  const preciseByRange = new Map<string, MerchantSalePeriod>();
+  const legacyRounds = new Map<number, MerchantRound>();
+  for (const round of rounds) {
+    for (const good of round.goods) {
+      if (!matchWatchedGoods([good]).keywords.includes(keyword)) continue;
+      if (good.startsAt !== undefined && good.endsAt !== undefined && good.endsAt > good.startsAt) {
+        const key = `${good.startsAt}:${good.endsAt}`;
+        preciseByRange.set(key, { start: good.startsAt, end: good.endsAt, estimated: false });
+      } else {
+        legacyRounds.set(round.start, round);
+      }
+    }
+  }
+
+  const precise = [...preciseByRange.values()];
+  const inferred: MerchantSalePeriod[] = [];
+  if (keyword === '棱镜球') {
+    const saleDays = new Set([...legacyRounds.values()].map((round) => beijingDayStart(round.start)));
+    for (const day of saleDays) {
+      const window = { start: day + 8 * HOUR, end: day + DAY, estimated: true };
+      if (!precise.some((item) => item.start < window.end && item.end > window.start)) inferred.push(window);
+    }
+  } else {
+    for (const round of legacyRounds.values()) {
+      const window = { start: round.start, end: round.start + 4 * HOUR, estimated: true };
+      if (!precise.some((item) => item.start < window.end && item.end > window.start)) inferred.push(window);
+    }
+  }
+  return [...precise, ...inferred].sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
+function statsFrom(range: MerchantStatsRange, now: number): number {
+  if (range === 'week') return weekStart(now);
+  if (range === 'month') return monthStart(now);
+  return 0;
+}
+
+/** 返回统计区间内该商品的售卖时段，供统计卡片与明细弹窗共用。 */
+export function merchantSalePeriods(
+  rounds: MerchantRound[],
+  keyword: string,
+  range: MerchantStatsRange,
+  now = Date.now(),
+): MerchantSalePeriod[] {
+  const from = statsFrom(range, now);
+  return saleWindows(rounds.filter((round) => round.start <= now), keyword)
+    .filter((period) => period.start <= now && period.end > from);
 }
 
 /** 从已有记录里收集「商品名 → 图标」；同一个名字取最近一次带图标的记录。 */
@@ -183,17 +250,12 @@ export function mergeExternalRounds(
 }
 
 export function merchantStats(rounds: MerchantRound[], range: MerchantStatsRange, now = Date.now()): MerchantHistoryStats {
-  const from = range === 'week' ? weekStart(now) : monthStart(now);
+  const from = statsFrom(range, now);
   const counted = rounds.filter((round) => round.start >= from && round.start <= now);
   const items = WATCHED_MERCHANT_GOODS.map((keyword) => {
-    let count = 0;
-    let lastAt: number | undefined;
-    for (const round of counted) {
-      if (!matchWatchedGoods(round.goods).keywords.includes(keyword)) continue;
-      count += 1;
-      if (lastAt === undefined || round.start > lastAt) lastAt = round.start;
-    }
-    return { keyword, label: LABELS[keyword] ?? keyword, count, lastAt };
+    const periods = merchantSalePeriods(rounds, keyword, range, now);
+    const lastAt = periods[periods.length - 1]?.start;
+    return { keyword, label: LABELS[keyword] ?? keyword, count: periods.length, lastAt };
   });
   return { range, from, to: now, rounds: counted.length, items };
 }

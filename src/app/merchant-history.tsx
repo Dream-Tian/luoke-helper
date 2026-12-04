@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, EmptyState, Page, PageHeader, Panel } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { ArrowUpIcon, CalendarIcon, ChevronRight, HistoryIcon } from '../components/icons';
 import { MerchantCalendar } from '../components/MerchantCalendar';
+import { MerchantStatDetailModal } from '../components/MerchantStatDetailModal';
 import { beijingDayKey } from '../merchant-calendar';
 
 import { loadMerchantHistory, syncMerchantHistory } from '../merchant-history-storage';
 import { matchWatchedGoods } from '../merchant-alert';
-import { MerchantRound, MerchantStatsRange, merchantStats } from '../merchant-history';
+import { MerchantGoodStat, MerchantRound, MerchantStatsRange, merchantSalePeriods, merchantStats } from '../merchant-history';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
 const HOUR = 60 * 60 * 1000;
@@ -62,6 +64,7 @@ export default function MerchantHistoryScreen() {
   const { colors } = useTheme();
   const [rounds, setRounds] = useState<MerchantRound[] | null>(null);
   const [range, setRange] = useState<MerchantStatsRange>('week');
+  const [selectedStat, setSelectedStat] = useState<MerchantGoodStat | null>(null);
   const [statsOpen, setStatsOpen] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const [syncing, setSyncing] = useState(false);
@@ -88,22 +91,36 @@ export default function MerchantHistoryScreen() {
 
   useEffect(() => {
     alive.current = true;
-    (async () => {
-      try {
-        const saved = await loadMerchantHistory();
-        if (alive.current) setRounds(saved);
-      } catch {
-        if (alive.current) setRounds([]);
-      } finally {
-        if (alive.current) setNow(Date.now());
-      }
-      // 打开页面时自动补齐第三方提供的往期轮次（5 分钟内不重复请求）。
-      void sync(false);
-    })();
     return () => { alive.current = false; };
-  }, [sync]);
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const saved = await loadMerchantHistory();
+          if (!cancelled) setRounds(saved);
+        } catch {
+          if (!cancelled) setRounds([]);
+        } finally {
+          if (!cancelled) setNow(Date.now());
+        }
+        // 先显示页面和本机记录，再在后台补齐第三方往期轮次。
+        if (!cancelled) void sync(false);
+      })();
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [sync]));
 
   const stats = useMemo(() => merchantStats(rounds ?? [], range, now), [range, rounds, now]);
+  const selectedPeriods = useMemo(
+    () => selectedStat ? merchantSalePeriods(rounds ?? [], selectedStat.keyword, range, now) : [],
+    [now, range, rounds, selectedStat],
+  );
 
   const groups = useMemo<DayGroup[]>(() => {
     const result: DayGroup[] = [];
@@ -171,6 +188,7 @@ export default function MerchantHistoryScreen() {
             <View style={styles.rangeChips}>
               <Chip label="本周" selected={range === 'week'} onPress={() => setRange('week')} />
               <Chip label="本月" selected={range === 'month'} onPress={() => setRange('month')} />
+              <Chip label="总共" selected={range === 'all'} onPress={() => setRange('all')} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={statsOpen ? '收起上架统计' : '展开上架统计'}
@@ -185,15 +203,22 @@ export default function MerchantHistoryScreen() {
           </View>
           {statsOpen ? <View style={styles.statGrid}>
             {stats.items.map((item) => (
-              <View key={item.keyword} style={styles.statCard}>
+              <Pressable
+                key={item.keyword}
+                accessibilityRole="button"
+                accessibilityLabel={rounds === null ? `${item.label}，正在读取` : `${item.label}，${item.count}次，查看出现日期和时间段`}
+                accessibilityHint="显示当前统计范围内该商品的上架日期和时间段"
+                onPress={() => setSelectedStat(item)}
+                disabled={rounds === null}
+                style={({ pressed }) => [styles.statCard, pressed && styles.statCardPressed, rounds === null && styles.statCardLoading]}>
                 <View style={styles.statTop}>
                   <Text style={styles.statLabel}>{item.label}</Text>
-                  <Text style={styles.statValue}>{item.count}<Text style={styles.statUnit}> 次</Text></Text>
+                  <Text style={styles.statValue}>{rounds === null ? '—' : item.count}<Text style={styles.statUnit}>{rounds === null ? '' : ' 次'}</Text></Text>
                 </View>
                 <Text style={styles.statLast} numberOfLines={1}>
-                  {item.lastAt === undefined ? '未上架' : `最近 ${statMoment(item.lastAt, now)}`}
+                  {rounds === null ? '正在读取记录…' : item.lastAt === undefined ? '未上架' : `最近 ${statMoment(item.lastAt, now)}`}
                 </Text>
-              </View>
+              </Pressable>
             ))}
           </View> : null}
         </Panel>
@@ -207,7 +232,12 @@ export default function MerchantHistoryScreen() {
           </View>
         ) : null}
 
-        {rounds === null ? null : groups.length ? visibleGroups.map((group) => (
+        {rounds === null ? (
+          <Panel style={styles.loadingPanel}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={styles.loadingText}>正在读取商人记录…</Text>
+          </Panel>
+        ) : groups.length ? visibleGroups.map((group) => (
           <Panel key={group.key} style={styles.dayPanel}>
             <Text style={styles.dayLabel}>{group.label}</Text>
             {group.rounds.map((round, index) => (
@@ -256,6 +286,14 @@ export default function MerchantHistoryScreen() {
         </Pressable>
       ) : null}
 
+      <MerchantStatDetailModal
+        visible={selectedStat !== null}
+        item={selectedStat}
+        range={range}
+        periods={selectedPeriods}
+        onClose={() => setSelectedStat(null)}
+      />
+
       <MerchantCalendar
         visible={calendarOpen}
         selected={selectedDay}
@@ -290,6 +328,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   foldButton: { width: 26, height: 26, borderRadius: 13, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, alignItems: 'center', justifyContent: 'center' },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   statCard: { width: '48%', flexGrow: 1, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 6 },
+  statCardPressed: { opacity: 0.72 },
+  statCardLoading: { opacity: 0.7 },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   statLabel: { color: t.colors.ink, fontSize: font.caption, fontWeight: '800' },
   statValue: { color: t.colors.ink, fontSize: 16, fontWeight: '900' },
@@ -312,4 +352,6 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   goodName: { color: t.colors.inkSoft, fontSize: font.caption, fontWeight: '700', flexShrink: 1 },
   goodNameWatched: { color: t.colors.goldDark, fontWeight: '900' },
   emptyPanel: { alignItems: 'center', paddingVertical: 26 },
+  loadingPanel: { minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  loadingText: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
 });

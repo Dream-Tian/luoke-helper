@@ -41,7 +41,7 @@ export default function RootLayout() {
               <Stack.Screen name="news" />
               <Stack.Screen name="redeem-codes" />
               <Stack.Screen name="settings" />
-              <Stack.Screen name="merchant-history" />
+              <Stack.Screen name="merchant-history" options={{ animation: 'fade' }} />
             </Stack>
           </View>
         </AppProvider>

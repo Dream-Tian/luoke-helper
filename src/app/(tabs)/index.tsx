@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
 import { BellIcon, BreedIcon, EggGlyph, GlassIcon, HistoryIcon, NewsIcon, PlayerCardIcon, RefreshIcon, SceneIcon, SearchIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
@@ -137,9 +137,29 @@ export default function DashboardScreen() {
   } = useDashboardData();
   const { settings: alertSettings } = useMerchantAlert();
   const goodsCount = merchant?.goods.length ?? 0;
-  const [featureWidth, setFeatureWidth] = useState(0);
-  const featureColumns = featureWidth > 0 ? Math.max(1, Math.floor((featureWidth + FEATURE_GAP) / (FEATURE_TILE_WIDTH + FEATURE_GAP))) : 0;
-  const featureBlockWidth = featureColumns > 0 ? featureColumns * FEATURE_TILE_WIDTH + (featureColumns - 1) * FEATURE_GAP : undefined;
+  const { width: windowWidth } = useWindowDimensions();
+  const featureContentWidth = Math.max(0, windowWidth - 48);
+  const featureColumns = Math.max(1, Math.floor((featureContentWidth + FEATURE_GAP) / (FEATURE_TILE_WIDTH + FEATURE_GAP)));
+  const featureRowWidth = featureColumns * FEATURE_TILE_WIDTH + (featureColumns - 1) * FEATURE_GAP;
+  const featureOffset = Math.max(0, (featureContentWidth - featureRowWidth) / 2);
+  const featureItems = [
+    { label: '家园信息', onPress: () => router.push('/home'), icon: <HomeFeatureIcon size={26} /> },
+    { label: '场景详情', tile: 'mint' as const, onPress: () => router.push('/home-scene'), icon: <SceneIcon size={26} /> },
+    { label: '世界信息', tile: 'lilac' as const, onPress: () => router.push('/world'), icon: <WorldIcon size={26} /> },
+    { label: '玩家名片', tile: 'mint' as const, onPress: () => router.push('/player-card'), icon: <PlayerCardIcon size={26} /> },
+    { label: '可繁殖查询', tile: 'mint' as const, onPress: () => router.push('/breed-results'), icon: <BreedIcon size={26} /> },
+    { label: '蛋体型', tile: 'cream' as const, onPress: () => router.push('/size-guide'), icon: <SizeIcon size={26} /> },
+    { label: '查蛋鉴定', tile: 'mint' as const, onPress: () => router.push('/egg-query'), icon: <EggGlyph size={26} /> },
+    { label: '异色蛋收集', onPress: () => router.push('/shiny-eggs'), icon: <ShinyEggIcon size={26} /> },
+    { label: '炫彩统计', tile: 'cream' as const, onPress: () => router.push('/glass-stats'), icon: <GlassIcon size={26} /> },
+    { label: '公告活动', tile: 'lilac' as const, onPress: () => router.push('/news'), icon: <NewsIcon size={26} /> },
+    { label: '兑换码', tile: 'cream' as const, onPress: () => router.push('/redeem-codes'), icon: <TicketIcon size={26} /> },
+    { label: '全局搜索', tile: 'lilac' as const, onPress: () => router.push('/search'), icon: <SearchIcon size={26} /> },
+  ];
+  const featureRows = [];
+  for (let index = 0; index < featureItems.length; index += featureColumns) {
+    featureRows.push(featureItems.slice(index, index + featureColumns));
+  }
   const bigGoods = goodsCount > 0 && goodsCount <= 4;
   const watchedGoods = matchWatchedGoods(merchant?.goods).keywords.length > 0;
   const prevGoodsCount = useRef(0);
@@ -217,26 +237,14 @@ export default function DashboardScreen() {
 
           <Panel style={styles.featuresPanel}>
             <SectionTitle title="更多功能" />
-            <View
-              style={styles.featureGridWrap}
-              onLayout={(event) => {
-                const width = Math.round(event.nativeEvent.layout.width);
-                setFeatureWidth((current) => current === width ? current : width);
-              }}>
-            <View style={[styles.featureGrid, featureBlockWidth ? { width: featureBlockWidth } : null]}>
-              <FeatureTile label="家园信息" onPress={() => router.push('/home')}><HomeFeatureIcon size={26} /></FeatureTile>
-              <FeatureTile label="场景详情" tile="mint" onPress={() => router.push('/home-scene')}><SceneIcon size={26} /></FeatureTile>
-              <FeatureTile label="世界信息" tile="lilac" onPress={() => router.push('/world')}><WorldIcon size={26} /></FeatureTile>
-              <FeatureTile label="玩家名片" tile="mint" onPress={() => router.push('/player-card')}><PlayerCardIcon size={26} /></FeatureTile>
-              <FeatureTile label="可繁殖查询" tile="mint" onPress={() => router.push('/breed-results')}><BreedIcon size={26} /></FeatureTile>
-              <FeatureTile label="蛋体型" tile="cream" onPress={() => router.push('/size-guide')}><SizeIcon size={26} /></FeatureTile>
-              <FeatureTile label="查蛋鉴定" tile="mint" onPress={() => router.push('/egg-query')}><EggGlyph size={26} /></FeatureTile>
-              <FeatureTile label="异色蛋收集" onPress={() => router.push('/shiny-eggs')}><ShinyEggIcon size={26} /></FeatureTile>
-              <FeatureTile label="炫彩统计" tile="cream" onPress={() => router.push('/glass-stats')}><GlassIcon size={26} /></FeatureTile>
-              <FeatureTile label="公告活动" tile="lilac" onPress={() => router.push('/news')}><NewsIcon size={26} /></FeatureTile>
-              <FeatureTile label="兑换码" tile="cream" onPress={() => router.push('/redeem-codes')}><TicketIcon size={26} /></FeatureTile>
-              <FeatureTile label="全局搜索" tile="lilac" onPress={() => router.push('/search')}><SearchIcon size={26} /></FeatureTile>
-            </View>
+            <View style={styles.featureGrid}>
+              {featureRows.map((row, rowIndex) => (
+                <View key={`feature-row-${rowIndex}`} style={[styles.featureRow, { marginLeft: featureOffset }]}>
+                  {row.map((item) => (
+                    <FeatureTile key={item.label} label={item.label} tile={item.tile} onPress={item.onPress}>{item.icon}</FeatureTile>
+                  ))}
+                </View>
+              ))}
             </View>
           </Panel>
 
@@ -282,8 +290,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   countdownPill: { overflow: 'hidden', borderRadius: radius.pill, color: t.colors.primaryDark, backgroundColor: t.colors.primarySoft, paddingHorizontal: 9, paddingVertical: 4, fontSize: font.caption, fontWeight: '800', fontVariant: ['tabular-nums'] },
   updateText: { color: t.colors.subtle, fontSize: font.caption, flex: 1, textAlign: 'right' },
   featuresPanel: { padding: 12 },
-  featureGridWrap: { marginTop: 8, alignItems: 'center' },
-  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: FEATURE_GAP, rowGap: 10 },
+  featureGrid: { marginTop: 8, gap: 10 },
+  featureRow: { flexDirection: 'row', columnGap: FEATURE_GAP },
   featureTile: { width: FEATURE_TILE_WIDTH, alignItems: 'center', minHeight: 54 },
   featureIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: t.colors.tileBlue, borderWidth: 1, borderColor: t.colors.tileBlueBorder, alignItems: 'center', justifyContent: 'center' },
   featureIconMint: { backgroundColor: t.colors.mint, borderColor: t.colors.mintBorder },

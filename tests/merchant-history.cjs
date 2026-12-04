@@ -6,6 +6,7 @@ const {
   applyGoodIcons,
   collectGoodIcons,
   monthStart,
+  merchantSalePeriods,
   merchantStats,
   parseMerchantHistory,
   recordMerchantRound,
@@ -78,7 +79,7 @@ assert.equal(weekStart(BJ('2026-11-16T00:00:00')), BJ('2026-11-16T00:00:00'), '�
 assert.equal(weekStart(BJ('2026-12-01T10:00:00')), BJ('2026-11-30T00:00:00'), '跨月周从 11-30 开始');
 assert.equal(monthStart(BJ('2027-01-05T09:00:00')), BJ('2027-01-01T00:00:00'), '跨年月份从 1 月 1 日开始');
 
-// —— 统计：本周 / 本月各上架过多少轮 ——
+// —— 统计：本周 / 本月 / 总共；连续售卖区间按一次统计 ——
 let history = [];
 history = recordMerchantRound(history, { goods: goods('国王球') }, BJ('2026-11-15T08:10:00')); // 上周日
 history = recordMerchantRound(history, { goods: goods('棱镜球') }, BJ('2026-11-16T08:10:00')); // 本周一
@@ -101,6 +102,74 @@ assert.equal(month.items.find((item) => item.keyword === '国王球').count, 3);
 assert.equal(month.items.find((item) => item.keyword === '棱镜球').count, 1);
 assert.equal(month.items.find((item) => item.keyword === '祝福项坠').count, 1);
 assert.equal(month.items.find((item) => item.keyword === '炫彩蛋').count, 1);
+
+const all = merchantStats(history, 'all', now);
+assert.equal(all.rounds, 5, '总共包含当前保存的所有历史轮次');
+assert.equal(all.items.find((item) => item.keyword === '棱镜球').count, 2);
+assert.equal(all.items.find((item) => item.keyword === '国王球').count, 3);
+
+// 11 月 11 日第二、三轮分别上架炫彩蛋，应计为两次。
+let eggRounds = [];
+for (const hour of [12, 16]) {
+  eggRounds = recordMerchantRound(eggRounds, { goods: goods('炫彩精灵蛋') }, BJ(`2026-11-11T${hour}:10:00`));
+}
+assert.equal(merchantStats(eggRounds, 'month', BJ('2026-11-11T21:00:00')).items.find((item) => item.keyword === '炫彩蛋').count, 2);
+assert.deepEqual(
+  plain(merchantSalePeriods(eggRounds, '炫彩蛋', 'month', BJ('2026-11-11T21:00:00'))),
+  [
+    { start: BJ('2026-11-11T12:00:00'), end: BJ('2026-11-11T16:00:00'), estimated: true },
+    { start: BJ('2026-11-11T16:00:00'), end: BJ('2026-11-11T20:00:00'), estimated: true },
+  ],
+);
+
+// 起止时间相接的两个独立区间也分别计数，不能合并成 12:00–20:00。
+let timedEggRounds = [];
+for (const hour of [12, 16]) {
+  timedEggRounds = recordMerchantRound(timedEggRounds, {
+    goods: [{
+      name: '炫彩精灵蛋',
+      startsAt: BJ(`2026-11-11T${hour}:00:00`),
+      endsAt: BJ(`2026-11-11T${hour + 4}:00:00`),
+    }],
+  }, BJ(`2026-11-11T${hour}:10:00`));
+}
+assert.equal(merchantStats(timedEggRounds, 'month', BJ('2026-11-11T21:00:00')).items.find((item) => item.keyword === '炫彩蛋').count, 2);
+
+// 往期数据没有时间范围时，棱镜球按自然日估算全天售卖次数。
+let legacyPrism = [];
+for (const hour of [8, 12, 16, 20, 8, 12]) {
+  const date = legacyPrism.length < 4 ? '2026-11-20' : '2026-11-21';
+  legacyPrism = recordMerchantRound(legacyPrism, { goods: goods('棱镜球') }, BJ(`${date}T${String(hour).padStart(2, '0')}:10:00`));
+}
+assert.equal(merchantStats(legacyPrism, 'all', BJ('2026-11-21T14:00:00')).items.find((item) => item.keyword === '棱镜球').count, 2);
+
+// 实时记录保留 startsAt / endsAt。跨周末的同一段售卖只统计一次。
+const weekendStart = BJ('2026-11-20T08:00:00');
+const weekendEnd = BJ('2026-11-23T00:00:00');
+let weekendPrism = [];
+for (const date of ['2026-11-20', '2026-11-21', '2026-11-22']) {
+  for (const hour of [8, 12, 16, 20]) {
+    weekendPrism = recordMerchantRound(weekendPrism, {
+      goods: [{ name: '棱镜球', startsAt: weekendStart, endsAt: weekendEnd }],
+    }, BJ(`${date}T${String(hour).padStart(2, '0')}:10:00`));
+  }
+}
+assert.equal(weekendPrism[0].goods[0].startsAt, weekendStart);
+assert.equal(weekendPrism[0].goods[0].endsAt, weekendEnd);
+assert.equal(merchantStats(weekendPrism, 'all', BJ('2026-11-22T21:00:00')).items.find((item) => item.keyword === '棱镜球').count, 1);
+
+// 时间接口标出每天独立的 08:00–24:00 售卖段时，各天分别统计。
+let dailyPrism = [];
+for (const date of ['2026-11-20', '2026-11-21']) {
+  const startsAt = BJ(`${date}T08:00:00`);
+  const endsAt = BJ(`${date}T00:00:00`) + 24 * 60 * 60 * 1000;
+  for (const hour of [8, 12, 16, 20]) {
+    dailyPrism = recordMerchantRound(dailyPrism, {
+      goods: [{ name: '棱镜球', startsAt, endsAt }],
+    }, BJ(`${date}T${String(hour).padStart(2, '0')}:10:00`));
+  }
+}
+assert.equal(merchantStats(dailyPrism, 'all', BJ('2026-11-21T21:00:00')).items.find((item) => item.keyword === '棱镜球').count, 2);
 
 const empty = merchantStats([], 'week', now);
 assert.equal(empty.rounds, 0);
