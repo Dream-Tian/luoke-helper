@@ -155,7 +155,7 @@ export function AppTabBar({ tabNavigation }: { tabNavigation?: BottomTabBarProps
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const selectedRoute = tabNavigation?.state.routes[tabNavigation.state.index]?.name;
-  const homeActive = tabNavigation ? selectedRoute === 'index' : pathname === '/' || pathname === '/home' || pathname === '/home-scene' || pathname === '/egg-results' || pathname === '/world';
+  const homeActive = tabNavigation ? selectedRoute === 'index' : pathname === '/' || pathname === '/home' || pathname === '/egg-results';
   const mineActive = tabNavigation ? selectedRoute === 'mine' : pathname === '/mine';
   const goToTab = (name: 'index' | 'mine') => {
     if (tabNavigation) {

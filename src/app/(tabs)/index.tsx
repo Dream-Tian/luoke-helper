@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
-import { BellIcon, BreedIcon, EggGlyph, GlassIcon, HistoryIcon, NewsIcon, PlayerCardIcon, RefreshIcon, SceneIcon, SearchIcon, ShinyEggIcon, SizeIcon, TicketIcon, WorldIcon } from '../../components/icons';
+import { BellIcon, BreedIcon, EggGlyph, GlassIcon, HistoryIcon, NewsIcon, PlayerCardIcon, RefreshIcon, ShinyEggIcon, SizeIcon, TicketIcon } from '../../components/icons';
 import { useDashboardData } from '../../context/AppContext';
 import { useMerchantAlert } from '../../context/MerchantAlertContext';
 import { MerchantGood } from '../../rocom';
@@ -144,8 +144,6 @@ export default function DashboardScreen() {
   const featureOffset = Math.max(0, (featureContentWidth - featureRowWidth) / 2);
   const featureItems = [
     { label: '家园信息', onPress: () => router.push('/home'), icon: <HomeFeatureIcon size={26} /> },
-    { label: '场景详情', tile: 'mint' as const, onPress: () => router.push('/home-scene'), icon: <SceneIcon size={26} /> },
-    { label: '世界信息', tile: 'lilac' as const, onPress: () => router.push('/world'), icon: <WorldIcon size={26} /> },
     { label: '玩家名片', tile: 'mint' as const, onPress: () => router.push('/player-card'), icon: <PlayerCardIcon size={26} /> },
     { label: '可繁殖查询', tile: 'mint' as const, onPress: () => router.push('/breed-results'), icon: <BreedIcon size={26} /> },
     { label: '蛋体型', tile: 'cream' as const, onPress: () => router.push('/size-guide'), icon: <SizeIcon size={26} /> },
@@ -154,7 +152,6 @@ export default function DashboardScreen() {
     { label: '炫彩统计', tile: 'cream' as const, onPress: () => router.push('/glass-stats'), icon: <GlassIcon size={26} /> },
     { label: '公告活动', tile: 'lilac' as const, onPress: () => router.push('/news'), icon: <NewsIcon size={26} /> },
     { label: '兑换码', tile: 'cream' as const, onPress: () => router.push('/redeem-codes'), icon: <TicketIcon size={26} /> },
-    { label: '全局搜索', tile: 'lilac' as const, onPress: () => router.push('/search'), icon: <SearchIcon size={26} /> },
   ];
   const featureRows = [];
   for (let index = 0; index < featureItems.length; index += featureColumns) {

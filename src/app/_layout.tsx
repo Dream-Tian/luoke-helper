@@ -25,11 +25,8 @@ export default function RootLayout() {
             }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="home" />
-              <Stack.Screen name="home-scene" />
-              <Stack.Screen name="world" />
               <Stack.Screen name="egg-results" />
               <Stack.Screen name="egg-query" />
-              <Stack.Screen name="search" />
               <Stack.Screen name="player-card" />
               <Stack.Screen name="egg-history" />
               <Stack.Screen name="size-guide" />

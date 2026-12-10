@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useTheme } from '../theme';
 
 // 统一图标体系：中性底 + 深色线性（24×24、圆头描边）。
@@ -38,28 +38,6 @@ export function HomeIcon({ size = 18 }: { size?: number }) {
 
 // 功能入口图标：实心双色风格（与家园房子一致）——实心主体 + 浅色细节。
 // 2026-10-15 定调：首页「更多功能」与「我的-常用功能」全部使用这一套。
-
-export function SceneIcon({ size = 26 }: { size?: number }) {
-  const { colors } = useTheme();
-  return (
-    <Svg width={size} height={size} viewBox="0 0 32 32" pointerEvents="none">
-      <Rect x={4.4} y={5.6} width={23.2} height={20.8} rx={3.6} fill={colors.primaryDark} />
-      <Path d="M15.9 6.4v19.2" stroke={colors.primaryPale} strokeWidth={2.2} />
-      <Path d="M5.2 17.6h10.7" stroke={colors.primaryPale} strokeWidth={2.2} />
-    </Svg>
-  );
-}
-
-export function WorldIcon({ size = 26 }: { size?: number }) {
-  const { colors } = useTheme();
-  return (
-    <Svg width={size} height={size} viewBox="0 0 32 32" pointerEvents="none">
-      <Circle cx={16} cy={16} r={12.6} fill={colors.primaryDark} />
-      <Ellipse cx={16} cy={16} rx={5.9} ry={12.2} stroke={colors.primaryPale} strokeWidth={2.1} fill="none" />
-      <Path d="M4 16h24" stroke={colors.primaryPale} strokeWidth={2.1} />
-    </Svg>
-  );
-}
 
 export function BreedIcon({ size = 26 }: { size?: number }) {
   const { colors } = useTheme();
@@ -236,6 +214,16 @@ export function ChevronRight({ size = 16, color }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
       <Path d="m9.2 5.6 6.2 6.4-6.2 6.4" />
+    </Svg>
+  );
+}
+
+export function ChevronDown({ size = 16, color }: IconProps) {
+  const { colors } = useTheme();
+  const stroke = color ?? colors.muted;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
+      <Path d="m5.6 9.2 6.4 6.2 6.4-6.2" />
     </Svg>
   );
 }

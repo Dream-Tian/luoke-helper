@@ -59,7 +59,6 @@ function app(storage, options = {}) {
     startLogin: async () => { if (options.loginFails) throw new Error('network unavailable'); return { qr: 'test-qr', frameworkToken: 'new-token' }; },
     pollLogin: async () => 'done',
     bindLoginSession: async (auth, token) => { requests.push({ kind: 'bind', auth, token }); },
-    queryWorldInfo: async (auth, uid) => { requests.push({ kind: 'world', auth, uid }); return options.queryWorld ? options.queryWorld(uid) : { uid, fetchedAt: Date.now(), sections: [] }; },
     queryPlayerProfile: async (auth, uid) => { requests.push({ kind: 'profile', auth }); return { uid, fetchedAt: Date.now() }; },
   }, { get: (target, key) => target[key] || (async () => ({})) });
   const module = { exports: {} };
@@ -91,7 +90,6 @@ function app(storage, options = {}) {
     flush, requests,
     account: () => module.exports.useAccount(),
     home: () => module.exports.useHomeData(),
-    world: () => module.exports.useWorldData(),
     poll: async () => { for (const callback of intervals.values()) await callback(); await flush(); },
     stop: () => slots.forEach((slot) => slot?.cleanup?.()),
   };
@@ -165,40 +163,6 @@ function app(storage, options = {}) {
   assert.equal(instance.home().homeResult, null, 'disabled home access must discard pending results');
   assert.equal(instance.home().homeBusy, false);
   instance.stop();
-  let finishWorld;
-  let worldFailure = false;
-  instance = app(homeStorage, { queryWorld: (uid) => worldFailure
-    ? Promise.reject(new Error('world refresh unavailable'))
-    : new Promise((resolve) => { finishWorld = () => resolve({ uid, fetchedAt: Date.now(), sections: [] }); }) });
-  await instance.flush();
-  const pendingWorld = instance.world().refreshWorld();
-  await instance.flush();
-  const duplicateWorld = instance.world().refreshWorld(true);
-  await instance.flush();
-  assert.equal(instance.requests.filter((request) => request.kind === 'world').length, 1, 'world query deduplicates simultaneous refreshes');
-  assert.equal(instance.requests.find((request) => request.kind === 'world').auth.frameworkToken, undefined);
-  await instance.home().bindUid('8765432');
-  await instance.flush();
-  finishWorld();
-  await Promise.all([pendingWorld, duplicateWorld]);
-  await instance.flush();
-  assert.equal(instance.world().world, null, 'old world result is discarded on account changes');
-  const nextWorld = instance.world().refreshWorld();
-  await instance.flush();
-  finishWorld();
-  await nextWorld;
-  await instance.flush();
-  assert.equal(instance.world().world.uid, '8765432');
-  const cachedWorldCount = instance.requests.filter((request) => request.kind === 'world').length;
-  await instance.world().refreshWorld();
-  assert.equal(instance.requests.filter((request) => request.kind === 'world').length, cachedWorldCount, 'recent world data uses the local cache');
-  worldFailure = true;
-  await instance.world().refreshWorld(true);
-  await instance.flush();
-  assert.equal(instance.world().world.uid, '8765432', 'refresh failure retains the last result');
-  assert.match(instance.world().worldError, /world refresh unavailable/);
-  instance.stop();
-  console.log('PASS: world queries share the bound UID, deduplicate, cache recent data and discard old account responses.');
   console.log('PASS: home queries use the bound UID and discard requests after account or permission changes.');
   console.log('PASS: login is saved after binding, restored on restart, preserved after canceled login, and cleared by explicit logout.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

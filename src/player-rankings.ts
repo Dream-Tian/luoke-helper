@@ -2,6 +2,7 @@
 import privateConfig from './private-config.json';
 
 const BASE = 'https://wegame.shallow.ink/api/v1/games/rocom/ingame/player/card/pet-stats/rankings';
+const AVATAR_BASE = 'https://wegame.shallow.ink/api/v1/resources/wiki/assets/profile/avatar';
 const TIMEOUT_MS = 15000;
 const USER_IDENTIFIER = 'mobile-rankings';
 
@@ -14,6 +15,8 @@ export type RankingPlayer = {
   shining: number;
   signature?: string;
   lastSeen?: string;
+  /** 名片头像资源；上游缺少该活动头像的贴图时仍会给出 URL，由页面回退首字。 */
+  avatarUrl?: string;
 };
 
 export type RankingSnapshot = {
@@ -28,6 +31,11 @@ const asRecord = (value: unknown): Record<string, any> =>
 const asNumber = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 const asText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
+function avatarAssetUrl(value: unknown): string | undefined {
+  const id = typeof value === 'number' ? String(value) : asText(value);
+  return /^\d+$/.test(id) ? `${AVATAR_BASE}/${id}.png` : undefined;
+}
+
 export function normalizeRankingPlayer(raw: unknown): RankingPlayer | null {
   const item = asRecord(raw);
   const name = asText(item.player_name);
@@ -38,6 +46,7 @@ export function normalizeRankingPlayer(raw: unknown): RankingPlayer | null {
     rank,
     glass: asNumber(item.collected_glass_pet_count),
     shining: asNumber(item.collected_shining_pet_count),
+    avatarUrl: avatarAssetUrl(item.card_icon_selected),
     signature: asText(item.card_signature) || undefined,
     lastSeen: asText(item.last_seen_at) || undefined,
   };

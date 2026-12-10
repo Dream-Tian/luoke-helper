@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeGuideEntry, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, queryRedeemCodes, queryWorldInfo, WorldSnapshot, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryEggSizeGuide as requestEggSizeGuide, queryGlassInventory, queryHome, queryHomeScene, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin, HomeSceneSnapshot } from '../rocom';
+import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeGuideEntry, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, queryRedeemCodes, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryEggSizeGuide as requestEggSizeGuide, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
 import { addEggHistoryEntry, EggHistoryEntry, removeEggHistoryEntry } from '../egg-history';
 import { loadEggHistory, saveEggHistory } from '../egg-history-storage';
 import { bundledRedeemCodes, mergeRedeemCodes, RedeemCode } from '../redeem-codes';
@@ -60,10 +60,6 @@ type HomeContextValue = {
   homeBusy: boolean;
   homeError: string;
   queryHomeData: () => Promise<boolean>;
-  scene: HomeSceneSnapshot | null;
-  sceneBusy: boolean;
-  sceneError: string;
-  refreshScene: (force?: boolean) => Promise<void>;
 };
 
 type DashboardContextValue = {
@@ -91,15 +87,6 @@ type EggHistoryContextValue = {
   selectEggHistoryEntry: (entry: EggHistoryEntry) => void;
   deleteEggHistoryEntry: (id: string) => Promise<void>;
   clearEggHistory: () => Promise<void>;
-};
-
-type WorldContextValue = {
-  ready: boolean;
-  uid: string;
-  world: WorldSnapshot | null;
-  worldBusy: boolean;
-  worldError: string;
-  refreshWorld: (force?: boolean) => Promise<void>;
 };
 
 type ProfileContextValue = {
@@ -166,7 +153,6 @@ const DashboardContext = createContext<DashboardContextValue | null>(null);
 const EggResultsContext = createContext<EggResultsContextValue | null>(null);
 const EggBreedResultsContext = createContext<EggBreedResultsContextValue | null>(null);
 const EggHistoryContext = createContext<EggHistoryContextValue | null>(null);
-const WorldContext = createContext<WorldContextValue | null>(null);
 const ProfileContext = createContext<ProfileContextValue | null>(null);
 const CollectionContext = createContext<CollectionContextValue | null>(null);
 const AuthSessionContext = createContext(false);
@@ -192,12 +178,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [homeBusy, setHomeBusy] = useState(false);
   const [homeError, setHomeError] = useState('');
   const homeRequest = useRef(0);
-  const [scene, setScene] = useState<HomeSceneSnapshot | null>(null);
-  const [sceneBusy, setSceneBusy] = useState(false);
-  const [sceneError, setSceneError] = useState('');
-  const sceneRef = useRef<HomeSceneSnapshot | null>(null);
-  const sceneRequest = useRef(0);
-  const sceneInFlight = useRef<{ uid: string; promise: Promise<void> } | null>(null);
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState('');
@@ -230,12 +210,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setGlassError('');
     setGlassProgress('');
   }, []);
-  const [world, setWorld] = useState<WorldSnapshot | null>(null);
-  const [worldBusy, setWorldBusy] = useState(false);
-  const [worldError, setWorldError] = useState('');
-  const worldRef = useRef<WorldSnapshot | null>(null);
-  const worldRequest = useRef(0);
-  const worldInFlight = useRef<{ uid: string; promise: Promise<void> } | null>(null);
   const [eggResult, setEggResult] = useState<EggSizeResult | null>(null);
   const [eggBusy, setEggBusy] = useState(false);
   const [eggError, setEggError] = useState('');
@@ -249,26 +223,9 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [breedError, setBreedError] = useState('');
   const [breedProgress, setBreedProgress] = useState('');
 
-  const resetWorld = useCallback(() => {
-    worldRequest.current += 1;
-    worldInFlight.current = null;
-    worldRef.current = null;
-    setWorld(null);
-    setWorldError('');
-    setWorldBusy(false);
-  }, []);
-
-
   const setUid = useCallback((value: string) => {
-    resetWorld();
-    sceneRequest.current += 1;
-    sceneInFlight.current = null;
-    sceneRef.current = null;
-    setScene(null);
-    setSceneError('');
-    setSceneBusy(false);
     setUidState(value);
-  }, [resetWorld]);
+  }, []);
 
   const credentials = useCallback(async (withToken = true) => {
     const apiKey = apiKeyRef.current;
@@ -445,16 +402,9 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       await SecureStore.setItemAsync(BOUND_UID_STORE, cleanUid);
       if (cleanUid !== uid) {
         resetGlass();
-        resetWorld();
         homeRequest.current += 1;
         setHomeResult(null);
         setHomeBusy(false);
-        sceneRequest.current += 1;
-        sceneInFlight.current = null;
-        sceneRef.current = null;
-        setScene(null);
-        setSceneError('');
-        setSceneBusy(false);
         profileRequest.current += 1;
         profileAttemptAt.current = null;
         profileInFlight.current = null;
@@ -474,7 +424,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       setHomeError(error instanceof Error ? error.message : 'UID 绑定失败，请检查 API Key 和网络后重试。');
       return false;
     }
-  }, [apiKeyConfigured, credentials, resetGlass, resetWorld, uid]);
+  }, [apiKeyConfigured, credentials, resetGlass, uid]);
 
   const setHomeAllowed = useCallback(async (value: boolean) => {
     setHomeAllowedState(value);
@@ -482,12 +432,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       homeRequest.current += 1;
       setHomeResult(null);
       setHomeBusy(false);
-      sceneRequest.current += 1;
-      sceneInFlight.current = null;
-      sceneRef.current = null;
-      setScene(null);
-      setSceneBusy(false);
-      setSceneError('');
     }
     try {
       await SecureStore.setItemAsync(HOME_PERMISSION_STORE, String(value));
@@ -522,64 +466,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       if (homeRequest.current === requestId) setHomeBusy(false);
     }
   }, [credentials, homeAllowed, uid]);
-
-  const refreshScene = useCallback(async (force = false) => {
-    if (!ready || !homeAllowed || !uid) return;
-    if (!/^\d{5,12}$/.test(uid.trim())) {
-      setSceneError('请先在“我的”页面绑定有效的游戏 UID。');
-      return;
-    }
-    const cleanUid = uid.trim();
-    if (!force && sceneRef.current?.uid === cleanUid && Date.now() - sceneRef.current.fetchedAt < PROFILE_REFRESH_MS) return;
-    if (sceneInFlight.current?.uid === cleanUid) return sceneInFlight.current.promise;
-    const requestId = ++sceneRequest.current;
-    let request!: Promise<void>;
-    request = (async () => {
-      setSceneBusy(true);
-      setSceneError('');
-      try {
-        const result = await queryHomeScene(await credentials(false), cleanUid);
-        if (sceneRequest.current === requestId) {
-          sceneRef.current = result;
-          setScene(result);
-        }
-      } catch (error) {
-        if (sceneRequest.current === requestId) setSceneError(error instanceof Error ? error.message : '家园场景暂时不可用，请稍后重试。');
-      } finally {
-        if (sceneRequest.current === requestId) setSceneBusy(false);
-        if (sceneInFlight.current?.promise === request) sceneInFlight.current = null;
-      }
-    })();
-    sceneInFlight.current = { uid: cleanUid, promise: request };
-    return request;
-  }, [credentials, homeAllowed, ready, uid]);
-
-
-  const refreshWorld = useCallback(async (force = false) => {
-    if (!ready || !uid) return;
-    if (!force && worldRef.current?.uid === uid && Date.now() - worldRef.current.fetchedAt < PROFILE_REFRESH_MS) return;
-    if (worldInFlight.current?.uid === uid) return worldInFlight.current.promise;
-    const requestId = ++worldRequest.current;
-    let request!: Promise<void>;
-    request = (async () => {
-      setWorldBusy(true);
-      setWorldError('');
-      try {
-        const result = await queryWorldInfo(await credentials(false), uid);
-        if (worldRequest.current === requestId) {
-          worldRef.current = result;
-          setWorld(result);
-        }
-      } catch (error) {
-        if (worldRequest.current === requestId) setWorldError(error instanceof Error ? error.message : '世界信息暂时不可用，请稍后重试。');
-      } finally {
-        if (worldRequest.current === requestId) setWorldBusy(false);
-        if (worldInFlight.current?.promise === request) worldInFlight.current = null;
-      }
-    })();
-    worldInFlight.current = { uid, promise: request };
-    return request;
-  }, [credentials, ready, uid]);
 
   const persistEggHistory = useCallback((entries: EggHistoryEntry[]) => {
     // 串行写入：连续删除或「查询后立刻清空」时，避免旧快照后落盘覆盖新快照。
@@ -1001,8 +887,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     homeBusy,
     homeError,
     queryHomeData,
-    scene, sceneBusy, sceneError, refreshScene,
-  }), [ready, uid, setUid, bindUid, homeAllowed, setHomeAllowed, homeResult, homeBusy, homeError, queryHomeData, scene, sceneBusy, sceneError, refreshScene]);
+  }), [ready, uid, setUid, bindUid, homeAllowed, setHomeAllowed, homeResult, homeBusy, homeError, queryHomeData]);
 
   const dashboardValue = useMemo<DashboardContextValue>(() => ({
     apiKeyConfigured,
@@ -1039,8 +924,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
 
   const profileValue = useMemo<ProfileContextValue>(() => ({ profile, profileBusy, profileError, refreshProfile, lookupProfile }), [profile, profileBusy, profileError, refreshProfile, lookupProfile]);
 
-  const worldValue = useMemo<WorldContextValue>(() => ({ ready, uid, world, worldBusy, worldError, refreshWorld }), [ready, uid, world, worldBusy, worldError, refreshWorld]);
-
   const newsValue = useMemo<NewsContextValue>(() => ({
     announcements,
     newsBusy,
@@ -1073,7 +956,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
 
   return (
     <GlassContext.Provider value={{ inventory, glassBusy, glassError, glassProgress, zone: glassZone, zoneLabel: glassZoneLabel, refreshGlass }}>
-    <WorldContext.Provider value={worldValue}>
     <NewsContext.Provider value={newsValue}>
     <RedeemContext.Provider value={redeemValue}>
     <AccountContext.Provider value={accountValue}>
@@ -1099,7 +981,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     </AccountContext.Provider>
     </RedeemContext.Provider>
     </NewsContext.Provider>
-    </WorldContext.Provider>
     </GlassContext.Provider>
   );
 }
@@ -1154,12 +1035,6 @@ export function useEggBreedResults() {
 
 export function useAuthSession() {
   return useContext(AuthSessionContext);
-}
-
-export function useWorldData() {
-  const context = useContext(WorldContext);
-  if (!context) throw new Error('useWorldData must be used inside AppProvider.');
-  return context;
 }
 
 export function useGlassData() {

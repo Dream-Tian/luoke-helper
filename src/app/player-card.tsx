@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { ActionButton, Chip, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
+import { ChevronDown } from '../components/icons';
 import { useHomeData, useProfileData } from '../context/AppContext';
 import { fetchRanking, RankingPlayer, RankingSnapshot, RankingType } from '../player-rankings';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
@@ -19,6 +20,7 @@ export default function PlayerCardScreen() {
   const params = useLocalSearchParams<{ uid?: string }>();
   const [draft, setDraft] = useState(typeof params.uid === 'string' ? params.uid : '');
   const [queried, setQueried] = useState<typeof profile>(null);
+  const [cardExpanded, setCardExpanded] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState('');
   const [tab, setTab] = useState<RankingType>('glass');
@@ -59,6 +61,7 @@ export default function PlayerCardScreen() {
     setLookupError('');
     try {
       setQueried(await lookupProfile(target));
+      setCardExpanded(true);
     } catch (error) {
       setQueried(null);
       setLookupError(error instanceof Error ? error.message : '没有查到这个玩家。');
@@ -72,8 +75,11 @@ export default function PlayerCardScreen() {
   return (
     <Page>
       <PageHeader title="玩家名片" back />
-      <View style={styles.flex}>
-        <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
           <View style={styles.searchRow}>
             <TextInput
               value={draft}
@@ -87,38 +93,56 @@ export default function PlayerCardScreen() {
               onSubmitEditing={() => void submitLookup()}
             />
             <ActionButton title={lookupBusy ? '查询中…' : '查看'} compact disabled={!draft.trim() || lookupBusy} onPress={() => void submitLookup()} />
-            {queried ? <ActionButton title="看自己" compact tone="quiet" onPress={() => { setQueried(null); setDraft(''); setLookupError(''); }} /> : null}
+            {queried ? <ActionButton title="看自己" compact tone="quiet" onPress={() => { setQueried(null); setDraft(''); setLookupError(''); setCardExpanded(false); }} /> : null}
           </View>
           {lookupError ? <Text accessibilityRole="alert" style={styles.error}>{lookupError}</Text> : null}
 
           <Panel style={styles.cardPanel}>
-            <SectionTitle title={queried ? '查询结果' : '我的名片'} detail={card ? `UID ${card.uid}` : undefined} />
+            <SectionTitle
+              title={queried ? '查询结果' : '我的名片'}
+              detail={card ? `UID ${card.uid}` : undefined}
+              action={card ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={cardExpanded ? '收起名片' : '展开名片'}
+                  accessibilityState={{ expanded: cardExpanded }}
+                  hitSlop={10}
+                  onPress={() => setCardExpanded((value) => !value)}
+                  style={({ pressed }) => [styles.headerChevron, pressed && styles.headerChevronPressed]}>
+                  <View style={cardExpanded ? styles.chevronOpen : undefined}>
+                    <ChevronDown size={16} color={colors.muted} />
+                  </View>
+                </Pressable>
+              ) : undefined}
+            />
             {card ? (
-              <>
-                <View style={styles.cardHeading}>
-                  <View style={[styles.avatar, styles.avatarFallback]}>
-                    <Text style={styles.avatarText}>{(card.name || '?').slice(0, 1)}</Text>
-                    {card.avatarUrl ? <CachedImage source={{ uri: card.avatarUrl }} style={styles.avatarImage} /> : null}
-                  </View>
-                  <View style={styles.cardIdentity}>
-                    <Text style={styles.cardName} numberOfLines={1}>{card.name || '未命名玩家'}</Text>
-                    <Text style={styles.cardMeta}>{[card.level ? `等级 ${card.level}` : '', card.worldLevel ? `世界等级 ${card.worldLevel}` : '', card.online ? '在线' : ''].filter(Boolean).join(' · ') || '资料有限'}</Text>
-                  </View>
-                </View>
-                <View style={styles.statRow}>
-                  {[
-                    { label: '异色收集', value: card.shiningCount },
-                    { label: '炫彩收集', value: card.glassCount },
-                    { label: '图鉴', value: card.handbookCount === undefined ? undefined : `${card.handbookCount}${card.handbookTotal ? `/${card.handbookTotal}` : ''}` },
-                  ].map((item) => (
-                    <View key={item.label} style={styles.statCell}>
-                      <Text style={styles.statValue}>{item.value === undefined ? '—' : item.value}</Text>
-                      <Text style={styles.statLabel}>{item.label}</Text>
+              cardExpanded ? (
+                <>
+                  <View style={styles.cardSummary}>
+                    <View style={[styles.avatar, styles.avatarFallback]}>
+                      <Text style={styles.avatarText}>{(card.name || '?').slice(0, 1)}</Text>
+                      {card.avatarUrl ? <CachedImage source={{ uri: card.avatarUrl }} style={styles.avatarImage} /> : null}
                     </View>
-                  ))}
-                </View>
-                {card.notice ? <Text style={styles.notice}>{card.notice}</Text> : null}
-              </>
+                    <View style={styles.cardIdentity}>
+                      <Text style={styles.cardName} numberOfLines={1}>{card.name || '未命名玩家'}</Text>
+                      <Text style={styles.cardMeta} numberOfLines={1}>{[card.level ? `等级 ${card.level}` : '', card.worldLevel ? `世界等级 ${card.worldLevel}` : '', card.online ? '在线' : ''].filter(Boolean).join(' · ') || '资料有限'}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.statRow}>
+                    {[
+                      { label: '异色收集', value: card.shiningCount },
+                      { label: '炫彩收集', value: card.glassCount },
+                      { label: '图鉴', value: card.handbookCount === undefined ? undefined : `${card.handbookCount}${card.handbookTotal ? `/${card.handbookTotal}` : ''}` },
+                    ].map((item) => (
+                      <View key={item.label} style={styles.statCell}>
+                        <Text style={styles.statValue}>{item.value === undefined ? '—' : item.value}</Text>
+                        <Text style={styles.statLabel}>{item.label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  {card.notice ? <Text style={styles.notice}>{card.notice}</Text> : null}
+                </>
+              ) : null
             ) : (
               <Text style={styles.placeholder}>{uid ? '正在读取名片…' : '先在「我的」页绑定游戏 UID，或在上方输入 UID 查询。'}</Text>
             )}
@@ -141,6 +165,10 @@ export default function PlayerCardScreen() {
                   return (
                     <View key={`${player.rank}-${player.name}`} style={[styles.rankRow, mine && styles.rankRowMine]}>
                       <Text style={[styles.rankNo, player.rank <= 3 && styles.rankNoTop]}>{player.rank}</Text>
+                      <View style={styles.rankAvatar}>
+                        <Text style={styles.rankAvatarText}>{(player.name || '?').slice(0, 1)}</Text>
+                        {player.avatarUrl ? <CachedImage source={{ uri: player.avatarUrl }} style={styles.rankAvatarImage} /> : null}
+                      </View>
                       <View style={styles.rankText}>
                         <Text style={styles.rankName} numberOfLines={1}>{player.name}</Text>
                         {player.signature ? <Text style={styles.rankSignature} numberOfLines={1}>{player.signature}</Text> : null}
@@ -153,8 +181,7 @@ export default function PlayerCardScreen() {
               </View>
             ) : null}
           </Panel>
-        </View>
-      </View>
+      </ScrollView>
     </Page>
   );
 }
@@ -165,20 +192,23 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { flex: 1, height: 42, borderRadius: radius.md, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, paddingHorizontal: 12, color: t.colors.ink, fontSize: font.body },
   error: { color: '#C0392B', fontSize: font.label, lineHeight: 17 },
-  cardPanel: { padding: 14 },
-  cardHeading: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
-  avatar: { width: 54, height: 54, borderRadius: radius.md, backgroundColor: t.colors.surfaceMuted },
+  cardPanel: { padding: 12 },
+  cardSummary: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  avatar: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: t.colors.surfaceMuted },
   avatarFallback: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.md },
   avatarText: { color: t.colors.muted, fontSize: font.title, fontWeight: '900' },
-  cardIdentity: { flex: 1, gap: 4 },
-  cardName: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
-  cardMeta: { color: t.colors.muted, fontSize: font.label },
-  statRow: { flexDirection: 'row', marginTop: 14, backgroundColor: t.colors.surfaceMuted, borderRadius: radius.md, paddingVertical: 10 },
-  statCell: { flex: 1, alignItems: 'center', gap: 3 },
-  statValue: { color: t.colors.ink, fontSize: font.title, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  cardIdentity: { flex: 1, gap: 3 },
+  cardName: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  cardMeta: { color: t.colors.muted, fontSize: font.caption },
+  headerChevron: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surfaceMuted },
+  headerChevronPressed: { opacity: 0.7 },
+  chevronOpen: { transform: [{ rotate: '180deg' }] },
+  statRow: { flexDirection: 'row', marginTop: 10, backgroundColor: t.colors.surfaceMuted, borderRadius: radius.md, paddingVertical: 8 },
+  statCell: { flex: 1, alignItems: 'center', gap: 2 },
+  statValue: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900', fontVariant: ['tabular-nums'] },
   statLabel: { color: t.colors.muted, fontSize: font.caption },
-  notice: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 8 },
+  notice: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 6 },
   placeholder: { color: t.colors.muted, fontSize: font.label, lineHeight: 19, paddingVertical: 8 },
   rankPanel: { padding: 14 },
   rankTabs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 4 },
@@ -187,10 +217,13 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   rankLoading: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 18, justifyContent: 'center' },
   rankLoadingText: { color: t.colors.muted, fontSize: font.label },
   rankList: { marginTop: 4 },
-  rankRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.colors.line },
+  rankRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.colors.line },
   rankRowMine: { backgroundColor: t.colors.primaryPale, borderRadius: radius.sm, paddingHorizontal: 6 },
-  rankNo: { width: 30, color: t.colors.muted, fontSize: font.label, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rankNo: { width: 26, color: t.colors.muted, fontSize: font.label, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rankNoTop: { color: t.colors.primaryDark, fontSize: font.body },
+  rankAvatar: { width: 30, height: 30, borderRadius: radius.xs, overflow: 'hidden', backgroundColor: t.colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  rankAvatarImage: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  rankAvatarText: { color: t.colors.muted, fontSize: font.meta, fontWeight: '800' },
   rankText: { flex: 1, gap: 2 },
   rankName: { color: t.colors.ink, fontSize: font.label, fontWeight: '800' },
   rankSignature: { color: t.colors.subtle, fontSize: font.caption },
