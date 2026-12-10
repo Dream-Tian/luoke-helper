@@ -11,13 +11,17 @@ class MerchantAlarmReceiver : BroadcastReceiver() {
     if (intent.action != MerchantScheduler.ACTION_CHECK) return
     val pending = goAsync()
     Thread {
+      var retry = false
       try {
         val outcome = MerchantChecker.check(context)
+        retry = outcome == MerchantChecker.Outcome.RETRY
         Log.i("MerchantAlarm", "check outcome=$outcome")
       } catch (error: Exception) {
+        retry = true
         Log.w("MerchantAlarm", "check failed: ${error.message}")
       } finally {
-        MerchantScheduler.scheduleNext(context)
+        if (retry) MerchantScheduler.retryAfterAlarm(context)
+        else MerchantScheduler.scheduleNext(context)
         pending.finish()
       }
     }.start()

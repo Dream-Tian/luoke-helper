@@ -27,8 +27,14 @@ internal object MerchantScheduler {
   private const val ALARM_REQUEST = 0x4D42
 
   fun scheduleNext(context: Context, delayMs: Long = MerchantClock.scheduleDelay()) {
-    scheduleWork(context, delayMs)
+    scheduleWork(context, delayMs, ExistingWorkPolicy.REPLACE)
     scheduleAlarm(context, delayMs)
+  }
+
+  fun retryAfterAlarm(context: Context) {
+    // 先保留这一轮的 WorkManager 检查，避免失败的闹钟把它替换成下一轮任务。
+    scheduleWork(context, 30_000L, ExistingWorkPolicy.KEEP)
+    scheduleAlarm(context, MerchantClock.scheduleDelay())
   }
 
   fun cancel(context: Context) {
@@ -70,7 +76,7 @@ internal object MerchantScheduler {
     }.onFailure { Log.w("MerchantScheduler", "alarm failed: ${it.message}") }
   }
 
-  private fun scheduleWork(context: Context, delayMs: Long) {
+  private fun scheduleWork(context: Context, delayMs: Long, policy: ExistingWorkPolicy) {
     runCatching {
       val request = OneTimeWorkRequestBuilder<MerchantCheckWorker>()
         .setInitialDelay(delayMs.coerceAtLeast(10_000L), TimeUnit.MILLISECONDS)
@@ -83,7 +89,7 @@ internal object MerchantScheduler {
         .addTag(WORK_NAME)
         .build()
       WorkManager.getInstance(context.applicationContext)
-        .enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.REPLACE, request)
+        .enqueueUniqueWork(WORK_NAME, policy, request)
     }.onFailure { Log.w("MerchantScheduler", "work failed: ${it.message}") }
   }
 }

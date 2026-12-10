@@ -1,10 +1,10 @@
 // 远行商人往期数据：来自第三方「远行日历」（lkmerchant.online）的公开 JSON 接口。
-// 只用来补齐本机开始记录之前的轮次；数据来自第三方，失败时保持本机记录不变。
+// 用来补齐本机缺失的轮次；数据来自第三方。
+
+import { MERCHANT_HISTORY_LIMIT } from './merchant-history';
 
 const BASE_URL = 'https://lkmerchant.online';
 const PAGE_SIZE = 200;
-/** 该站目前共 5 页（835 轮），一次拉全量后落盘，避免反复请求。 */
-const DEFAULT_PAGES = 5;
 const HOUR = 60 * 60 * 1000;
 const SHANGHAI_OFFSET = 8 * HOUR;
 
@@ -86,28 +86,28 @@ async function fetchPage(page: number, timeoutMs = 15000): Promise<ExternalMerch
     const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const parsed = parseExternalHistory(await response.json());
-    if (!parsed) throw new Error('返修数据格式异常');
+    if (!parsed || parsed.page !== page) throw new Error('返回数据格式异常');
     return parsed;
   } finally {
     clearTimeout(timer);
   }
 }
 
-/** 拉取最近若干页往期记录；单页失败时返回已拿到的部分。 */
-export async function fetchExternalHistory(pages = DEFAULT_PAGES): Promise<ExternalMerchantRecord[]> {
+/** 常规只看最新一页，完整同步最多读取本机能保留的轮数。 */
+export async function fetchExternalHistory(full: boolean): Promise<{ records: ExternalMerchantRecord[]; complete: boolean }> {
   const collected: ExternalMerchantRecord[] = [];
-  let lastPage = pages;
-  for (let page = 1; page <= pages && page <= lastPage; page += 1) {
+  let lastPage = full ? Math.ceil(MERCHANT_HISTORY_LIMIT / PAGE_SIZE) : 1;
+  for (let page = 1; page <= lastPage; page += 1) {
     try {
       const result = await fetchPage(page);
       collected.push(...result.records);
-      lastPage = Math.min(result.lastPage, pages);
+      lastPage = Math.min(result.lastPage, lastPage);
     } catch (error) {
       if (page === 1) throw error;
-      break;
+      return { records: collected, complete: false };
     }
   }
-  return collected;
+  return { records: collected, complete: true };
 }
 
 export { HOUR, SHANGHAI_OFFSET };

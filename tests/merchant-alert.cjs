@@ -86,4 +86,37 @@ assert.deepEqual({ ...normalizeAlertSettings({ enabled: false, durationMinutes: 
 assert.deepEqual({ ...normalizeAlertSettings(JSON.stringify({ enabled: 'yes', durationMinutes: 0 })) },
   { enabled: true, durationMinutes: 1, asked: false, lastSignature: '' });
 
-console.log('PASS: merchant alert matching, dedupe signatures, copy and settings clamping are covered.');
+async function checkBackgroundHistoryWithoutPermission() {
+  const now = period.start + 5 * 60 * 1000;
+  class TestDate extends Date { static now() { return now; } }
+  const snapshot = { isOpen: true, goods: [{ name: '棱镜球', round: 4, startsAt: period.start, endsAt: period.end }] };
+  const written = [];
+  const { runMerchantAlertCheck } = require('./helpers/load-source.cjs')({ Date: TestDate }, {
+    'expo-background-task': {},
+    'expo-task-manager': { isTaskDefined: () => true },
+    'expo-secure-store': {
+      getItemAsync: async (key) => key === 'rocom.user-identifier' ? 'device' : null,
+      setItemAsync: async () => undefined,
+    },
+    './private-config.json': { apiKey: 'test-key' },
+    './merchant-alert-storage': { loadMerchantAlertSettings: async () => DEFAULT_ALERT_SETTINGS },
+    './merchant-history-storage': { recordMerchantHistory: async (...args) => { written.push(args); } },
+    './rocom': { getMerchantInfo: async () => snapshot },
+    '../modules/merchant-alert': {
+      isNativeAlertAvailable: () => true,
+      getAlertStatus: () => ({ permissionGranted: false }),
+      showNativeAlert: () => assert.fail('通知未授权时不能弹出通知'),
+    },
+  })('merchant-alert-background');
+  assert.equal(await runMerchantAlertCheck(), 'idle');
+  assert.equal(written.length, 1, '关闭系统通知权限仍然记下本轮商品');
+  assert.equal(written[0][0].goods, snapshot.goods);
+  assert.equal(written[0][1], now);
+}
+
+checkBackgroundHistoryWithoutPermission().then(() => {
+  console.log('PASS: merchant alerts, deduplication, settings and background history without notification permission.');
+}).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

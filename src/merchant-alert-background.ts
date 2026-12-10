@@ -2,7 +2,7 @@ import * as BackgroundTask from 'expo-background-task';
 import * as SecureStore from 'expo-secure-store';
 import * as TaskManager from 'expo-task-manager';
 import privateConfig from './private-config.json';
-import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, merchantPeriod, MerchantCache, readMerchantCache } from './merchant';
+import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, merchantPeriod, MerchantCache, merchantCacheObservedAt, readMerchantCache } from './merchant';
 import { alertContent, alertDurationMs, alertSignature, matchWatchedGoods } from './merchant-alert';
 import { loadMerchantAlertSettings, saveMerchantAlertSettings } from './merchant-alert-storage';
 import { recordMerchantHistory } from './merchant-history-storage';
@@ -29,25 +29,24 @@ export type MerchantAlertCheckResult = 'alerted' | 'idle' | 'skipped';
 export async function runMerchantAlertCheck(): Promise<MerchantAlertCheckResult> {
   const settings = await loadMerchantAlertSettings();
   if (!settings.enabled) return 'skipped';
-  if (!isNativeAlertAvailable()) return 'skipped';
-  if (!getAlertStatus().permissionGranted) return 'skipped';
-
-  const period = merchantPeriod();
-  let snapshot: MerchantSnapshot | null = null;
-
   const cached = readMerchantCache(await SecureStore.getItemAsync(MERCHANT_CACHE_KEY).catch(() => null));
-  if (isCurrentMerchantCache(cached, Date.now())) snapshot = (cached as MerchantCache).snapshot;
-
-  if (!snapshot) {
+  let observedAt = Date.now();
+  const period = merchantPeriod(observedAt);
+  if (period.round === 0) return 'idle';
+  let snapshot: MerchantSnapshot;
+  if (isCurrentMerchantCache(cached, observedAt)) {
+    snapshot = cached.snapshot;
+    observedAt = merchantCacheObservedAt(cached, observedAt);
+  } else {
     const apiKey = privateConfig.apiKey.trim();
     if (!apiKey) return 'skipped';
     const userIdentifier = await SecureStore.getItemAsync(USER_ID_STORE);
     if (!userIdentifier) return 'skipped';
-    const result = await getMerchantInfo({ apiKey, userIdentifier }, period.round > 0);
-    const receivedAt = Date.now();
+    const result = await getMerchantInfo({ apiKey, userIdentifier }, true);
+    observedAt = Date.now();
     // 刷新点刚过时上游可能还没换轮，这次先跳过，等下一次唤醒。
-    if (!isCurrentMerchant(result, receivedAt)) return 'idle';
-    snapshot = { ...result, nextRefreshAt: period.round > 0 ? period.end : result.nextRefreshAt };
+    if (merchantPeriod(observedAt).start !== period.start || !isCurrentMerchant(result, observedAt)) return 'idle';
+    snapshot = { ...result, nextRefreshAt: period.end };
     await SecureStore.setItemAsync(
       MERCHANT_CACHE_KEY,
       JSON.stringify({ periodStart: period.start, snapshot } satisfies MerchantCache),
@@ -57,7 +56,10 @@ export async function runMerchantAlertCheck(): Promise<MerchantAlertCheckResult>
   }
 
   // 应用不在前台时也补记一轮，避免只靠打开首页才留下记录。
-  await recordMerchantHistory(snapshot).catch(() => undefined);
+  await recordMerchantHistory(snapshot, observedAt).catch(() => undefined);
+
+  if (!isNativeAlertAvailable() || !getAlertStatus().permissionGranted) return 'idle';
+  if (merchantPeriod().start !== period.start) return 'idle';
 
   const match = matchWatchedGoods(snapshot.goods);
   if (!match.keywords.length) return 'idle';

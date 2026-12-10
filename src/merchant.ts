@@ -39,6 +39,11 @@ export function isCurrentMerchantCache(cache: MerchantCache | null, now = Date.n
   return Boolean(cache && cache.periodStart === merchantPeriod(now).start && isCurrentMerchant(cache.snapshot, now));
 }
 
+export function merchantCacheObservedAt(cache: MerchantCache, now: number): number {
+  const fetchedAt = Date.parse(cache.snapshot.fetchedAt ?? '');
+  return fetchedAt <= now && merchantPeriod(fetchedAt).start === cache.periodStart ? fetchedAt : now;
+}
+
 export function readMerchantCache(saved: string | null): MerchantCache | null {
   if (!saved) return null;
   try {

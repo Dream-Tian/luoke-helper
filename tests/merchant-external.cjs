@@ -93,4 +93,94 @@ const capped = mergeExternalRounds([], many, BJ('2028-01-01T00:00:00'));
 assert.equal(capped.rounds.length, MERCHANT_HISTORY_LIMIT);
 assert.ok(capped.rounds.every((round, index) => index === 0 || round.start < capped.rounds[index - 1].start));
 
-console.log('merchant-external tests passed');
+async function checkAutomaticBackfill() {
+  const document = 'test-documents';
+  const iconFile = `${document}/merchant-good-icons-v1.json`;
+  const historyFile = `${document}/merchant-history-v1.json`;
+  const backgroundFile = `${document}/merchant-history-background-v1.json`;
+  let clock = now;
+  const files = new Map([
+    [iconFile, JSON.stringify({ syncedAt: now, icons: {} })],
+    [historyFile, JSON.stringify({ rounds: [...local, {
+      start: BJ('2026-11-23T12:00:00'), round: 2,
+      recordedAt: now, goods: [{ name: '旧日历商品' }],
+    }] })],
+  ]);
+  class File {
+    constructor(...parts) { this.uri = parts.join('/'); }
+    get exists() { return files.has(this.uri); }
+    async text() { return files.get(this.uri); }
+    write(value) { files.set(this.uri, value); }
+    async move(destination) {
+      files.set(destination.uri, files.get(this.uri));
+      files.delete(this.uri);
+      this.uri = destination.uri;
+    }
+    delete() { files.delete(this.uri); }
+  }
+  class TestDate extends Date { static now() { return clock; } }
+  const pages = [];
+  let pageTwoUnavailable = true;
+  let addNewRound = false;
+  let writeDuringFetch;
+  const record = (date, period, name) => ({ date, period, items: [name] });
+  const fetch = async (url) => {
+    const page = Number(new URL(url).searchParams.get('page'));
+    if (!page) return { ok: true, json: async () => ({ data: { items: [] } }) };
+    pages.push(page);
+    if (page === 2 && pageTwoUnavailable) return { ok: false, status: 503 };
+    await writeDuringFetch?.();
+    const records = page === 2
+      ? [record('2026-11-22', 1, '旧缺漏轮次')]
+      : [record('2026-11-23', 3, '不覆盖本机'), record('2026-11-23', 1, '最近漏记')];
+    if (addNewRound && page === 1) records.unshift(record('2026-11-23', 4, '新发布轮次'));
+    return { ok: true, json: async () => ({ data: { current_page: page, last_page: 2, records } }) };
+  };
+  const { loadMerchantHistory, recordMerchantHistory, syncMerchantHistory } = createLoader({ Date: TestDate, fetch }, {
+    'expo-file-system': { File, Paths: { document } },
+    './private-config.json': { apiKey: '' },
+  })('merchant-history-storage');
+
+  await loadMerchantHistory();
+  files.set(backgroundFile, JSON.stringify({ rounds: [{
+    start: BJ('2026-11-23T12:00:00'), round: 2, recordedAt: BJ('2026-11-23T12:05:00'),
+    goods: [{ name: '后台商品', category: '道具', price: 10, startsAt: BJ('2026-11-23T12:00:00'), endsAt: localStart }],
+  }] }));
+  const combined = await loadMerchantHistory();
+  assert.equal(combined[1].goods[0].name, '后台商品', '本次打开读取到新写入的后台文件，实时商品优先于旧日历');
+  assert.equal(combined[1].goods[0].endsAt, localStart);
+
+  writeDuringFetch = async () => {
+    writeDuringFetch = undefined;
+    await recordMerchantHistory({ goods: [{ name: '前台新商品', category: '道具', price: 99 }] }, now);
+  };
+  const first = syncMerchantHistory();
+  assert.equal(syncMerchantHistory(), first, '重复进入共用一次自动同步');
+  const partial = await first;
+  assert.deepEqual(pages, [1, 2], '升级后忽略旧版仅同步一次的标记');
+  assert.equal(partial.rounds[0].goods[0].price, 99, '补录保留联网期间写入的实时记录');
+  assert.equal(partial.rounds[2].goods[0].name, '最近漏记', '保留已成功取到的页');
+  assert.equal(JSON.parse(files.get(iconFile)).fullSyncAt, 0, '分批失败不记为全量成功');
+
+  pageTwoUnavailable = false;
+  const full = await syncMerchantHistory();
+  assert.equal(full.rounds.at(-1).goods[0].name, '旧缺漏轮次', '下次打开重试未拉取到的页');
+  assert.deepEqual(pages, [1, 2, 1, 2]);
+  await syncMerchantHistory();
+  assert.equal(pages.length, 4, '短时间反复打开使用本机数据');
+
+  clock = BJ('2026-11-23T19:58:00');
+  await syncMerchantHistory();
+  clock = BJ('2026-11-23T20:01:00');
+  addNewRound = true;
+  const recent = await syncMerchantHistory();
+  assert.deepEqual(pages, [1, 2, 1, 2, 1, 1], '只查最新一页，跨轮次立即查新发布记录');
+  assert.equal(recent.rounds[0].goods[0].name, '新发布轮次');
+  await syncMerchantHistory(true);
+  assert.deepEqual(pages, [1, 2, 1, 2, 1, 1, 1, 2], '手动刷新仍可立即检查往期');
+}
+
+checkAutomaticBackfill().then(() => console.log('merchant-external tests passed')).catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

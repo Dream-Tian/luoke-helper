@@ -98,6 +98,11 @@ function sameGoods(left: MerchantHistoryGood[], right: MerchantHistoryGood[]): b
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
+function isLiveRound(round: MerchantRound): boolean {
+  // 旧版远行日历记录只有商品名和图标，实时接口会保存商品类别。
+  return round.goods.some((good) => good.category !== undefined);
+}
+
 /** 合并一轮数据：同一轮重复读取时以最新商品为准，返回按时间倒序、去重后的列表。 */
 export function recordMerchantRound(rounds: MerchantRound[], snapshot: Pick<MerchantSnapshot, 'goods'>, now = Date.now()): MerchantRound[] {
   const period = merchantPeriod(now);
@@ -107,13 +112,24 @@ export function recordMerchantRound(rounds: MerchantRound[], snapshot: Pick<Merc
   if (!goods.length) return rounds;
 
   const existing = rounds.find((round) => round.start === period.start);
-  if (existing && sameGoods(existing.goods, goods)) return rounds;
+  if (existing && (sameGoods(existing.goods, goods) || (isLiveRound(existing) && existing.recordedAt > now))) return rounds;
 
   const next: MerchantRound = { start: period.start, round: period.round, goods, recordedAt: now };
   const merged = [next, ...rounds.filter((round) => round.start !== period.start)]
     .sort((a, b) => b.start - a.start)
     .slice(0, MERCHANT_HISTORY_LIMIT);
   return merged;
+}
+
+/** 合并原生后台记录。实时记录优先于远行日历，同为实时记录时以读取时间为准。 */
+export function mergeBackgroundMerchantRounds(local: MerchantRound[], background: MerchantRound[]): MerchantRound[] {
+  if (!background.length) return local;
+  const byStart = new Map(background.map((round) => [round.start, round]));
+  for (const round of local) {
+    const saved = byStart.get(round.start);
+    if (!saved || (isLiveRound(round) && round.recordedAt >= saved.recordedAt)) byStart.set(round.start, round);
+  }
+  return [...byStart.values()].sort((a, b) => b.start - a.start).slice(0, MERCHANT_HISTORY_LIMIT);
 }
 
 /** 北京时间本周一 00:00（周一为一周开始）。 */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Credentials, getMerchantInfo, MerchantSnapshot } from '../rocom';
-import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, MERCHANT_RETRY_MS, MerchantCache, merchantPeriod, readMerchantCache } from '../merchant';
+import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, MERCHANT_RETRY_MS, MerchantCache, merchantCacheObservedAt, merchantPeriod, readMerchantCache } from '../merchant';
 import { recordMerchantHistory } from '../merchant-history-storage';
 import { updateMerchantWidget } from '../../modules/merchant-alert';
 
@@ -43,11 +43,12 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
       try {
         const saved = readMerchantCache(await SecureStore.getItemAsync(MERCHANT_CACHE_KEY));
         if (cancelled) return;
-        if (isCurrentMerchantCache(saved)) {
+        const now = Date.now();
+        if (isCurrentMerchantCache(saved, now)) {
           cache.current = saved;
           setMerchant(saved.snapshot);
           // 冷启动直接命中本机缓存时，这一轮同样要补一条记录。
-          void recordMerchantHistory(saved.snapshot, Date.now()).catch(() => undefined);
+          void recordMerchantHistory(saved.snapshot, merchantCacheObservedAt(saved, now)).catch(() => undefined);
         }
       } catch {
         // A cache read failure must not stop the current round from being fetched.
@@ -67,7 +68,7 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
     if (inFlight.current) return inFlight.current;
     if (!refresh && current) {
       // 本轮缓存已经可用：不重新请求，但仍然把这一轮写进记录。
-      if (cache.current) void recordMerchantHistory(cache.current.snapshot, now).catch(() => undefined);
+      if (cache.current) void recordMerchantHistory(cache.current.snapshot, merchantCacheObservedAt(cache.current, now)).catch(() => undefined);
       return;
     }
     setMerchantBusy(true);

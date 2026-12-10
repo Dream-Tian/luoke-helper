@@ -46,10 +46,15 @@ internal object MerchantChecker {
       return Outcome.SKIPPED
     }
     val goods = MerchantApi.fetchCurrentGoods(apiKey, userIdentifier, now)
-    if (goods == null) {
-      Log.w(tag, "fetch failed")
+    val receivedAt = System.currentTimeMillis()
+    if (MerchantClock.period(receivedAt).start != period.start) return Outcome.SKIPPED
+    if (goods == null || !MerchantApi.hasCurrentGoods(goods, period, receivedAt)) {
+      Log.w(tag, "current round goods not available")
       return Outcome.RETRY
     }
+    val saved = runCatching {
+      MerchantHistoryStore.record(context, period, goods, receivedAt)
+    }.onFailure { Log.w(tag, "history save failed", it) }.isSuccess
     val matches = MerchantApi.rareMatches(goods)
     Log.i(tag, "round=${period.round} goods=${goods.size} rare=${matches.map { it.item.name }}")
     MerchantWidgetStore.save(
@@ -70,7 +75,7 @@ internal object MerchantChecker {
         Log.i(tag, "already alerted this round: $signature")
       }
     }
-    return Outcome.CHECKED
+    return if (saved) Outcome.CHECKED else Outcome.RETRY
   }
 
   private fun signatureOf(period: MerchantClock.Period, matches: List<RareMatch>): String {

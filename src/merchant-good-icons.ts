@@ -15,8 +15,10 @@ const NAME_ALIASES: Record<string, string> = {
 };
 
 export type GoodIconCache = {
-  /** 上次全量同步成功的时间；0 表示还没同步过 */
+  /** 最近一次补录成功的时间。 */
   syncedAt: number;
+  /** 最近一次完整检查保留范围内的往期记录的时间。 */
+  fullSyncAt: number;
   icons: Record<string, string>;
 };
 
@@ -35,16 +37,20 @@ function parseCache(text: string): GoodIconCache {
         if (typeof name === 'string' && typeof url === 'string' && /^https?:\/\//.test(url)) icons[name] = url;
       }
     }
-    return { syncedAt: typeof raw?.syncedAt === 'number' ? raw.syncedAt : 0, icons };
+    return {
+      syncedAt: typeof raw?.syncedAt === 'number' ? raw.syncedAt : 0,
+      fullSyncAt: typeof raw?.fullSyncAt === 'number' ? raw.fullSyncAt : 0,
+      icons,
+    };
   } catch {
-    return { syncedAt: 0, icons: {} };
+    return { syncedAt: 0, fullSyncAt: 0, icons: {} };
   }
 }
 
 export async function loadGoodIconCache(): Promise<GoodIconCache> {
   if (cached) return cached;
   const file = cacheFile();
-  cached = file.exists ? parseCache(await file.text()) : { syncedAt: 0, icons: {} };
+  cached = file.exists ? parseCache(await file.text()) : { syncedAt: 0, fullSyncAt: 0, icons: {} };
   return cached;
 }
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, EmptyState, Page, PageHeader, Panel } from '../components/ui';
@@ -96,23 +96,26 @@ export default function MerchantHistoryScreen() {
 
   useFocusEffect(useCallback(() => {
     let cancelled = false;
-    const timer = setTimeout(() => {
-      void (async () => {
-        try {
-          const saved = await loadMerchantHistory();
-          if (!cancelled) setRounds(saved);
-        } catch {
-          if (!cancelled) setRounds([]);
-        } finally {
-          if (!cancelled) setNow(Date.now());
-        }
-        // 先显示页面和本机记录，再在后台补齐第三方往期轮次。
-        if (!cancelled) void sync(false);
-      })();
-    }, 0);
+    const reload = async () => {
+      try {
+        const saved = await loadMerchantHistory();
+        if (!cancelled) setRounds(saved);
+      } catch {
+        if (!cancelled) setRounds((current) => current ?? []);
+      }
+      if (cancelled) return;
+      setNow(Date.now());
+      // 先显示本机记录，再补录远行日历已发布的轮次。
+      void sync(false);
+    };
+    const timer = setTimeout(() => { void reload(); }, 0);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void reload();
+    });
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      subscription.remove();
     };
   }, [sync]));
 
@@ -265,7 +268,7 @@ export default function MerchantHistoryScreen() {
             <EmptyState
               icon={<HistoryIcon size={38} />}
               title={selectedDay ? "这一天没有记录" : "还没有商人记录"}
-              hint={selectedDay ? "换一天看看，或清除日期筛选。" : "打开首页、远行商人出摊后会自动记录每天四轮的商品。"}
+              hint={selectedDay ? "换一天看看，或清除日期筛选。" : "读取本轮商品时会自动保存，打开记录页也会补录往期轮次。"}
             />
           </Panel>
         )}

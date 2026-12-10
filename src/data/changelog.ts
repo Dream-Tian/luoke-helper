@@ -7,6 +7,14 @@ export type ChangelogEntry = {
 /** 从新到旧；设置页「更新记录」按这个顺序展示。 */
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.4.0',
+    date: '2026-12-10',
+    notes: [
+      'Android 后台读取到远行商人商品后会保存本轮记录，关闭系统通知权限也能保存',
+      '打开远行商人记录时自动补齐远行日历已发布的缺漏轮次，保留本机已有的商品明细',
+    ],
+  },
+  {
     version: '2.3.0',
     date: '2026-12-04',
     notes: [
