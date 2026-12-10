@@ -34,10 +34,9 @@ export default function MineScreen() {
     if (ok) setEditingUid(false);
   };
   const stats = [
-    { label: '异色', value: current?.shiningCount, source: require('../../../assets/collection/shining.png'), tint: colors.primaryPale, color: colors.primaryDark, offsetY: -1 },
-    { label: '炫彩', value: current?.glassCount, source: require('../../../assets/collection/glass.png'), tint: colors.cream, color: colors.goldDark, offsetY: 1 },
+    { kind: 'shining' as const, label: '异色', value: current?.shiningCount, source: require('../../../assets/collection/shining.png'), tint: colors.primaryPale, color: colors.primaryDark, offsetY: -1 },
+    { kind: 'glass' as const, label: '炫彩', value: current?.glassCount, source: require('../../../assets/collection/glass.png'), tint: colors.cream, color: colors.goldDark, offsetY: 1 },
   ];
-  const openCollection = () => router.push('/collection?kind=missing');
 
   return (
     <Page>
@@ -102,7 +101,7 @@ export default function MineScreen() {
             </Pressable>
           </View>
           <View style={styles.collectionOverview}>
-            <PressableScale accessibilityRole="button" accessibilityLabel="查看未收集精灵" onPress={openCollection} outerStyle={styles.collectionBadgeOuter} style={styles.collectionBadge}>
+            <View accessible accessibilityLabel="图鉴收集进度；未收集明细暂不可用" style={[styles.collectionBadgeOuter, styles.collectionBadge]}>
               <View style={styles.collectionBadgeArt}>
                 <Image source={require('../../../assets/collection/collection-badge.png')} style={styles.collectionBadgeImage} resizeMode="contain" />
                 <View style={styles.collectionBadgeValueSlot}>
@@ -112,17 +111,21 @@ export default function MineScreen() {
                   <Text adjustsFontSizeToFit numberOfLines={1} style={styles.collectionBadgeCaption}>图鉴收集</Text>
                 </View>
               </View>
-            </PressableScale>
+            </View>
             <View style={styles.statsColumn}>
-              {stats.map((stat) => <View key={stat.label} style={[styles.stat, { backgroundColor: stat.tint }]}>
+              {stats.map((stat) => <Pressable key={stat.kind} accessibilityRole="button" accessibilityLabel={`查看${stat.label}精灵`}
+                onPress={() => router.push({ pathname: '/collection', params: { kind: stat.kind } })}
+                style={[styles.stat, { backgroundColor: stat.tint }]}>
                 <View style={styles.variantGroup}>
                   <Image source={stat.source} style={[styles.variantIcon, { transform: [{ translateY: stat.offsetY }] }]} resizeMode="contain" />
                   <Text style={[styles.variantLabel, { color: stat.color }]}>{stat.label}</Text>
                 </View>
                 <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.statValue, { color: stat.color }]}>{stat.value === undefined ? '—' : stat.value.toLocaleString()}</Text>
-              </View>)}
+                <ChevronRight size={13} />
+              </Pressable>)}
             </View>
           </View>
+          <Text style={styles.notice}>未收集明细暂不可用，可查看异色和炫彩列表。</Text>
           {profileError ? <Text accessibilityRole="alert" style={styles.error}>{profileError}</Text> : null}
           {current?.notice ? <Text style={styles.notice}>{current.notice}</Text> : null}
         </Panel>

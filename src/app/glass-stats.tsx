@@ -18,6 +18,9 @@ export default function GlassStatsScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const [records, setRecords] = useState<GlassRecord[]>([]);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [readState, setReadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const writing = useRef(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<GlassRecord | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
@@ -33,7 +36,13 @@ export default function GlassStatsScreen() {
     if (next) setTimeout(() => searchRef.current?.focus(), 180);
     else { searchRef.current?.blur(); setSearchQuery(''); }
   };
-  useEffect(() => { let alive = true; loadGlassRecords().then((loaded) => { if (alive) setRecords(loaded); }); return () => { alive = false; }; }, []);
+  useEffect(() => {
+    let alive = true;
+    loadGlassRecords().then((loaded) => {
+      if (alive) { setRecords(loaded); setReadState('ready'); }
+    }, () => { if (alive) setReadState('error'); });
+    return () => { alive = false; };
+  }, [loadAttempt]);
 
   const speciesCount = records.length;
   const cardCount = useMemo(() => records.reduce((sum, record) => sum + record.cards.reduce((s, entry) => s + entry.count, 0), 0), [records]);
@@ -42,10 +51,20 @@ export default function GlassStatsScreen() {
     return q ? records.filter((record) => record.name.includes(q)) : records;
   }, [records, searchQuery]);
 
-  const update = useCallback((next: GlassRecord[]) => {
-    setRecords(next);
-    saveGlassRecords(next);
-  }, []);
+  const update = useCallback(async (next: GlassRecord[]) => {
+    if (readState !== 'ready' || writing.current) return false;
+    writing.current = true;
+    try {
+      await saveGlassRecords(next);
+      setRecords(next);
+      return true;
+    } catch {
+      Alert.alert('保存失败', '炫彩记录没有保存，请检查设备空间后重试。');
+      return false;
+    } finally {
+      writing.current = false;
+    }
+  }, [readState]);
 
   const openAdd = () => { setEditing(null); setSheetKey((key) => key + 1); setSheetOpen(true); };
   const openEdit = (record: GlassRecord) => { setEditing(record); setSheetKey((key) => key + 1); setSheetOpen(true); };
@@ -63,7 +82,7 @@ export default function GlassStatsScreen() {
       <Panel variant="hero" style={styles.hero}>
         <View style={styles.heroTop}>
           <Text style={styles.title}>炫彩收藏</Text>
-          <ActionButton title="＋ 添加" onPress={openAdd} compact />
+          <ActionButton title="＋ 添加" onPress={openAdd} disabled={readState !== 'ready'} compact />
         </View>
         <View style={styles.factRow}>
           <Text style={styles.fact}>{speciesCount} <Text style={styles.factLabel}>种精灵</Text></Text>
@@ -71,7 +90,10 @@ export default function GlassStatsScreen() {
         </View>
       </Panel>
 
-      {records.length ? <Panel>
+      {readState !== 'ready' ? <Panel style={styles.empty}>
+        <Text style={styles.emptyHint}>{readState === 'error' ? '无法读取原有炫彩记录，未覆盖本机数据。' : '正在读取本机记录…'}</Text>
+        {readState === 'error' && <ActionButton title="重新读取" compact onPress={() => { setReadState('loading'); setLoadAttempt((n) => n + 1); }} />}
+      </Panel> : records.length ? <Panel>
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>我的收藏</Text>
           <View style={styles.searchCluster}>
@@ -113,9 +135,9 @@ export default function GlassStatsScreen() {
       visible={sheetOpen}
       editing={editing}
       onClose={() => setSheetOpen(false)}
-      onSave={(picked, cards) => {
-        update(editing ? setRecordCards(records, editing.id, cards) : upsertRecord(records, { ...picked, cards }));
-        setSheetOpen(false);
+      onSave={async (picked, cards) => {
+        const saved = await update(editing ? setRecordCards(records, editing.id, cards) : upsertRecord(records, { ...picked, cards }));
+        if (saved) setSheetOpen(false);
       }}
     />
   </Page>;

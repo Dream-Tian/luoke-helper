@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { readDocument, writeDocument } from './document-write';
 import { glassCatalog } from './glass';
 
 // 手动炫彩收藏：本地持久化的「精灵 → 色卡」记录，不再依赖账号背包接口。
@@ -39,40 +39,48 @@ export function describeCard(card: GlassCardSelection): string {
 
 function parseCard(value: unknown): GlassCardSelection | undefined {
   const c = value && typeof value === 'object' ? value as Record<string, unknown> : {};
-  const num = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) ? v : undefined;
+  const num = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : undefined;
   if (c.kind === 'hidden') {
     return num(c.hiddenId) !== undefined ? { kind: 'hidden', hiddenId: c.hiddenId as number } : undefined;
   }
-  if (num(c.colorId) !== undefined && num(c.particleId) !== undefined) {
+  if ((c.kind === undefined || c.kind === 'common') && num(c.colorId) !== undefined && num(c.particleId) !== undefined) {
     return { kind: 'common', colorId: c.colorId as number, particleId: c.particleId as number };
   }
   return undefined;
 }
 
-export function parseGlassRecords(raw: unknown): GlassRecord[] {
-  if (!Array.isArray(raw)) return [];
+export function parseGlassRecords(raw: unknown, strict = false): GlassRecord[] {
+  const invalid = () => { if (strict) throw new Error('炫彩记录格式不正确，请检查精灵、色卡与数量。'); };
+  if (!Array.isArray(raw)) { invalid(); return []; }
   const records: GlassRecord[] = [];
   for (const item of raw) {
     const value = item && typeof item === 'object' ? item as Record<string, unknown> : {};
     const name = typeof value.name === 'string' && value.name.trim() ? value.name.trim() : '';
     const cards = Array.isArray(value.cards) ? value.cards : [];
-    if (!name || !cards.length) continue;
+    if (!name || !cards.length) { invalid(); continue; }
+    if (strict && value.id !== undefined && (typeof value.id !== 'string' || !value.id.trim())) invalid();
     const entries: GlassCardEntry[] = [];
     for (const rawCard of cards) {
       const rc = rawCard && typeof rawCard === 'object' ? rawCard as Record<string, unknown> : {};
       // 新格式 { card, count }；旧格式直接是色卡选择（count 默认 1）。
       const selection = parseCard(rc.card !== undefined ? rc.card : rc);
-      if (!selection) continue;
+      if (!selection) { invalid(); continue; }
+      if (strict && rc.card !== undefined && (!Number.isSafeInteger(rc.count) || (rc.count as number) <= 0)) invalid();
       const count = rc.card !== undefined && typeof rc.count === 'number' && Number.isSafeInteger(rc.count) && rc.count > 0
         ? rc.count
         : 1;
       const existing = entries.find((entry) => cardKey(entry.card) === cardKey(selection));
-      if (existing) existing.count += count;
+      if (existing) {
+        if (!Number.isSafeInteger(existing.count + count)) invalid();
+        existing.count += count;
+      }
       else entries.push({ card: selection, count });
     }
     if (!entries.length) continue;
+    const id = typeof value.id === 'string' && value.id ? value.id : `${name}:${records.length}`;
+    if (strict && records.some((record) => record.id === id)) invalid();
     records.push({
-      id: typeof value.id === 'string' && value.id ? value.id : `${name}:${records.length}`,
+      id,
       name,
       speciesId: typeof value.speciesId === 'string' && value.speciesId ? value.speciesId : undefined,
       handbookNo: typeof value.handbookNo === 'string' && value.handbookNo ? value.handbookNo : undefined,
@@ -84,22 +92,12 @@ export function parseGlassRecords(raw: unknown): GlassRecord[] {
 }
 
 export async function loadGlassRecords(): Promise<GlassRecord[]> {
-  try {
-    const file = new File(Paths.document, FILE_NAME);
-    if (!file.exists) return [];
-    return parseGlassRecords(JSON.parse(await file.text()));
-  } catch {
-    return [];
-  }
+  const text = await readDocument(FILE_NAME);
+  return text === null ? [] : parseGlassRecords(JSON.parse(text), true);
 }
 
-export function saveGlassRecords(records: GlassRecord[]): void {
-  try {
-    const file = new File(Paths.document, FILE_NAME);
-    file.write(JSON.stringify(records));
-  } catch {
-    // 持久化失败时仅保留内存态，不打断使用。
-  }
+export function saveGlassRecords(records: GlassRecord[]): Promise<void> {
+  return writeDocument(FILE_NAME, JSON.stringify(records));
 }
 
 export function makeRecordId(): string {

@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { createEggCollectionStore } from './shiny-eggs';
+import { createEggCollectionStore, EggCounts, shinyEggs } from './shiny-eggs';
 import { GlassRecord, loadGlassRecords, parseGlassRecords, saveGlassRecords } from './glass-store';
 
 // 数据备份：把「异色蛋收集」与「炫彩统计」两块本机数据打包成一份 JSON，
@@ -29,7 +29,7 @@ export async function exportBackup(): Promise<string> {
   return JSON.stringify(payload);
 }
 
-export async function importBackup(json: string): Promise<{ eggs: number; glass: number }> {
+function parseBackup(json: string): { shinyEggs?: EggCounts; glass?: GlassRecord[] } {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
@@ -38,19 +38,60 @@ export async function importBackup(json: string): Promise<{ eggs: number; glass:
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('数据格式不正确。');
   const obj = raw as Record<string, unknown>;
-  let eggs = 0;
-  let glass = 0;
+  if ((obj.app !== undefined && obj.app !== 'roco-home') ||
+      (obj.version !== undefined && obj.version !== BACKUP_VERSION)) throw new Error('不支持此备份的来源或版本。');
+  if (obj.shinyEggs === undefined && obj.glass === undefined) throw new Error('未找到可导入的收藏数据。');
+  const result: { shinyEggs?: EggCounts; glass?: GlassRecord[] } = {};
   if (obj.shinyEggs !== undefined) {
     const eggRaw = obj.shinyEggs;
     if (!eggRaw || typeof eggRaw !== 'object' || Array.isArray(eggRaw)) throw new Error('异色蛋数据格式不正确。');
-    const next = await eggStore.replaceAll(eggRaw as Record<string, unknown>);
-    eggs = Object.values(next).reduce((sum, count) => sum + count, 0);
+    const validIds = new Set(shinyEggs.map((egg) => egg.id));
+    result.shinyEggs = {};
+    for (const [id, count] of Object.entries(eggRaw)) {
+      if (!validIds.has(id)) throw new Error('备份包含本版本不认识的异色蛋，请确认应用版本。');
+      // 旧版手工备份可能使用整数字符串；不将空值或布尔值转成 0/1。
+      const value = typeof count === 'string' && /^\d+$/.test(count) ? Number(count) : count;
+      if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new Error('收集数量格式异常。');
+      if (value > 0) result.shinyEggs[id] = value;
+    }
   }
   if (obj.glass !== undefined) {
     if (!Array.isArray(obj.glass)) throw new Error('炫彩数据格式不正确。');
-    const records = parseGlassRecords(obj.glass);
-    saveGlassRecords(records);
-    glass = records.reduce((sum, record) => sum + record.cards.reduce((s, entry) => s + entry.count, 0), 0);
+    result.glass = parseGlassRecords(obj.glass, true);
   }
-  return { eggs, glass };
+  return result;
+}
+
+export async function importBackup(json: string): Promise<{ eggs: number; glass: number }> {
+  const data = parseBackup(json); // Validate ALL sections before replacing even the first season.
+  const previous = new Map<string, string | null>();
+  const transactionalEggs = createEggCollectionStore({
+    getItemAsync: SecureStore.getItemAsync,
+    async setItemAsync(key, value) {
+      const old = await SecureStore.getItemAsync(key);
+      if (old === value) return;
+      previous.set(key, old);
+      await SecureStore.setItemAsync(key, value);
+    },
+  });
+  try {
+    if (data.shinyEggs) await transactionalEggs.replaceAll(data.shinyEggs);
+    // Last operation: on failure the previous glass document remains in place.
+    if (data.glass) await saveGlassRecords(data.glass);
+  } catch (cause) {
+    let rollbackFailed = false;
+    for (const [key, old] of [...previous].reverse()) {
+      try {
+        if (await SecureStore.getItemAsync(key) === old) continue;
+        if (old === null) await SecureStore.deleteItemAsync(key);
+        else await SecureStore.setItemAsync(key, old);
+      } catch { rollbackFailed = true; }
+    }
+    if (rollbackFailed) throw new Error('导入失败，部分异色蛋记录未能还原。请保留原备份，检查设备存储后重新导入。');
+    throw cause;
+  }
+  return {
+    eggs: Object.values(data.shinyEggs ?? {}).reduce((sum, count) => sum + count, 0),
+    glass: (data.glass ?? []).reduce((sum, record) => sum + record.cards.reduce((s, entry) => s + entry.count, 0), 0),
+  };
 }

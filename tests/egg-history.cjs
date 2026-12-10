@@ -141,4 +141,7 @@ assert.equal(formatEggHistoryTime(at(1, 8, 0), now), '10月1日 08:00');
 assert.equal(formatEggHistoryTime(new Date(2025, 11, 31, 22, 30).getTime(), now), '2025年12月31日 22:30');
 assert.equal(formatEggHistoryTime(NaN, now), '');
 
-console.log('egg-history tests passed');
+require('./persistence-recovery.cjs')().then(() => console.log('egg-history and persistence-recovery tests passed'), (error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

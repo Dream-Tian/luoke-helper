@@ -50,15 +50,15 @@ function app(storage, options = {}) {
   const requests = [];
   const secureStore = {
     getItemAsync: async (key) => storage.get(key) || null,
-    setItemAsync: async (key, value) => { storage.set(key, value); },
+    setItemAsync: async (key, value) => { if (options.beforeWrite) await options.beforeWrite(key, value); storage.set(key, value); },
     deleteItemAsync: async (key) => { if (options.deleteFails) throw new Error('storage unavailable'); storage.delete(key); },
   };
   const api = new Proxy({
     bindGameUid: async () => ({}),
     queryHome: async (auth, uid) => { requests.push({ kind: 'home', auth, uid }); return options.queryHome ? options.queryHome(uid) : { uid, home: { residentPets: [] }, pets: [] }; },
-    startLogin: async () => { if (options.loginFails) throw new Error('network unavailable'); return { qr: 'test-qr', frameworkToken: 'new-token' }; },
-    pollLogin: async () => 'done',
-    bindLoginSession: async (auth, token) => { requests.push({ kind: 'bind', auth, token }); },
+    startLogin: async (_auth, provider) => { if (options.startLogin) return options.startLogin(provider); if (options.loginFails) throw new Error('network unavailable'); return { qr: 'test-qr', frameworkToken: 'new-token' }; },
+    pollLogin: async (_, provider, token) => { requests.push({ kind: 'poll', token }); return options.pollLogin ? options.pollLogin(token) : 'done'; },
+    bindLoginSession: async (auth, token) => { requests.push({ kind: 'bind', auth, token }); if (options.bind) await options.bind(token); },
     queryPlayerProfile: async (auth, uid) => { requests.push({ kind: 'profile', auth }); return { uid, fetchedAt: Date.now() }; },
   }, { get: (target, key) => target[key] || (async () => ({})) });
   const module = { exports: {} };
@@ -90,7 +90,7 @@ function app(storage, options = {}) {
     flush, requests,
     account: () => module.exports.useAccount(),
     home: () => module.exports.useHomeData(),
-    poll: async () => { for (const callback of intervals.values()) await callback(); await flush(); },
+    poll: async () => { for (const callback of [...intervals.values()]) await callback(); await flush(); },
     stop: () => slots.forEach((slot) => slot?.cleanup?.()),
   };
 }
@@ -163,6 +163,7 @@ function app(storage, options = {}) {
   assert.equal(instance.home().homeResult, null, 'disabled home access must discard pending results');
   assert.equal(instance.home().homeBusy, false);
   instance.stop();
+  await require('./login-and-collection-races.cjs')(app);
   console.log('PASS: home queries use the bound UID and discard requests after account or permission changes.');
   console.log('PASS: login is saved after binding, restored on restart, preserved after canceled login, and cleared by explicit logout.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

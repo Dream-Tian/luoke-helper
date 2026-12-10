@@ -109,7 +109,7 @@ export function LoginQrModal() {
             {qrDisplay?.mode === 'image' ? (
               <Image source={{ uri: qrDisplay.value }} style={styles.qrImage} resizeMode="contain" />
             ) : qrDisplay?.mode === 'code' ? (
-              <QRCode value={qrDisplay.value} size={214} backgroundColor="#fff" color={colors.ink} />
+              <QRCode value={qrDisplay.value} size={214} backgroundColor="#fff" color="#111111" quietZone={8} />
             ) : loginBusy ? (
               <ActivityIndicator size="large" color={colors.primary} />
             ) : (

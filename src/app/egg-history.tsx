@@ -24,7 +24,7 @@ function candidateLabel(entry: EggHistoryEntry): string {
 
 export default function EggHistoryScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { eggHistory, eggHistoryError, selectEggHistoryEntry, deleteEggHistoryEntry, clearEggHistory } = useEggHistory();
+  const { eggHistory, eggHistoryError, selectEggHistoryEntry, deleteEggHistoryEntry, clearEggHistory, retryEggHistory } = useEggHistory();
   const [now] = useState(() => Date.now());
 
   const openEntry = (entry: EggHistoryEntry) => {
@@ -90,7 +90,7 @@ export default function EggHistoryScreen() {
             </View>
           </>
         ) : (
-          <Panel style={styles.emptyPanel}>
+          !eggHistoryError && <Panel style={styles.emptyPanel}>
             <EmptyState
               icon={<HistoryIcon size={40} />}
               title="还没有查蛋记录"
@@ -100,7 +100,10 @@ export default function EggHistoryScreen() {
           </Panel>
         )}
 
-        {eggHistoryError ? <Text accessibilityRole="alert" style={styles.errorText}>{eggHistoryError}</Text> : null}
+        {eggHistoryError ? <Panel>
+          <Text accessibilityRole="alert" style={styles.errorText}>{eggHistoryError}</Text>
+          <ActionButton title="重新读取" compact onPress={() => void retryEggHistory()} />
+        </Panel> : null}
         <Text style={styles.note}>历史记录只保存在本机。相同身高、体重和筛选条件会合并为最新一条，最多保留 {EGG_HISTORY_LIMIT} 条。</Text>
       </ScrollView>
     </Page>

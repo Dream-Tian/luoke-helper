@@ -3,8 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeGuideEntry, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, queryRedeemCodes, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryEggSizeGuide as requestEggSizeGuide, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
-import { addEggHistoryEntry, EggHistoryEntry, removeEggHistoryEntry } from '../egg-history';
-import { loadEggHistory, saveEggHistory } from '../egg-history-storage';
+import { createEggHistoryEntry, EggHistoryEntry } from '../egg-history';
+import { appendEggHistory, deleteSavedEggHistory, loadEggHistory } from '../egg-history-storage';
 import { bundledRedeemCodes, mergeRedeemCodes, RedeemCode } from '../redeem-codes';
 import { useMerchant } from '../hooks/useMerchant';
 import { MerchantAlertProvider } from './MerchantAlertContext';
@@ -87,6 +87,7 @@ type EggHistoryContextValue = {
   selectEggHistoryEntry: (entry: EggHistoryEntry) => void;
   deleteEggHistoryEntry: (id: string) => Promise<void>;
   clearEggHistory: () => Promise<void>;
+  retryEggHistory: () => Promise<void>;
 };
 
 type ProfileContextValue = {
@@ -161,13 +162,21 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const apiKeyRef = useRef(privateConfig.apiKey.trim());
   const userIdentifierRef = useRef('');
   const frameworkTokenRef = useRef('');
-  const pollInFlight = useRef(false);
+  // A canceled request can still resolve. Never let it bind or persist over a newer attempt.
+  const loginGeneration = useRef(0);
+  const loginQueue = useRef<Promise<void>>(Promise.resolve());
+  const queueLoginCommit = useCallback((task: () => Promise<void>) => {
+    const next = loginQueue.current.then(task);
+    loginQueue.current = next.catch(() => {});
+    return next;
+  }, []);
+  const [qrProvider, setQrProvider] = useState<Provider>('qq');
   const [ready, setReady] = useState(false);
   const [apiKeyConfigured, setApiKeyConfigured] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [loginProvider, setLoginProvider] = useState<Provider | null>(null);
   const [loginBusy, setLoginBusy] = useState(false);
-  const [loginTicket, setLoginTicket] = useState<(LoginTicket & { provider: Provider; expiresAt: number }) | null>(null);
+  const [loginTicket, setLoginTicket] = useState<(LoginTicket & { provider: Provider; expiresAt: number; generation: number }) | null>(null);
   const [qrDisplay, setQrDisplay] = useState<QrDisplay | null>(null);
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [qrMessage, setQrMessage] = useState('');
@@ -190,7 +199,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [collectionBusy, setCollectionBusy] = useState(false);
   const [collectionError, setCollectionError] = useState('');
   const collectionCache = useRef(new Map<string, { uid: string; kind: CollectionKind; at: number; pets: CollectionPet[] }>());
-  const collectionInFlight = useRef(new Map<string, Promise<void>>());
+  const collectionInFlight = useRef(new Map<string, Promise<CollectionPet[]>>());
   const collectionRequest = useRef(0);
   const [inventory, setInventory] = useState<GlassInventory | null>(null);
   const [glassBusy, setGlassBusy] = useState(false);
@@ -216,8 +225,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [eggProgress, setEggProgress] = useState('');
   const [eggHistory, setEggHistory] = useState<EggHistoryEntry[]>([]);
   const [eggHistoryError, setEggHistoryError] = useState('');
-  const eggHistoryRef = useRef<EggHistoryEntry[]>([]);
-  const eggHistoryWrite = useRef<Promise<void>>(Promise.resolve());
+  const historyRequest = useRef(0);
   const [breedResult, setBreedResult] = useState<EggBreedResult | null>(null);
   const [breedBusy, setBreedBusy] = useState(false);
   const [breedError, setBreedError] = useState('');
@@ -251,7 +259,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           SecureStore.getItemAsync(HOME_PERMISSION_STORE),
           SecureStore.getItemAsync(LOGIN_TOKEN_STORE),
           SecureStore.getItemAsync(LOGIN_PROVIDER_STORE),
-          loadEggHistory().catch(() => []),
+          loadEggHistory().catch(() => null),
         ]);
         if (savedFrameworkToken) frameworkTokenRef.current = savedFrameworkToken;
         const provider = savedProvider === 'wechat' || savedProvider === 'qq' ? savedProvider : null;
@@ -261,8 +269,10 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           setApiKeyConfigured(Boolean(apiKeyRef.current));
           setLoggedIn(Boolean(savedFrameworkToken));
           setLoginProvider(provider);
-          eggHistoryRef.current = savedHistory;
-          setEggHistory(savedHistory);
+          if (historyRequest.current === 0) {
+            if (savedHistory) setEggHistory(savedHistory);
+            else setEggHistoryError('暂时无法读取查蛋历史，原记录未被覆盖。');
+          }
           setReady(true);
         }
       } catch {
@@ -280,39 +290,63 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   useEffect(() => {
     if (!loginTicket) return;
     let cancelled = false;
+    let checking = false;
+    const active = () => !cancelled && loginTicket.generation === loginGeneration.current;
     const check = async () => {
-      if (cancelled || pollInFlight.current) return;
+      if (!active() || checking) return;
       if (Date.now() >= loginTicket.expiresAt) {
         setQrMessage('二维码已过期，请关闭后重新发起登录。');
         setLoginTicket(null);
         setLoginBusy(false);
         return;
       }
-      pollInFlight.current = true;
+      checking = true;
       try {
         const auth = await credentials(false);
+        if (!active()) return;
         const state = await pollLogin(auth, loginTicket.provider, loginTicket.frameworkToken);
-        if (cancelled) return;
+        if (!active()) return;
         if (state === 'done') {
           setQrMessage('授权成功，正在保存登录…');
-          await bindLoginSession(auth, loginTicket.frameworkToken);
-          if (cancelled) return;
-          await SecureStore.setItemAsync(LOGIN_TOKEN_STORE, loginTicket.frameworkToken);
-          await SecureStore.setItemAsync(LOGIN_PROVIDER_STORE, loginTicket.provider);
-          if (cancelled) return;
-          resetGlass();
-          frameworkTokenRef.current = loginTicket.frameworkToken;
-          collectionCache.current.clear();
-          collectionRequest.current += 1;
-          setCollection([]);
-          setCollectionKind(null);
-          setLoggedIn(true);
-          setLoginProvider(loginTicket.provider);
-          setLoginTicket(null);
-          setLoginBusy(false);
-          setQrModalVisible(false);
-          setQrMessage('登录成功。');
-          setAuthMessage('已登录');
+          // Serialize binds as well as disk commits: an older network bind must not finish after a newer one.
+          await queueLoginCommit(async () => {
+            if (!active()) return;
+            await bindLoginSession(auth, loginTicket.frameworkToken);
+            if (!active()) return;
+            const [oldToken, oldProvider] = await Promise.all([
+              SecureStore.getItemAsync(LOGIN_TOKEN_STORE), SecureStore.getItemAsync(LOGIN_PROVIDER_STORE),
+            ]);
+            if (!active()) return;
+            const restore = (key: string, oldValue: string | null) => oldValue === null
+              ? SecureStore.deleteItemAsync(key) : SecureStore.setItemAsync(key, oldValue);
+            let committed = false;
+            try {
+              await SecureStore.setItemAsync(LOGIN_PROVIDER_STORE, loginTicket.provider);
+              if (!active()) return;
+              await SecureStore.setItemAsync(LOGIN_TOKEN_STORE, loginTicket.frameworkToken);
+              if (!active()) return;
+              committed = true;
+            } finally {
+              // close/supersede during either asynchronous native write: restore the previous session first.
+              if (!committed) await Promise.all([restore(LOGIN_TOKEN_STORE, oldToken), restore(LOGIN_PROVIDER_STORE, oldProvider)]);
+            }
+            resetGlass();
+            frameworkTokenRef.current = loginTicket.frameworkToken;
+            collectionCache.current.clear();
+            collectionInFlight.current.clear();
+            setCollectionBusy(false);
+            setCollectionError('');
+            collectionRequest.current += 1;
+            setCollection([]);
+            setCollectionKind(null);
+            setLoggedIn(true);
+            setLoginProvider(loginTicket.provider);
+            setLoginTicket(null);
+            setLoginBusy(false);
+            setQrModalVisible(false);
+            setQrMessage('登录成功。');
+            setAuthMessage('已登录');
+          });
         } else if (['expired', 'failed', 'canceled', 'cancelled'].includes(state)) {
           setLoginTicket(null);
           setLoginBusy(false);
@@ -321,20 +355,23 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           setQrMessage('已扫码，等待授权…');
         } else setQrMessage('等待扫码确认…');
       } catch (error) {
-        if (!cancelled) setQrMessage(error instanceof Error ? error.message : '登录状态暂时无法读取。');
+        if (active()) setQrMessage(error instanceof Error ? error.message : '登录状态暂时无法读取。');
       } finally {
-        pollInFlight.current = false;
+        checking = false;
       }
     };
     const timer = setInterval(check, 3000);
     return () => { cancelled = true; clearInterval(timer); };
-  }, [loginTicket, credentials, resetGlass]);
+  }, [loginTicket, credentials, resetGlass, queueLoginCommit]);
 
   const beginLogin = useCallback(async (provider: Provider) => {
     if (!apiKeyConfigured) {
       setAuthMessage('此安装包未配置有效的 API Key。');
       return;
     }
+    const generation = ++loginGeneration.current;
+    setLoginTicket(null);
+    setQrProvider(provider);
     setLoginBusy(true);
     setAuthMessage('');
     setQrMessage('正在获取二维码…');
@@ -342,17 +379,21 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setQrModalVisible(true);
     try {
       const auth = await credentials(false);
+      if (generation !== loginGeneration.current) return;
       const ticket = await startLogin(auth, provider);
+      if (generation !== loginGeneration.current) return;
       setQrDisplay(getQrDisplay(ticket.qr));
-      setLoginTicket({ ...ticket, provider, expiresAt: Date.now() + 120000 });
+      setLoginTicket({ ...ticket, provider, expiresAt: Date.now() + 120000, generation });
       setQrMessage('等待扫码确认…');
     } catch (error) {
+      if (generation !== loginGeneration.current) return;
       setLoginBusy(false);
       setQrMessage(error instanceof Error ? error.message : '获取登录二维码失败。');
     }
   }, [apiKeyConfigured, credentials]);
 
   const closeQrModal = useCallback(() => {
+    loginGeneration.current += 1;
     setLoginTicket(null);
     setLoginBusy(false);
     setQrModalVisible(false);
@@ -360,32 +401,32 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await SecureStore.deleteItemAsync(LOGIN_TOKEN_STORE);
-      await SecureStore.deleteItemAsync(LOGIN_PROVIDER_STORE);
-    } catch {
-      setAuthMessage('退出登录未完成，无法清除保存的凭证，请重试。');
-      return;
-    }
-    resetGlass();
-    frameworkTokenRef.current = '';
-    setLoginTicket(null);
-    setLoginBusy(false);
-    setQrModalVisible(false);
-    collectionCache.current.clear();
-    collectionInFlight.current.clear();
-    collectionRequest.current += 1;
-    setCollection([]);
-    setCollectionKind(null);
-    setCollectionBusy(false);
-    setCollectionError('');
-    setLoggedIn(false);
-    setLoginProvider(null);
-    homeRequest.current += 1;
-    setHomeBusy(false);
-    setHomeResult(null);
-    setAuthMessage('已退出登录。');
-  }, [resetGlass]);
+    closeQrModal();
+    await queueLoginCommit(async () => {
+      try {
+        await SecureStore.deleteItemAsync(LOGIN_PROVIDER_STORE);
+        await SecureStore.deleteItemAsync(LOGIN_TOKEN_STORE);
+      } catch {
+        setAuthMessage('退出登录未完成，无法清除保存的凭证，请重试。');
+        return;
+      }
+      resetGlass();
+      frameworkTokenRef.current = '';
+      collectionCache.current.clear();
+      collectionInFlight.current.clear();
+      collectionRequest.current += 1;
+      setCollection([]);
+      setCollectionKind(null);
+      setCollectionBusy(false);
+      setCollectionError('');
+      setLoggedIn(false);
+      setLoginProvider(null);
+      homeRequest.current += 1;
+      setHomeBusy(false);
+      setHomeResult(null);
+      setAuthMessage('已退出登录。');
+    });
+  }, [closeQrModal, queueLoginCommit, resetGlass]);
 
   const bindUid = useCallback(async (value: string) => {
     const cleanUid = value.trim();
@@ -467,15 +508,16 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     }
   }, [credentials, homeAllowed, uid]);
 
-  const persistEggHistory = useCallback((entries: EggHistoryEntry[]) => {
-    // 串行写入：连续删除或「查询后立刻清空」时，避免旧快照后落盘覆盖新快照。
-    const write = eggHistoryWrite.current.catch(() => undefined).then(() => saveEggHistory(entries));
-    eggHistoryWrite.current = write.catch(() => undefined);
-    return write.then(
-      () => setEggHistoryError(''),
-      () => setEggHistoryError('历史记录保存失败，重启应用后可能丢失。'),
-    );
+  const updateEggHistory = useCallback(async (job: () => Promise<EggHistoryEntry[]>, fallback: string) => {
+    const request = ++historyRequest.current;
+    try {
+      const entries = await job();
+      if (request === historyRequest.current) { setEggHistory(entries); setEggHistoryError(''); }
+    } catch (error) {
+      if (request === historyRequest.current) setEggHistoryError(error instanceof Error && error.message.startsWith('新查询已暂存') ? error.message : fallback);
+    }
   }, []);
+  const retryEggHistory = useCallback(() => updateEggHistory(loadEggHistory, '暂时无法读取查蛋历史，请重试。'), [updateEggHistory]);
 
   const selectEggHistoryEntry = useCallback((entry: EggHistoryEntry) => {
     setEggResult(entry.result);
@@ -483,18 +525,8 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setEggProgress('');
   }, []);
 
-  const deleteEggHistoryEntry = useCallback(async (id: string) => {
-    const next = removeEggHistoryEntry(eggHistoryRef.current, id);
-    eggHistoryRef.current = next;
-    setEggHistory(next);
-    await persistEggHistory(next);
-  }, [persistEggHistory]);
-
-  const clearEggHistory = useCallback(async () => {
-    eggHistoryRef.current = [];
-    setEggHistory([]);
-    await persistEggHistory([]);
-  }, [persistEggHistory]);
+  const deleteEggHistoryEntry = useCallback((id: string) => updateEggHistory(() => deleteSavedEggHistory(id), '未能删除历史记录，请重试。'), [updateEggHistory]);
+  const clearEggHistory = useCallback(() => updateEggHistory(() => deleteSavedEggHistory(), '未能清空历史记录，请重试。'), [updateEggHistory]);
 
   const queryEgg = useCallback(async (height: string, weight: string, pool: EggPoolFilter = 'all') => {
     // 中文输入法可能输入全角小数点，查询前统一成 ASCII 句点。
@@ -517,10 +549,8 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     try {
       const result = await searchEggBySize(await credentials(false), heightMeters, weightKg, pool, (completed, total) => setEggProgress(`正在读取图鉴 ${completed}/${total} 页`));
       setEggResult(result);
-      const next = addEggHistoryEntry(eggHistoryRef.current, result);
-      eggHistoryRef.current = next;
-      setEggHistory(next);
-      void persistEggHistory(next);
+      const entry = createEggHistoryEntry(result);
+      void updateEggHistory(() => appendEggHistory(entry), '查询成功，但新历史记录未能保存。');
       return true;
     } catch (error) {
       setEggError(error instanceof Error ? error.message : '查蛋接口暂时不可用。');
@@ -529,7 +559,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       setEggBusy(false);
       setEggProgress('');
     }
-  }, [credentials, persistEggHistory]);
+  }, [credentials, updateEggHistory]);
 
   const queryEggSizeGuide = useCallback(async (onProgress?: (completed: number, total: number) => void) => {
     return requestEggSizeGuide(await credentials(false), onProgress);
@@ -642,42 +672,47 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   }, [credentials, loggedIn, loginProvider, ready]);
 
   const loadCollection = useCallback(async (kind: CollectionKind, force = false) => {
-    if (!ready || !uid || !loggedIn) {
-      setCollectionError('请先在账号设置中完成游戏登录。');
+    const requestId = ++collectionRequest.current;
+    const unavailable = kind === 'missing' ? '未收集明细暂不可用。'
+      : !loggedIn ? '请先在账号设置中完成游戏登录。' : !uid ? '请先绑定游戏 UID。' : '';
+    if (!ready || unavailable) {
+      setCollection([]);
+      setCollectionKind(null);
+      setCollectionBusy(false);
+      setCollectionError(unavailable);
       return;
     }
-    const now = Date.now();
     const cacheKey = `${uid}:${kind}`;
     const cached = collectionCache.current.get(cacheKey);
-    if (!force && cached && now - cached.at < PROFILE_REFRESH_MS) {
+    if (!force && cached && Date.now() - cached.at < PROFILE_REFRESH_MS) {
       setCollection(cached.pets);
       setCollectionKind(kind);
+      setCollectionBusy(false);
       setCollectionError('');
       return;
     }
-    const pending = collectionInFlight.current.get(cacheKey);
-    if (pending) return pending;
-    const requestId = ++collectionRequest.current;
-    let request!: Promise<void>;
-    request = (async () => {
-      setCollectionBusy(true);
-      setCollectionError('');
-      try {
-        const result = await queryCollectionPets(await credentials(true), kind);
-        collectionCache.current.set(cacheKey, { uid, kind, at: Date.now(), pets: result });
-        if (collectionRequest.current === requestId) {
-          setCollection(result);
-          setCollectionKind(kind);
-        }
-      } catch (error) {
-        if (collectionRequest.current === requestId) setCollectionError(error instanceof Error ? error.message : '精灵收集数据暂时不可用，请稍后重试。');
-      } finally {
-        if (collectionRequest.current === requestId) setCollectionBusy(false);
-        if (collectionInFlight.current.get(cacheKey) === request) collectionInFlight.current.delete(cacheKey);
+    setCollectionBusy(true);
+    setCollectionError('');
+    let pending = collectionInFlight.current.get(cacheKey);
+    if (!pending) {
+      const fetchRows = async () => queryCollectionPets(await credentials(true), kind);
+      pending = fetchRows();
+      collectionInFlight.current.set(cacheKey, pending);
+    }
+    try {
+      const pets = await pending;
+      if (collectionInFlight.current.get(cacheKey) === pending)
+        collectionCache.current.set(cacheKey, { uid, kind, at: Date.now(), pets });
+      if (collectionRequest.current === requestId) {
+        setCollection(pets);
+        setCollectionKind(kind);
       }
-    })();
-    collectionInFlight.current.set(cacheKey, request);
-    return request;
+    } catch (error) {
+      if (collectionRequest.current === requestId) setCollectionError(error instanceof Error ? error.message : '精灵收集数据暂时不可用，请稍后重试。');
+    } finally {
+      if (collectionRequest.current === requestId) setCollectionBusy(false);
+      if (collectionInFlight.current.get(cacheKey) === pending) collectionInFlight.current.delete(cacheKey);
+    }
   }, [credentials, loggedIn, ready, uid]);
 
   // ---- 公告与活动（只需 API Key，登录与否都能看） ----
@@ -868,12 +903,12 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     logout,
     qrModalVisible,
     qrDisplay,
-    qrTitle: loginTicket?.provider === 'wechat' ? '微信扫码登录' : 'QQ 扫码登录',
+    qrTitle: qrProvider === 'wechat' ? '微信扫码登录' : 'QQ 扫码登录',
     qrMessage,
     closeQrModal,
   }), [
     ready, apiKeyConfigured, loggedIn, loginProvider, loginBusy, authMessage,
-    beginLogin, logout, qrModalVisible, qrDisplay, loginTicket, qrMessage, closeQrModal,
+    beginLogin, logout, qrModalVisible, qrDisplay, qrProvider, qrMessage, closeQrModal,
   ]);
 
   const homeValue = useMemo<HomeContextValue>(() => ({
@@ -915,7 +950,8 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     selectEggHistoryEntry,
     deleteEggHistoryEntry,
     clearEggHistory,
-  }), [eggHistory, eggHistoryError, selectEggHistoryEntry, deleteEggHistoryEntry, clearEggHistory]);
+    retryEggHistory,
+  }), [eggHistory, eggHistoryError, selectEggHistoryEntry, deleteEggHistoryEntry, clearEggHistory, retryEggHistory]);
   const eggBreedResultsValue = useMemo<EggBreedResultsContextValue>(() => ({ breedResult, breedBusy, breedError }), [breedResult, breedBusy, breedError]);
   const lookupProfile = useCallback(async (targetUid: string) => {
     const auth = await credentials(false);

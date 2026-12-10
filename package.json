@@ -1,6 +1,6 @@
 {
   "name": "luoke-helper",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "main": "expo-router/entry",
   "dependencies": {
     "expo": "~57.0.27",

@@ -30,23 +30,28 @@ export default function CollectionScreen() {
   const { kind: kindParam } = useLocalSearchParams<{ kind?: string }>();
   const kind = getKind(kindParam);
   const { loggedIn } = useAccount();
-  const { uid } = useHomeData();
+  const { uid, ready } = useHomeData();
   const { collection, collectionKind, collectionBusy, collectionError, loadCollection } = useCollectionData();
 
   useEffect(() => {
-    if (loggedIn && uid) void loadCollection(kind);
-  }, [kind, loadCollection, loggedIn, uid]);
+    if (ready && loggedIn && uid && kind !== 'missing') void loadCollection(kind);
+  }, [kind, loadCollection, loggedIn, ready, uid]);
 
   const rows = useMemo(() => collectionKind === kind ? collection : [], [collection, collectionKind, kind]);
 
+  const gate = !ready ? { title: '正在读取账号信息…', message: '' }
+    : kind === 'missing' ? { title: '未收集明细暂不可用', message: '目前只能查看图鉴收集进度，无法判断具体还缺哪些精灵。' }
+    : !loggedIn ? { title: '登录后查看收集详情', message: '请在账号设置中完成游戏登录。' }
+    : !uid ? { title: '请先绑定游戏 UID', message: '在「我的」页面绑定 UID 后，即可查看收集列表。' } : null;
+  const loading = collectionBusy || (collectionKind !== kind && !collectionError);
   return (
     <Page>
       <PageHeader title={titles[kind]} back />
-      {!loggedIn ? (
+      {gate ? (
         <Panel style={styles.statePanel}>
           <Image source={icons[kind]} style={styles.stateIcon} resizeMode="contain" />
-          <Text style={styles.stateTitle}>登录后查看收集详情</Text>
-          <Text style={styles.stateMessage}>请在账号设置中完成游戏登录。</Text>
+          <Text style={styles.stateTitle}>{gate.title}</Text>
+          {!!gate.message && <Text style={styles.stateMessage}>{gate.message}</Text>}
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backAction}><Text style={styles.backActionText}>返回我的页面</Text></Pressable>
         </Panel>
       ) : (
@@ -59,10 +64,10 @@ export default function CollectionScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={<View style={styles.listHeader}>
             <View style={styles.headingIcon}><Image source={icons[kind]} style={styles.headingIconImage} resizeMode="contain" /></View>
-            <View style={styles.headingText}><Text style={styles.headingTitle}>{titles[kind]}</Text><Text style={styles.headingDetail}>{collectionBusy ? '正在读取…' : `共 ${rows.length.toLocaleString()} 只`}</Text></View>
+            <View style={styles.headingText}><Text style={styles.headingTitle}>{titles[kind]}</Text><Text style={styles.headingDetail}>{loading ? '正在读取…' : collectionError ? '读取未完成' : `共 ${rows.length.toLocaleString()} 只`}</Text></View>
             <Pressable accessibilityRole="button" accessibilityLabel="刷新收集列表" onPress={() => void loadCollection(kind, true)} disabled={collectionBusy} style={styles.reload}><Text style={styles.reloadText}>刷新</Text></Pressable>
           </View>}
-          ListEmptyComponent={collectionBusy ? <View style={styles.state}><ActivityIndicator color={colors.primary} /><Text style={styles.stateMessage}>正在读取收集数据…</Text></View> : collectionError ? <View style={styles.state}><Text style={styles.error}>{collectionError}</Text><Pressable accessibilityRole="button" onPress={() => void loadCollection(kind, true)} style={styles.backAction}><Text style={styles.backActionText}>重试</Text></Pressable></View> : <View style={styles.state}><Text style={styles.stateTitle}>{kind === 'missing' ? '暂无未收集精灵' : '暂无记录'}</Text><Text style={styles.stateMessage}>{kind === 'missing' ? '当前图鉴已经全部收集。' : '上游暂未返回该分类数据。'}</Text></View>}
+          ListEmptyComponent={loading ? <View style={styles.state}><ActivityIndicator color={colors.primary} /><Text style={styles.stateMessage}>正在读取收集数据…</Text></View> : collectionError ? <View style={styles.state}><Text style={styles.error}>{collectionError}</Text><Pressable accessibilityRole="button" onPress={() => void loadCollection(kind, true)} style={styles.backAction}><Text style={styles.backActionText}>重试</Text></Pressable></View> : <View style={styles.state}><Text style={styles.stateTitle}>暂无记录</Text><Text style={styles.stateMessage}>本次查询没有返回该分类的精灵。</Text></View>}
           renderItem={({ item }) => <View style={styles.petCard}>
             <View style={styles.petImageBox}>{item.image ? <CachedImage source={{ uri: item.image }} style={styles.petImage} /> : <Image source={icons[kind]} style={styles.fallbackImage} resizeMode="contain" />}</View>
             <Text style={styles.petName} numberOfLines={2}>{item.name}</Text>
