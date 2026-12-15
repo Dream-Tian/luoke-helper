@@ -2,10 +2,11 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeGuideEntry, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, queryRedeemCodes, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryEggSizeGuide as requestEggSizeGuide, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
+import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeGuideEntry, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryEggSizeGuide as requestEggSizeGuide, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
 import { createEggHistoryEntry, EggHistoryEntry } from '../egg-history';
 import { appendEggHistory, deleteSavedEggHistory, loadEggHistory } from '../egg-history-storage';
-import { bundledRedeemCodes, mergeRedeemCodes, RedeemCode } from '../redeem-codes';
+import { RedeemCode } from '../redeem-codes';
+import { fetchRedeemApi, RedeemApiMeta } from '../redeem-api';
 import { useMerchant } from '../hooks/useMerchant';
 import { MerchantAlertProvider } from './MerchantAlertContext';
 
@@ -136,12 +137,14 @@ type NewsContextValue = {
 };
 
 type RedeemContextValue = {
-  /** 内置种子 + 公告扫描结果合并后的兑换码 */
+  /** 自建兑换码接口返回的口令码 */
   redeemCodes: RedeemCode[];
   redeemBusy: boolean;
   redeemError: string;
-  /** 最近一次成功扫描公告的时间 */
-  redeemScannedAt?: number;
+  /** 最近一次成功请求接口的时间 */
+  redeemSyncedAt?: number;
+  /** 最近一次成功获取的活动信息；尚未成功获取时为 null */
+  redeemMeta: RedeemApiMeta | null;
   refreshRedeemCodes: (force?: boolean) => Promise<void>;
 };
 
@@ -734,20 +737,22 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const newsRequest = useRef(0);
   const detailRequest = useRef(0);
 
-  // ---- 兑换码：种子数据先上屏，再扫官方公告补充 ----
-  const [redeemCodes, setRedeemCodes] = useState<RedeemCode[]>(bundledRedeemCodes);
+  // ---- 兑换码：只请求自建接口，失败时保留本次运行里上一次成功的结果 ----
+  const [redeemCodes, setRedeemCodes] = useState<RedeemCode[]>([]);
   const [redeemBusy, setRedeemBusy] = useState(false);
   const [redeemError, setRedeemError] = useState('');
-  const [redeemScannedAt, setRedeemScannedAt] = useState<number | undefined>();
-  const redeemCache = useRef<{ at: number; codes: RedeemCode[] } | null>(null);
+  const [redeemSyncedAt, setRedeemSyncedAt] = useState<number | undefined>();
+  const [redeemMeta, setRedeemMeta] = useState<RedeemApiMeta | null>(null);
+  const redeemCache = useRef<{ at: number; codes: RedeemCode[]; meta: RedeemApiMeta | null; syncedAt: number } | null>(null);
   const redeemInFlight = useRef<Promise<void> | null>(null);
 
   const refreshRedeemCodes = useCallback(async (force = false) => {
     if (!ready) return;
-    if (!apiKeyConfigured) { setRedeemError('此安装包未内置有效的 API Key，请重新构建。'); return; }
     const cached = redeemCache.current;
     if (!force && cached && Date.now() - cached.at < REDEEM_CACHE_MS) {
       setRedeemCodes(cached.codes);
+      setRedeemMeta(cached.meta);
+      setRedeemSyncedAt(cached.syncedAt);
       setRedeemError('');
       return;
     }
@@ -757,12 +762,17 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     let request!: Promise<void>;
     request = (async () => {
       try {
-        const scan = await queryRedeemCodes(await credentials(false));
-        // 公告里可能只写「口令码」不写时间，合并时保留种子数据里更完整的有效期。
-        const merged = mergeRedeemCodes(bundledRedeemCodes, scan.codes);
-        redeemCache.current = { at: Date.now(), codes: merged };
-        setRedeemCodes(merged);
-        setRedeemScannedAt(scan.fetchedAt);
+        const snapshot = await fetchRedeemApi();
+        redeemCache.current = {
+          at: Date.now(),
+          codes: snapshot.codes,
+          meta: snapshot.meta,
+          syncedAt: snapshot.fetchedAt,
+        };
+        setRedeemCodes(snapshot.codes);
+        setRedeemMeta(snapshot.meta);
+        setRedeemSyncedAt(snapshot.fetchedAt);
+        setRedeemError('');
       } catch (error) {
         setRedeemError(error instanceof Error ? error.message : '兑换码暂时不可用，请稍后重试。');
       } finally {
@@ -772,7 +782,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     })();
     redeemInFlight.current = request;
     return request;
-  }, [apiKeyConfigured, credentials, ready]);
+  }, [ready]);
 
   const refreshNews = useCallback(async (force = false) => {
     if (!ready) return;
@@ -986,9 +996,10 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     redeemCodes,
     redeemBusy,
     redeemError,
-    redeemScannedAt,
+    redeemSyncedAt,
+    redeemMeta,
     refreshRedeemCodes,
-  }), [redeemCodes, redeemBusy, redeemError, redeemScannedAt, refreshRedeemCodes]);
+  }), [redeemCodes, redeemBusy, redeemError, redeemSyncedAt, redeemMeta, refreshRedeemCodes]);
 
   return (
     <GlassContext.Provider value={{ inventory, glassBusy, glassError, glassProgress, zone: glassZone, zoneLabel: glassZoneLabel, refreshGlass }}>

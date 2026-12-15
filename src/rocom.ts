@@ -5,7 +5,6 @@ import {
   normalizeActivities, normalizeAnnouncementDetail, normalizeAnnouncementList,
 } from './news';
 import { createReferenceCache } from './reference-cache';
-import { parseRedeemText, RedeemCode } from './redeem-codes';
 
 // 供页面直接 `from '../rocom'` 取用，避免到处记住这些类型出自哪个模块。
 export type { ActivityItem, AnnouncementDetail, AnnouncementItem } from './news';
@@ -1460,70 +1459,4 @@ export async function queryActivities(credentials: Credentials, refresh = false)
     params: refresh ? { refresh: 'true' } : undefined,
   });
   return normalizeActivities(dataFrom(payload));
-}
-
-// ---------------------------------------------------------------------------
-// 兑换码：官方没有独立的兑换码接口，只能扫公告。公告正文里「口令码：」这类
-// 结构是官方固定写法（见 S3「远哥」系列、S5「圣龙宝藏」魔法快报），因此按
-// 标题优先级挑最近的公告，再逐条读详情解析，解析失败的单条直接跳过。
-// ---------------------------------------------------------------------------
-
-export type RedeemScanResult = {
-  codes: RedeemCode[];
-  /** 实际读取过正文的公告数 */
-  scanned: number;
-  /** 候选公告数（标题命中或最近若干条） */
-  candidates: number;
-  fetchedAt: number;
-};
-
-const REDEEM_TITLE_HINT = /兑换码|口令|礼包|福利|魔法快报|前瞻|庆典|嘉年华/;
-
-export async function queryRedeemCodes(
-  credentials: Credentials,
-  options: { pages?: number; maxDetails?: number } = {},
-): Promise<RedeemScanResult> {
-  const pages = Math.min(3, Math.max(1, options.pages ?? 2));
-  const maxDetails = Math.min(10, Math.max(1, options.maxDetails ?? 6));
-  const listed: AnnouncementItem[] = [];
-  for (let page = 1; page <= pages; page += 1) {
-    try {
-      const result = await queryAnnouncements(credentials, page, 20);
-      listed.push(...result.items);
-      if (!result.hasMore) break;
-    } catch (error) {
-      // 首页失败才算整体失败；后续页失败就用已拿到的部分继续扫。
-      if (page === 1) throw error;
-      break;
-    }
-  }
-  if (!listed.length) return { codes: [], scanned: 0, candidates: 0, fetchedAt: Date.now() };
-
-  // 标题带兑换码线索的优先，其次是最新的几条（官方有时把码写进「魔法快报」这类标题）。
-  const scored = listed.map((item, index) => ({
-    item,
-    score: REDEEM_TITLE_HINT.test(item.title) ? 0 : index < 6 ? 1 : 2,
-    index,
-  }));
-  const candidates = scored
-    .filter((entry) => entry.score < 2)
-    .sort((a, b) => a.score - b.score || a.index - b.index)
-    .slice(0, maxDetails);
-
-  const codes: RedeemCode[] = [];
-  let scanned = 0;
-  for (const entry of candidates) {
-    try {
-      const detail = await queryAnnouncementDetail(credentials, entry.item.threadId || entry.item.id);
-      scanned += 1;
-      codes.push(...parseRedeemText(detail.paragraphs, {
-        publishedAt: detail.publishedAtMs ?? entry.item.publishedAtMs,
-        title: detail.title || entry.item.title,
-        announcementId: entry.item.threadId || entry.item.id,
-      }));
-    } catch {
-      // 单条公告读不到不影响整次扫描。
-    }
-  }
-  return { codes, scanned, candidates: candidates.length, fetchedAt: Date.now() };
 }

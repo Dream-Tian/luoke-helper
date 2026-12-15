@@ -12,6 +12,7 @@ const CONCURRENCY = 4;
 const NAME_ALIASES: Record<string, string> = {
   机械系血脉秘药: '机械血脉秘药',
   冰系血脉魔法: '冰系血脉秘药',
+  炫彩蛋: '炫彩精灵蛋',
 };
 
 export type GoodIconCache = {
