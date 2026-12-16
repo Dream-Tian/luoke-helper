@@ -8,7 +8,7 @@
 
 import { RedeemCode, RedeemReward } from './redeem-codes';
 
-export const REDEEM_API_URL = 'http://8.133.16.98:20014/';
+export const REDEEM_API_URL = 'https://lkwg.tian14.cloud/';
 
 const HOUR_MS = 60 * 60 * 1000;
 const SHANGHAI_OFFSET_MS = 8 * HOUR_MS;

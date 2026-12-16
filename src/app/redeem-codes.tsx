@@ -11,7 +11,7 @@ import { formatDateTime } from '../news';
 import { loadRewardIcons } from '../redeem-reward-icons';
 import {
   filterRedeemCodes, formatRedeemWindow, redeemCountdown, redeemStatus, redeemStatusLabel,
-  type RedeemCode, type RedeemFilter, type RedeemStatus,
+  type RedeemCode, type RedeemStatus,
 } from '../redeem-codes';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -165,7 +165,6 @@ export default function RedeemCodesScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { redeemCodes, redeemBusy, redeemError, redeemMeta, redeemSyncedAt, refreshRedeemCodes } = useRedeemCodes();
-  const [filter, setFilter] = useState<RedeemFilter>('all');
   const [query, setQuery] = useState('');
 
   const now = useTick(redeemCodes);
@@ -173,26 +172,10 @@ export default function RedeemCodesScreen() {
 
   useEffect(() => { void refreshRedeemCodes(); }, [refreshRedeemCodes]);
 
-  const counts = useMemo(() => {
-    let available = 0;
-    let expired = 0;
-    redeemCodes.forEach((code) => {
-      if (redeemStatus(code, now) === 'expired') expired += 1;
-      else available += 1;
-    });
-    return { available, expired, total: redeemCodes.length };
-  }, [redeemCodes, now]);
-
   const visible = useMemo(
-    () => filterRedeemCodes(redeemCodes, filter, query, now),
-    [redeemCodes, filter, query, now],
+    () => filterRedeemCodes(redeemCodes, 'available', query, now),
+    [redeemCodes, query, now],
   );
-
-  const tabs: { key: RedeemFilter; label: string; count: number }[] = [
-    { key: 'all', label: '全部', count: counts.total },
-    { key: 'available', label: '未过期', count: counts.available },
-    { key: 'expired', label: '已过期', count: counts.expired },
-  ];
 
   return (
     <Page>
@@ -257,24 +240,6 @@ export default function RedeemCodesScreen() {
           ) : null}
         </View>
 
-        <View style={styles.segment}>
-          {tabs.map((tab) => {
-            const active = filter === tab.key;
-            return (
-              <Pressable
-                key={tab.key}
-                accessibilityRole="button"
-                accessibilityLabel={`${tab.label} ${tab.count} 个`}
-                accessibilityState={{ selected: active }}
-                onPress={() => setFilter(tab.key)}
-                style={[styles.segmentItem, active && styles.segmentItemActive]}>
-                <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>{tab.label}</Text>
-                <Text style={[styles.segmentCount, active && styles.segmentCountActive]}>{tab.count}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
         {redeemError ? (
           <Panel style={styles.notice}>
             <Text style={styles.noticeText}>{redeemError}</Text>
@@ -291,7 +256,7 @@ export default function RedeemCodesScreen() {
           <Panel style={styles.emptyPanel}>
             <EmptyState
               icon={<TicketIcon size={40} />}
-              title={query ? '没有匹配的兑换码' : filter === 'expired' ? '没有已过期的码' : '暂时没有兑换码'}
+              title={query ? '没有匹配的兑换码' : '暂时没有未过期的兑换码'}
               hint={query ? '试试别的兑换码关键字或奖励名称。' : '下拉刷新或点右上角按钮重新获取。'}
             />
           </Panel>
@@ -318,13 +283,6 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line },
   searchInput: { flex: 1, padding: 0, color: t.colors.ink, fontSize: font.body },
   clearIcon: { color: t.colors.subtle, fontSize: font.title, fontWeight: '700', lineHeight: font.title },
-  segment: { flexDirection: 'row', alignItems: 'center', gap: 3, padding: 3, borderRadius: radius.md, backgroundColor: t.colors.surfaceMuted },
-  segmentItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 36, borderRadius: radius.sm, paddingHorizontal: 6 },
-  segmentItemActive: { backgroundColor: t.colors.primary },
-  segmentLabel: { color: t.colors.muted, fontSize: font.meta, fontWeight: '800' },
-  segmentLabelActive: { color: t.colors.onPrimary },
-  segmentCount: { color: t.colors.subtle, fontSize: font.caption, fontWeight: '800' },
-  segmentCountActive: { color: t.colors.onPrimary },
   notice: { backgroundColor: t.colors.cream, borderColor: t.colors.goldBorder, paddingVertical: 9, paddingHorizontal: 12 },
   noticeText: { color: t.colors.goldDark, fontSize: font.caption, lineHeight: 16 },
   card: { backgroundColor: t.colors.card, borderColor: t.colors.line, padding: 12, gap: 9 },

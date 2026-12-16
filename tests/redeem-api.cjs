@@ -117,7 +117,7 @@ assert.equal(api.parseRedeemApiTime(null), undefined);
     },
   })('redeem-api');
   const result = await success.fetchRedeemApi();
-  assert.match(requested.url, /^http:\/\/8\.133\.16\.98:20014\/\?_=\d+$/);
+  assert.match(requested.url, /^https:\/\/lkwg\.tian14\.cloud\/\?_=\d+$/);
   assert.equal(requested.init.method, 'GET');
   assert.equal(requested.init.headers.Accept, 'application/json');
   assert.equal(result.codes.length, 2);
