@@ -18,18 +18,14 @@ internal object MerchantConfig {
   private fun prefs(context: Context): SharedPreferences =
     context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-  fun save(context: Context, apiKey: String, userIdentifier: String, enabled: Boolean, durationMs: Long) {
+  fun save(context: Context, enabled: Boolean, durationMs: Long) {
     prefs(context).edit()
-      .putString(KEY_API, apiKey)
-      .putString(KEY_USER, userIdentifier)
+      .remove(KEY_API)
+      .remove(KEY_USER)
       .putBoolean(KEY_ENABLED, enabled)
       .putLong(KEY_DURATION, durationMs)
       .apply()
   }
-
-  fun apiKey(context: Context): String = prefs(context).getString(KEY_API, "").orEmpty()
-
-  fun userIdentifier(context: Context): String = prefs(context).getString(KEY_USER, "").orEmpty()
 
   fun enabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
 

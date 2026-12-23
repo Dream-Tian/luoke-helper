@@ -126,6 +126,8 @@ export type MerchantSnapshot = {
   fetchedAt?: string;
   nextRefreshAt?: number;
   isOpen: boolean;
+  /** 远行日历 current 接口的这一轮开始时间，用来确认快照属于当前轮。 */
+  roundStart?: number;
 };
 
 export type EggMatch = {
@@ -991,108 +993,8 @@ export async function queryPlayerProfile(credentials: Credentials, uid: string):
   };
 }
 
-function toTimestamp(value: unknown): number | undefined {
-  if (value === undefined || value === null || value === '') return undefined;
-  const numeric = Number(value);
-  if (Number.isFinite(numeric)) return numeric < 100000000000 ? numeric * 1000 : numeric;
-  const parsed = Date.parse(String(value));
-  return Number.isNaN(parsed) ? undefined : parsed;
-}
-
 function firstValue(...values: unknown[]): unknown {
   return values.find((value) => value !== undefined && value !== null && value !== '');
-}
-
-function normalizeMerchantGood(raw: Record<string, any>, category: string, activity: Record<string, any>, now: number): MerchantGood | null {
-  const start = toTimestamp(firstValue(raw.start_time, raw.startTime, activity.start_time, activity.startTime));
-  const end = toTimestamp(firstValue(raw.end_time, raw.endTime, activity.end_time, activity.endTime));
-  const rawRound = finiteNumber(raw.round);
-  const round = rawRound !== undefined && Number.isInteger(rawRound) && rawRound >= 0 && rawRound <= 4 ? rawRound : undefined;
-  const hour = new Date(now + 8 * 60 * 60 * 1000).getUTCHours();
-  const currentRound = hour < 8 ? 0 : Math.floor((hour - 8) / 4) + 1;
-  if (round !== undefined && round > 0 && round !== currentRound) return null;
-  if (start !== undefined && now < start) return null;
-  if (end !== undefined && now >= end) return null;
-  return {
-    name: String(firstValue(raw.name, raw.goods_name, raw.item_name, raw.title) || '未知商品'),
-    image: firstValue(raw.icon_url, raw.iconUrl, raw.image_url, raw.image) as string | undefined,
-    category,
-    price: firstValue(raw.price, raw.cost) as string | number | undefined,
-    limit: firstValue(raw.buy_limit_num, raw.buyLimitNum, raw.limit) as string | number | undefined,
-    startsAt: start,
-    endsAt: end,
-    round,
-  } satisfies MerchantGood;
-}
-
-export async function getMerchantInfo(credentials: Credentials, refresh = false): Promise<MerchantSnapshot> {
-  const { payload } = await requestUpstream<Record<string, any>>(credentials, 'GET', '/api/v1/games/rocom/merchant/info', {
-    timeoutMs: 20000,
-    params: { refresh: refresh ? 'true' : 'false', random_goods: 'all' },
-  });
-  const root = dataFrom(payload);
-  const activities = Array.isArray(root.merchantActivities)
-    ? root.merchantActivities
-    : Array.isArray(root.merchant_activities) ? root.merchant_activities : [];
-  const now = Date.now();
-  const activity = activities.find((item: Record<string, any>) => {
-    const start = toTimestamp(item.start_time ?? item.startTime);
-    const end = toTimestamp(item.end_time ?? item.endTime);
-    return (start === undefined || start <= now) && (end === undefined || end > now);
-  }) || activities[0] || {};
-  const entries: [string, unknown[]][] = [
-    ['道具', Array.isArray(activity.get_props) ? activity.get_props : []],
-    ['额外道具', Array.isArray(activity.get_extra_props) ? activity.get_extra_props : []],
-    ['精灵', Array.isArray(activity.get_pets) ? activity.get_pets : []],
-    ['商品', Array.isArray(root.goods) ? root.goods : Array.isArray(root.products) ? root.products : []],
-  ];
-  let goods: MerchantGood[] = entries.flatMap(([category, items]) => items
-    .filter((item): item is Record<string, any> => Boolean(item) && typeof item === 'object')
-    .map((item) => normalizeMerchantGood(item, category, activity, now))
-    .filter((item): item is MerchantGood => item !== null));
-
-  // Legacy responses can omit all time bounds. Keep their display behavior, while
-  // the round cache validator still refuses to treat unbounded data as a new round.
-  const activityHasBounds = toTimestamp(activity.start_time ?? activity.startTime) !== undefined
-    || toTimestamp(activity.end_time ?? activity.endTime) !== undefined;
-  const itemHasBounds = entries.some(([, items]) => items.some((item) => {
-    if (!item || typeof item !== 'object') return false;
-    const raw = item as Record<string, any>;
-    return toTimestamp(raw.start_time ?? raw.startTime) !== undefined
-      || toTimestamp(raw.end_time ?? raw.endTime) !== undefined
-      || finiteNumber(raw.round) !== undefined;
-  }));
-  if (!goods.length && activities.length && !activityHasBounds && !itemHasBounds) {
-    goods = (['get_props', 'get_extra_props', 'get_pets'] as const).flatMap((key, index) => {
-      const category = ['道具', '额外道具', '精灵'][index];
-      const items = Array.isArray(activity[key]) ? activity[key] : [];
-      return items
-        .filter((item: unknown): item is Record<string, any> => Boolean(item) && typeof item === 'object')
-        .map((item: Record<string, any>) => ({
-          name: String(firstValue(item.name, item.goods_name, item.item_name, item.title) || '未知商品'),
-          image: firstValue(item.icon_url, item.iconUrl, item.image_url, item.image) as string | undefined,
-          category,
-          price: firstValue(item.price, item.cost) as string | number | undefined,
-          limit: firstValue(item.buy_limit_num, item.buyLimitNum, item.limit) as string | number | undefined,
-        }));
-    });
-  }
-
-  const unique = new Map<string, MerchantGood>();
-  goods.forEach((item) => unique.set(`${item.category}:${item.name}`, item));
-  const updatedAt = firstValue(root.updated_at, root.update_time, root.updatedAt, root.timestamp);
-  const nextRefreshAt = entries.flatMap(([, items]) => items
-    .filter((item): item is Record<string, any> => Boolean(item) && typeof item === 'object')
-    .map((item) => toTimestamp(firstValue(item.end_time, item.endTime, activity.end_time, activity.endTime)))
-    .filter((value): value is number => value !== undefined && value > now)
-  ).concat(toTimestamp(activity.end_time ?? activity.endTime) ?? 0).filter((value) => value > now).sort((a, b) => a - b)[0];
-  return {
-    goods: [...unique.values()],
-    updatedAt: updatedAt === undefined ? undefined : String(updatedAt),
-    fetchedAt: new Date(now).toISOString(),
-    nextRefreshAt,
-    isOpen: [...unique.values()].length > 0,
-  };
 }
 
 type SizeRange = { min: number; max: number };

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { Credentials, getMerchantInfo, MerchantSnapshot } from '../rocom';
+import type { MerchantSnapshot } from '../rocom';
+import { fetchCurrentMerchant } from '../merchant-current';
 import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, MERCHANT_RETRY_MS, MerchantCache, merchantCacheObservedAt, merchantPeriod, readMerchantCache } from '../merchant';
 import { recordMerchantHistory } from '../merchant-history-storage';
 import { updateMerchantWidget } from '../../modules/merchant-alert';
 
-export function useMerchant(enabled: boolean, credentials: (withToken?: boolean) => Promise<Credentials>) {
+export function useMerchant(enabled: boolean) {
   const [merchant, setMerchant] = useState<MerchantSnapshot | null>(null);
   const [merchantBusy, setMerchantBusy] = useState(false);
   const [merchantError, setMerchantError] = useState('');
@@ -76,7 +77,7 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
     let request!: Promise<void>;
     request = (async () => {
       try {
-        const result = await getMerchantInfo(await credentials(false), refresh || period.round > 0);
+        const result = await fetchCurrentMerchant();
         const receivedAt = Date.now();
         if (!mounted.current || merchantPeriod(receivedAt).start !== period.start) return;
         if (!isCurrentMerchant(result, receivedAt)) {
@@ -106,7 +107,7 @@ export function useMerchant(enabled: boolean, credentials: (withToken?: boolean)
     })();
     inFlight.current = request;
     return request;
-  }, [enabled, cacheLoaded, credentials]);
+  }, [enabled, cacheLoaded]);
 
   useEffect(() => {
     if (!enabled || !cacheLoaded) return;

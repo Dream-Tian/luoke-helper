@@ -78,8 +78,6 @@ export type MerchantWidgetPayload = {
 };
 
 export type MerchantAlertConfigure = {
-  apiKey: string;
-  userIdentifier: string;
   enabled: boolean;
   durationMinutes: number;
 };

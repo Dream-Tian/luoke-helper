@@ -22,6 +22,8 @@ export function isCurrentMerchant(snapshot: MerchantSnapshot, now = Date.now()):
   const period = merchantPeriod(now);
   if (period.round === 0) return true;
   if (!snapshot.isOpen) return false;
+  // 远行日历 current 接口直接标明所属轮次；没有单件商品时间，只核对轮次开始时间。
+  if (snapshot.roundStart !== undefined) return snapshot.roundStart === period.start && snapshot.goods.length > 0;
   const opening = period.start - (period.round - 1) * 4 * HOUR;
   const closing = opening + 16 * HOUR;
   return snapshot.goods.some((good) => {
@@ -58,7 +60,8 @@ export function readMerchantCache(saved: string | null): MerchantCache | null {
         }))
       || snapshot.updatedAt !== undefined && typeof snapshot.updatedAt !== 'string'
       || snapshot.fetchedAt !== undefined && typeof snapshot.fetchedAt !== 'string'
-      || snapshot.nextRefreshAt !== undefined && !Number.isFinite(snapshot.nextRefreshAt)) return null;
+      || snapshot.nextRefreshAt !== undefined && !Number.isFinite(snapshot.nextRefreshAt)
+      || snapshot.roundStart !== undefined && (typeof snapshot.roundStart !== 'number' || !Number.isFinite(snapshot.roundStart))) return null;
     return cache;
   } catch {
     return null;

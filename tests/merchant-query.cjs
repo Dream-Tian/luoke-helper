@@ -29,4 +29,21 @@ const saved = JSON.stringify({ periodStart: at(8), snapshot: snapshot(1, at(8), 
 assert.ok(readMerchantCache(saved));
 assert.equal(readMerchantCache('{bad'), null);
 assert.equal(readMerchantCache(JSON.stringify({ periodStart: at(8), snapshot: { goods: [], isOpen: 'yes' } })), null);
+
+// 远行日历 current 快照：没有单件商品时间，用 roundStart 校验是否属于当前轮。
+const lkSnapshot = {
+  goods: [{ name: '神奇的蛋', category: '道具' }],
+  roundStart: at(12),
+  fetchedAt: new Date(at(12)).toISOString(),
+  isOpen: true,
+};
+assert.equal(isCurrentMerchant(lkSnapshot, at(12, 30)), true);
+assert.equal(isCurrentMerchant(lkSnapshot, at(16)), false, '跨轮后旧快照不再有效');
+assert.equal(isCurrentMerchant({ ...lkSnapshot, roundStart: at(8) }, at(12, 30)), false, '不是本轮开始时间');
+assert.equal(isCurrentMerchant({ ...lkSnapshot, isOpen: false }, at(12, 30)), false);
+assert.equal(isCurrentMerchant({ ...lkSnapshot, goods: [] }, at(12, 30)), false);
+const lkSaved = JSON.stringify({ periodStart: at(12), snapshot: lkSnapshot });
+assert.ok(isCurrentMerchantCache(JSON.parse(lkSaved), at(12, 30)));
+assert.ok(readMerchantCache(lkSaved));
+assert.equal(readMerchantCache(JSON.stringify({ periodStart: at(12), snapshot: { ...lkSnapshot, roundStart: 'noon' } })), null);
 console.log('PASS: merchant rounds, stale snapshots and cache validation are handled at fixed Beijing refresh boundaries.');

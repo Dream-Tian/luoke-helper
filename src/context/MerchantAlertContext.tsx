@@ -1,7 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
-import privateConfig from '../private-config.json';
 import { merchantPeriod } from '../merchant';
 import {
   alertContent, alertDurationMs, alertSignature, DEFAULT_ALERT_SETTINGS,
@@ -86,10 +84,7 @@ export function MerchantAlertProvider({ merchant, children }: React.PropsWithChi
     let cancelled = false;
     (async () => {
       const scheduled = await syncBackgroundMerchantCheck(settings.enabled);
-      const userIdentifier = await SecureStore.getItemAsync('rocom.user-identifier').catch(() => null);
       const configured = await configureNativeAlert({
-        apiKey: privateConfig.apiKey.trim(),
-        userIdentifier: userIdentifier ?? '',
         enabled: settings.enabled,
         durationMinutes: settings.durationMinutes,
       });

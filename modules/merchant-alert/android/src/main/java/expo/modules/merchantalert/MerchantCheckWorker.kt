@@ -16,7 +16,7 @@ internal class MerchantCheckWorker(context: Context, params: WorkerParameters) :
     val outcome = MerchantChecker.check(applicationContext)
     when (outcome) {
       MerchantChecker.Outcome.DISABLED -> MerchantScheduler.cancel(applicationContext)
-      MerchantChecker.Outcome.MISSING_CONFIG, MerchantChecker.Outcome.SKIPPED -> MerchantScheduler.scheduleNext(applicationContext)
+      MerchantChecker.Outcome.SKIPPED -> MerchantScheduler.scheduleNext(applicationContext)
       MerchantChecker.Outcome.RETRY -> return Result.retry()
       MerchantChecker.Outcome.CHECKED -> MerchantScheduler.scheduleNext(applicationContext)
     }
@@ -26,7 +26,7 @@ internal class MerchantCheckWorker(context: Context, params: WorkerParameters) :
 
 /** 一次完整的「拉取本轮商品 → 命中稀有商品就提醒」；WorkManager 与调试广播共用。 */
 internal object MerchantChecker {
-  enum class Outcome { DISABLED, MISSING_CONFIG, RETRY, SKIPPED, CHECKED }
+  enum class Outcome { DISABLED, RETRY, SKIPPED, CHECKED }
 
   fun check(context: Context, now: Long = System.currentTimeMillis()): Outcome {
     val tag = "MerchantChecker"
@@ -34,24 +34,19 @@ internal object MerchantChecker {
       Log.i(tag, "alert disabled")
       return Outcome.DISABLED
     }
-    val apiKey = MerchantConfig.apiKey(context)
-    val userIdentifier = MerchantConfig.userIdentifier(context)
-    if (apiKey.isBlank() || userIdentifier.isBlank()) {
-      Log.w(tag, "missing api key or user id")
-      return Outcome.MISSING_CONFIG
-    }
     val period = MerchantClock.period(now)
     if (period.round == 0) {
       Log.i(tag, "shop closed, skip")
       return Outcome.SKIPPED
     }
-    val goods = MerchantApi.fetchCurrentGoods(apiKey, userIdentifier, now)
+    val current = MerchantApi.fetchCurrentGoods()
     val receivedAt = System.currentTimeMillis()
     if (MerchantClock.period(receivedAt).start != period.start) return Outcome.SKIPPED
-    if (goods == null || !MerchantApi.hasCurrentGoods(goods, period, receivedAt)) {
+    if (current == null || current.periodStart != period.start || current.round != period.round) {
       Log.w(tag, "current round goods not available")
       return Outcome.RETRY
     }
+    val goods = current.goods
     val saved = runCatching {
       MerchantHistoryStore.record(context, period, goods, receivedAt)
     }.onFailure { Log.w(tag, "history save failed", it) }.isSuccess

@@ -42,8 +42,6 @@ class MerchantAlertOptions : Record {
 }
 
 class MerchantAlertConfigureOptions : Record {
-  @Field var apiKey: String? = null
-  @Field var userIdentifier: String? = null
   @Field var enabled: Boolean? = null
   @Field var durationMinutes: Double? = null
 }
@@ -182,8 +180,6 @@ class MerchantAlertModule : Module() {
         .coerceIn(MerchantNotifier.MIN_DURATION_MS, MerchantNotifier.MAX_DURATION_MS)
       MerchantConfig.save(
         target,
-        apiKey = options.apiKey.orEmpty(),
-        userIdentifier = options.userIdentifier.orEmpty(),
         enabled = enabled,
         durationMs = durationMs
       )

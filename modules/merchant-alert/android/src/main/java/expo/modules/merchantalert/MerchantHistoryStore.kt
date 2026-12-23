@@ -26,8 +26,6 @@ internal object MerchantHistoryStore {
         .put("category", good.category)
         .put("price", good.price)
         .put("limit", good.limit)
-        .put("startsAt", good.startsAt)
-        .put("endsAt", good.endsAt)
     })
     rounds[period.start] = JSONObject()
       .put("start", period.start)

@@ -89,7 +89,7 @@ assert.deepEqual({ ...normalizeAlertSettings(JSON.stringify({ enabled: 'yes', du
 async function checkBackgroundHistoryWithoutPermission() {
   const now = period.start + 5 * 60 * 1000;
   class TestDate extends Date { static now() { return now; } }
-  const snapshot = { isOpen: true, goods: [{ name: '棱镜球', round: 4, startsAt: period.start, endsAt: period.end }] };
+  const snapshot = { isOpen: true, roundStart: period.start, goods: [{ name: '棱镜球', category: '道具' }] };
   const written = [];
   const { runMerchantAlertCheck } = require('./helpers/load-source.cjs')({ Date: TestDate }, {
     'expo-background-task': {},
@@ -101,7 +101,7 @@ async function checkBackgroundHistoryWithoutPermission() {
     './private-config.json': { apiKey: 'test-key' },
     './merchant-alert-storage': { loadMerchantAlertSettings: async () => DEFAULT_ALERT_SETTINGS },
     './merchant-history-storage': { recordMerchantHistory: async (...args) => { written.push(args); } },
-    './rocom': { getMerchantInfo: async () => snapshot },
+    './merchant-current': { fetchCurrentMerchant: async () => snapshot },
     '../modules/merchant-alert': {
       isNativeAlertAvailable: () => true,
       getAlertStatus: () => ({ permissionGranted: false }),

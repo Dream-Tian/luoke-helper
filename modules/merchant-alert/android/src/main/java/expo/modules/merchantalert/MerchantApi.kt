@@ -1,7 +1,6 @@
 package expo.modules.merchantalert
 
 import android.util.Log
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -13,24 +12,27 @@ internal data class MerchantItem(
   val name: String,
   val iconUrl: String?,
   val category: String,
-  val price: String?,
-  val limit: String?,
-  val startsAt: Long?,
-  val endsAt: Long?,
-  val round: Int?
+  val price: String? = null,
+  val limit: String? = null
+)
+
+/** 远行日历 current 接口返回的本轮：开始时间、第几轮与商品。 */
+internal data class MerchantCurrent(
+  val periodStart: Long,
+  val round: Int,
+  val goods: List<MerchantItem>
 )
 
 internal data class RareMatch(val keyword: String, val item: MerchantItem)
 
 /**
- * 原生拉取本轮远行商人商品。应用进程不在时由 WorkManager 直接调用，不依赖 JS。
- * 解析规则与 src/rocom.ts 的 getMerchantInfo 保持同一口径：取当前活动里的
- * get_props / get_extra_props / get_pets，以及根节点 goods / products。
+ * 原生拉取本轮远行商人商品：来自第三方「远行日历」(lkmerchant.online) 的公开接口
+ * /api/merchant/current，不再请求官方 merchant/info。接口直接返回当前轮次的日期、
+ * 起止时间、商品名与图标；没有价格、限购和单件商品的售卖时间。
  */
 internal object MerchantApi {
   private const val TAG = "MerchantApi"
-  private const val ENDPOINT =
-    "https://wegame.shallow.ink/api/v1/games/rocom/merchant/info?refresh=true&random_goods=all"
+  private const val ENDPOINT = "https://lkmerchant.online/api/merchant/current"
   private val timeFormats = listOf(
     "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "yyyy-MM-dd'T'HH:mm:ssXXX",
     "yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss"
@@ -57,109 +59,55 @@ internal object MerchantApi {
     return rareKeywords.mapNotNull { byKeyword[it] }
   }
 
-  fun hasCurrentGoods(items: List<MerchantItem>, period: MerchantClock.Period, now: Long): Boolean {
-    val duration = period.end - period.start
-    val opening = period.start - (period.round - 1) * duration
-    val closing = opening + 4 * duration
-    // 与前台一致：全天商品本身不能证明接口已经切换到新一轮。
-    return items.any { item ->
-      val start = item.startsAt ?: return@any false
-      val end = item.endsAt ?: return@any false
-      if (start > now || end <= now) return@any false
-      if (item.round == null) start >= period.start && end <= period.end
-      else item.round == period.round && start >= opening && end <= closing
-    }
-  }
-
-  fun fetchCurrentGoods(apiKey: String, userIdentifier: String, now: Long = System.currentTimeMillis()): List<MerchantItem>? {
-    if (apiKey.isBlank() || userIdentifier.isBlank()) return null
+  fun fetchCurrentGoods(): MerchantCurrent? {
     val connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
       requestMethod = "GET"
       connectTimeout = 15_000
       readTimeout = 15_000
       setRequestProperty("Accept", "application/json")
-      setRequestProperty("X-API-Key", apiKey)
-      setRequestProperty("X-User-Identifier", userIdentifier)
     }
     return try {
       val code = connection.responseCode
       if (code !in 200..299) {
-        Log.w(TAG, "merchant info HTTP $code")
+        Log.w(TAG, "merchant current HTTP $code")
         return null
       }
       val body = connection.inputStream.bufferedReader().use { it.readText() }
-      val payload = JSONObject(body)
-      if (payload.optInt("code", 0) != 0) {
-        Log.w(TAG, "merchant info rejected: ${payload.optString("message")}")
-        return null
-      }
-      parseGoods(payload, now)
+      parseCurrent(JSONObject(body))
     } catch (error: Exception) {
-      Log.w(TAG, "merchant info failed: ${error.message}")
+      Log.w(TAG, "merchant current failed: ${error.message}")
       null
     } finally {
       connection.disconnect()
     }
   }
 
-  fun parseGoods(payload: JSONObject, now: Long): List<MerchantItem> {
-    val data = payload.optJSONObject("data") ?: payload
-    val period = MerchantClock.period(now)
-    val activity = pickActivity(data, now)
-    val result = mutableListOf<MerchantItem>()
-
-    fun collect(array: JSONArray?, category: String) {
-      if (array == null) return
-      for (index in 0 until array.length()) {
-        val raw = array.optJSONObject(index) ?: continue
-        itemOf(raw, activity, now, period.round, category)?.let(result::add)
-      }
+  /**
+   * 解析 /api/merchant/current：status 为 success 且 items 非空、period 有效才算拿到本轮。
+   * 非营业时段、还没收集到商品或结构不完整时返回 null，由调用方按原节奏重试。
+   */
+  fun parseCurrent(payload: JSONObject): MerchantCurrent? {
+    val data = payload.optJSONObject("data") ?: return null
+    if (data.optBoolean("is_sleeping", false)) return null
+    if (data.optString("status") != "success") return null
+    val period = data.optJSONObject("period") ?: return null
+    val round = period.optInt("no", 0)
+    if (round !in 1..4) return null
+    val start = firstTimestamp(period, "starts_at") ?: return null
+    val end = firstTimestamp(period, "ends_at") ?: return null
+    if (end <= start) return null
+    val items = data.optJSONArray("items") ?: return null
+    val seen = LinkedHashSet<String>()
+    val goods = mutableListOf<MerchantItem>()
+    for (index in 0 until items.length()) {
+      val raw = items.optJSONObject(index) ?: continue
+      val name = firstString(raw, "name", "raw_name") ?: continue
+      if (!seen.add(name)) continue
+      val icon = firstString(raw, "icon_url")?.replace("&amp;", "&")
+      goods.add(MerchantItem(name = name, iconUrl = icon, category = "道具"))
     }
-
-    collect(activity?.optJSONArray("get_props"), "道具")
-    collect(activity?.optJSONArray("get_extra_props"), "额外道具")
-    collect(activity?.optJSONArray("get_pets"), "精灵")
-    collect(data.optJSONArray("goods") ?: data.optJSONArray("products"), "商品")
-    return result.associateBy { it.category to it.name }.values.toList()
-  }
-
-  private fun pickActivity(data: JSONObject, now: Long): JSONObject? {
-    val activities = data.optJSONArray("merchantActivities") ?: data.optJSONArray("merchant_activities") ?: return null
-    var first: JSONObject? = null
-    for (index in 0 until activities.length()) {
-      val activity = activities.optJSONObject(index) ?: continue
-      if (first == null) first = activity
-      val start = firstTimestamp(activity, "start_time", "startTime")
-      val end = firstTimestamp(activity, "end_time", "endTime")
-      if ((start == null || start <= now) && (end == null || end > now)) return activity
-    }
-    return first
-  }
-
-  private fun itemOf(
-    raw: JSONObject,
-    activity: JSONObject?,
-    now: Long,
-    round: Int,
-    category: String
-  ): MerchantItem? {
-    val name = firstString(raw, "name", "goods_name", "item_name", "title") ?: return null
-    val start = firstTimestamp(raw, "start_time", "startTime") ?: activity?.let { firstTimestamp(it, "start_time", "startTime") }
-    val end = firstTimestamp(raw, "end_time", "endTime") ?: activity?.let { firstTimestamp(it, "end_time", "endTime") }
-    if (start != null && now < start) return null
-    if (end != null && now >= end) return null
-    val itemRound = firstInt(raw, "round")?.takeIf { it in 0..4 }
-    if (itemRound != null && itemRound > 0 && itemRound != round) return null
-    return MerchantItem(
-      name = name,
-      iconUrl = firstString(raw, "icon_url", "iconUrl", "image_url", "image")?.replace("&amp;", "&"),
-      category = category,
-      price = firstScalar(raw, "price", "cost"),
-      limit = firstScalar(raw, "buy_limit_num", "buyLimitNum", "limit"),
-      startsAt = start,
-      endsAt = end,
-      round = itemRound
-    )
+    if (goods.isEmpty()) return null
+    return MerchantCurrent(periodStart = start, round = round, goods = goods)
   }
 
   private fun firstString(source: JSONObject, vararg keys: String): String? {
@@ -167,18 +115,6 @@ internal object MerchantApi {
       if (!source.has(key) || source.isNull(key)) continue
       val value = source.opt(key)
       if (value is String && value.trim().isNotEmpty()) return value.trim()
-    }
-    return null
-  }
-
-  private fun firstScalar(source: JSONObject, vararg keys: String): String? {
-    for (key in keys) {
-      if (!source.has(key) || source.isNull(key)) continue
-      val value = source.opt(key)
-      when (value) {
-        is Number -> return if (value.toDouble() % 1.0 == 0.0) value.toLong().toString() else value.toString()
-        is String -> if (value.trim().isNotEmpty()) return value.trim()
-      }
     }
     return null
   }
@@ -198,18 +134,6 @@ internal object MerchantApi {
         val position = ParsePosition(0)
         val parsed = SimpleDateFormat(pattern, Locale.ROOT).apply { isLenient = false }.parse(iso, position)
         if (parsed != null && position.index == iso.length) return parsed.time
-      }
-    }
-    return null
-  }
-
-  private fun firstInt(source: JSONObject, vararg keys: String): Int? {
-    for (key in keys) {
-      if (!source.has(key) || source.isNull(key)) continue
-      val value = source.opt(key)
-      when (value) {
-        is Number -> return value.toInt()
-        is String -> value.toIntOrNull()?.let { return it }
       }
     }
     return null

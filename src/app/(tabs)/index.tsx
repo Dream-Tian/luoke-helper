@@ -42,7 +42,7 @@ function countdownToMerchant(now: number, nextRefreshAt?: number): { label: stri
 }
 
 function formatMerchantUpdate(value?: string, fetchedAt?: string): string {
-  if (!value && !fetchedAt) return '数据由 RoCom 接口提供';
+  if (!value && !fetchedAt) return '数据来自远行日历 lkmerchant.online';
   const displayValue = value || fetchedAt || '';
   const numeric = Number(displayValue);
   const date = Number.isFinite(numeric)
@@ -75,13 +75,11 @@ function MerchantFooter({ nextRefreshAt, updatedAt, fetchedAt }: {
   );
 }
 
-// 需要柔和高亮提示的重点商品
-const HIGHLIGHT_GOODS = ['棱镜球', '国王球', '祝福项坠'];
-
 function MerchantItemCard({ item, index, big }: { item: MerchantGood; index: number; big: boolean }) {
   const styles = useThemedStyles(makeStyles);
   const [failedImage, setFailedImage] = useState<string>();
-  const highlighted = HIGHLIGHT_GOODS.some((name) => item.name.includes(name));
+  // 与远行商人提醒共用同一套稀有商品匹配（含「炫彩精灵蛋」等带后缀的名字）。
+  const highlighted = matchWatchedGoods([item]).keywords.length > 0;
   return (
     <EntranceView delay={Math.min(index, 8) * 45} dy={8}>
       <View style={[styles.merchantItem, big && styles.merchantItemBig, highlighted && styles.merchantItemHighlight]}>
@@ -133,7 +131,7 @@ export default function DashboardScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const {
-    apiKeyConfigured, merchant, merchantBusy, merchantError, refreshMerchant,
+    merchant, merchantBusy, merchantError, refreshMerchant,
   } = useDashboardData();
   const { settings: alertSettings } = useMerchantAlert();
   const goodsCount = merchant?.goods.length ?? 0;
@@ -221,7 +219,7 @@ export default function DashboardScreen() {
               </View>
             ) : (
               <View style={styles.merchantEmpty}>
-                <Text style={styles.mutedText}>{apiKeyConfigured ? '当前没有可展示的在售商品' : '正在准备查询服务…'}</Text>
+                <Text style={styles.mutedText}>当前没有可展示的在售商品</Text>
               </View>
             )}
             {goodsCount && merchantError ? <Text style={styles.mutedText}>{merchantError}</Text> : null}

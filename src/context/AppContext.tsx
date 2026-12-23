@@ -64,7 +64,6 @@ type HomeContextValue = {
 };
 
 type DashboardContextValue = {
-  apiKeyConfigured: boolean;
   merchant: MerchantSnapshot | null;
   merchantBusy: boolean;
   merchantError: string;
@@ -288,7 +287,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     return () => { mounted = false; };
   }, []);
 
-  const { merchant, merchantBusy, merchantError, refreshMerchant } = useMerchant(ready && apiKeyConfigured, credentials);
+  const { merchant, merchantBusy, merchantError, refreshMerchant } = useMerchant(ready);
 
   useEffect(() => {
     if (!loginTicket) return;
@@ -935,7 +934,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   }), [ready, uid, setUid, bindUid, homeAllowed, setHomeAllowed, homeResult, homeBusy, homeError, queryHomeData]);
 
   const dashboardValue = useMemo<DashboardContextValue>(() => ({
-    apiKeyConfigured,
     merchant,
     merchantBusy,
     merchantError,
@@ -950,7 +948,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     breedProgress,
     queryBreed,
   }), [
-    apiKeyConfigured, merchant, merchantBusy, merchantError, refreshMerchant, eggBusy, eggError, eggProgress, queryEgg, queryEggSizeGuide, breedBusy, breedError, breedProgress, queryBreed,
+    merchant, merchantBusy, merchantError, refreshMerchant, eggBusy, eggError, eggProgress, queryEgg, queryEggSizeGuide, breedBusy, breedError, breedProgress, queryBreed,
   ]);
 
   const eggResultsValue = useMemo<EggResultsContextValue>(() => ({ eggResult, eggBusy, eggError }), [eggResult, eggBusy, eggError]);

@@ -1,12 +1,12 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as SecureStore from 'expo-secure-store';
 import * as TaskManager from 'expo-task-manager';
-import privateConfig from './private-config.json';
 import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, merchantPeriod, MerchantCache, merchantCacheObservedAt, readMerchantCache } from './merchant';
+import { fetchCurrentMerchant } from './merchant-current';
 import { alertContent, alertDurationMs, alertSignature, matchWatchedGoods } from './merchant-alert';
 import { loadMerchantAlertSettings, saveMerchantAlertSettings } from './merchant-alert-storage';
 import { recordMerchantHistory } from './merchant-history-storage';
-import { getMerchantInfo, MerchantSnapshot } from './rocom';
+import type { MerchantSnapshot } from './rocom';
 import { getAlertStatus, isNativeAlertAvailable, isNativeAlerted, showNativeAlert } from '../modules/merchant-alert';
 
 /**
@@ -21,7 +21,6 @@ import { getAlertStatus, isNativeAlertAvailable, isNativeAlerted, showNativeAler
 export const MERCHANT_ALERT_TASK = 'merchant-alert-check';
 /** WorkManager 的最小可用间隔是 15 分钟；商人每 4 小时换一轮，这个粒度足够。 */
 const TASK_INTERVAL_MINUTES = 15;
-const USER_ID_STORE = 'rocom.user-identifier';
 
 export type MerchantAlertCheckResult = 'alerted' | 'idle' | 'skipped';
 
@@ -38,11 +37,7 @@ export async function runMerchantAlertCheck(): Promise<MerchantAlertCheckResult>
     snapshot = cached.snapshot;
     observedAt = merchantCacheObservedAt(cached, observedAt);
   } else {
-    const apiKey = privateConfig.apiKey.trim();
-    if (!apiKey) return 'skipped';
-    const userIdentifier = await SecureStore.getItemAsync(USER_ID_STORE);
-    if (!userIdentifier) return 'skipped';
-    const result = await getMerchantInfo({ apiKey, userIdentifier }, true);
+    const result = await fetchCurrentMerchant();
     observedAt = Date.now();
     // 刷新点刚过时上游可能还没换轮，这次先跳过，等下一次唤醒。
     if (merchantPeriod(observedAt).start !== period.start || !isCurrentMerchant(result, observedAt)) return 'idle';
