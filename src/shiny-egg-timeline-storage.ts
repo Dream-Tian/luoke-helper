@@ -54,3 +54,8 @@ export function appendShinyEggTimelineEntry(input: ShinyEggTimelineInput): Promi
 export function clearShinyEggTimeline(): Promise<void> {
   return exclusive(() => writeTimeline([]));
 }
+
+/** 用一份完整列表整体覆盖时间线（快照的「覆盖」或「差异更新」都走这里）。 */
+export function replaceShinyEggTimeline(entries: ShinyEggTimelineEntry[]): Promise<void> {
+  return exclusive(() => writeTimeline(entries));
+}

@@ -18,6 +18,11 @@ export function merchantPeriod(now = Date.now()): MerchantPeriod {
   return { start, end: start + 4 * HOUR, round };
 }
 
+/** 北京时间 00:00–08:00 商人休息：不请求接口，也不把上一轮的快照当作本轮。 */
+export function isMerchantClosed(now = Date.now()): boolean {
+  return merchantPeriod(now).round === 0;
+}
+
 export function isCurrentMerchant(snapshot: MerchantSnapshot, now = Date.now()): boolean {
   const period = merchantPeriod(now);
   if (period.round === 0) return true;

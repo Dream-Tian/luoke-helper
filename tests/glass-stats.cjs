@@ -9,7 +9,7 @@ const source = ts.transpileModule(fs.readFileSync(`${__dirname}/../src/glass.ts`
 }).outputText;
 const glassModule = { exports: {} };
 vm.runInNewContext(source, { module: glassModule, exports: glassModule.exports, require: () => catalog });
-const { decodeGlass, glassDescription, parseGlassPet, summarizeGlass } = glassModule.exports;
+const { decodeGlass, glassDescription, hiddenGlassGroup, parseGlassPet, summarizeGlass } = glassModule.exports;
 
 // —— glass_info 模型（家园场景精灵数据）——
 const ordinary = decodeGlass({ glass_type: 1, glass_value: (4 * 2 ** 20) + 33 });
@@ -23,6 +23,11 @@ const hidden = decodeGlass({ glass_type: 2, glass_value: 1 });
 assert.equal(hidden.kind, 'hidden');
 assert.equal(hidden.hiddenName, '暗夜拾光');
 assert.equal(decodeGlass({ glass_type: 2, glass_value: 999 }).known, false);
+const s5Hidden = decodeGlass({ glass_type: 2, glass_value: 5 });
+assert.equal(s5Hidden.kind, 'hidden');
+assert.equal(s5Hidden.hiddenName, '圣龙宝藏');
+assert.equal(s5Hidden.known, true);
+assert.equal(catalog.hidden.find((entry) => entry.id === 4).name, '月涌狂想', 'S4 隐藏炫彩是月涌狂想');
 
 // 无炫彩不再被当作“未返回”。
 const none = decodeGlass({ glass_type: 0, glass_value: 0 });
@@ -87,5 +92,22 @@ assert.equal(summary.hasAppearance, true);
 
 // 全账号行都没有 glass_info 时不得声称有配色数据。
 assert.equal(summarizeGlass([accountRow, duplicated]).hasAppearance, false);
+
+// —— 赛季炫彩 S1–S5 与常驻黑白各自有本地色卡，不能退回通用隐藏占位 ——
+for (const season of [1, 2, 3, 4, 5]) {
+  const entry = catalog.hidden.find((item) => item.season === season && !item.resident);
+  assert.ok(entry, `S${season} 赛季炫彩在目录中`);
+  assert.ok(fs.existsSync(`${__dirname}/../assets/glass-cards/s-${entry.id}.webp`), `S${season} 色卡文件存在`);
+}
+assert.equal(catalog.hidden.find((entry) => entry.id === 4).name, '月涌狂想');
+assert.equal(catalog.hidden.find((entry) => entry.id === 5).name, '圣龙宝藏');
+assert.equal(catalog.hidden.find((entry) => entry.id === 1000).resident, true);
+assert.deepEqual([1, 2, 3, 4, 5].map(hiddenGlassGroup), ['season', 'season', 'season', 'season', 'season']);
+assert.equal(hiddenGlassGroup(1000), 'resident');
+assert.equal(hiddenGlassGroup(999), 'unknown');
+const cardMap = fs.readFileSync(`${__dirname}/../src/data/glass-card-images.ts`, 'utf8');
+for (const id of [1, 2, 3, 4, 5, 1000]) {
+  assert.match(cardMap, new RegExp(`"${id}": require\\("\\.\\./\\.\\./assets/glass-cards/s-${id}\\.webp"\\)`));
+}
 
 console.log('PASS: glass decoding (glass_info / pet_mutation), account row parsing, nested home pets and distribution statistics.');

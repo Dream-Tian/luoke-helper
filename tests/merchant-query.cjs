@@ -8,7 +8,7 @@ const source = ts.transpileModule(fs.readFileSync(`${__dirname}/../src/merchant.
 }).outputText;
 const merchantModule = { exports: {} };
 vm.runInNewContext(source, { module: merchantModule, exports: merchantModule.exports, Date, JSON, Number, String, Boolean, Math });
-const { isCurrentMerchant, isCurrentMerchantCache, merchantPeriod, readMerchantCache } = merchantModule.exports;
+const { isCurrentMerchant, isCurrentMerchantCache, isMerchantClosed, merchantPeriod, readMerchantCache } = merchantModule.exports;
 
 const at = (hour, minute = 0) => Date.UTC(2026, 9, 13, hour - 8, minute);
 const snapshot = (round, startsAt, endsAt) => ({
@@ -18,6 +18,9 @@ const snapshot = (round, startsAt, endsAt) => ({
 });
 
 assert.equal(merchantPeriod(at(7)).round, 0);
+assert.equal(isMerchantClosed(at(0)), true);
+assert.equal(isMerchantClosed(at(7, 59)), true);
+assert.equal(isMerchantClosed(at(8)), false);
 assert.deepEqual({ ...merchantPeriod(at(8)) }, { start: at(8), end: at(12), round: 1 });
 assert.deepEqual({ ...merchantPeriod(at(23)) }, { start: at(20), end: at(24), round: 4 });
 assert.equal(isCurrentMerchant(snapshot(1, at(8), at(12)), at(9)), true);

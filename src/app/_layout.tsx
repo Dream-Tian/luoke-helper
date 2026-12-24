@@ -34,7 +34,9 @@ export default function RootLayout() {
               <Stack.Screen name="collection" />
               <Stack.Screen name="shiny-eggs" options={{ animation: 'fade' }} />
               <Stack.Screen name="shiny-egg-timeline" />
-              <Stack.Screen name="glass-stats" />
+              <Stack.Screen name="shiny-egg-snapshot" />
+              <Stack.Screen name="glass-stats" options={{ animation: 'fade' }} />
+              <Stack.Screen name="glass-snapshot" />
               <Stack.Screen name="news" />
               <Stack.Screen name="redeem-codes" />
               <Stack.Screen name="settings" />

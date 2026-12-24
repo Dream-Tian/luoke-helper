@@ -39,10 +39,12 @@ function parseGood(raw: unknown): MerchantGood | null {
  */
 export function parseMerchantCurrent(payload: unknown, now = Date.now()): MerchantSnapshot | null {
   const data = recordOf(recordOf(payload)?.data);
-  if (!data || !Array.isArray(data.items)) return null;
-  if (typeof data.status !== 'string') return null;
-
+  if (!data) return null;
   const sleeping = data.is_sleeping === true;
+  // 休息时段接口会给出 is_sleeping、period=null、status=null、items=[]；
+  // 这属于正常的“未营业”，不是数据格式异常。
+  if (!sleeping && (!Array.isArray(data.items) || typeof data.status !== 'string')) return null;
+  const items = Array.isArray(data.items) ? data.items : [];
   const period = recordOf(data.period);
   const round = typeof period?.no === 'number' ? period.no : Number(period?.no);
   const start = timestampOf(period?.starts_at);
@@ -55,7 +57,7 @@ export function parseMerchantCurrent(payload: unknown, now = Date.now()): Mercha
   const goods: MerchantGood[] = [];
   if (active) {
     const seen = new Set<string>();
-    for (const raw of data.items as unknown[]) {
+    for (const raw of items as unknown[]) {
       const good = parseGood(raw);
       if (!good || seen.has(good.name)) continue;
       seen.add(good.name);

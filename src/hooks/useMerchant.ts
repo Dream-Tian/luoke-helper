@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import type { MerchantSnapshot } from '../rocom';
 import { fetchCurrentMerchant } from '../merchant-current';
-import { isCurrentMerchant, isCurrentMerchantCache, MERCHANT_CACHE_KEY, MERCHANT_RETRY_MS, MerchantCache, merchantCacheObservedAt, merchantPeriod, readMerchantCache } from '../merchant';
+import { isCurrentMerchant, isCurrentMerchantCache, isMerchantClosed, MERCHANT_CACHE_KEY, MERCHANT_RETRY_MS, MerchantCache, merchantCacheObservedAt, merchantPeriod, readMerchantCache } from '../merchant';
 import { recordMerchantHistory } from '../merchant-history-storage';
 import { updateMerchantWidget } from '../../modules/merchant-alert';
 
@@ -23,8 +23,11 @@ export function useMerchant(enabled: boolean) {
   }, []);
 
   useEffect(() => {
-    if (!merchant) return;
     const period = merchantPeriod();
+    if (!merchant) {
+      if (period.round === 0) updateMerchantWidget({ roundLabel: '休息中 · 08:00 开市', goods: [] });
+      return;
+    }
     updateMerchantWidget({
       roundLabel: period.round > 0 ? `第 ${period.round} 轮 · ${clock(period.start)}–${clock(period.end)}` : '等待营业',
       goods: merchant.goods.map((good) => ({
@@ -66,6 +69,12 @@ export function useMerchant(enabled: boolean) {
     const period = merchantPeriod(now);
     const current = isCurrentMerchantCache(cache.current, now);
     if (!current) setMerchant(null);
+    if (isMerchantClosed(now)) {
+      // 00:00–08:00 不营业：跳过本轮请求，等 08:00 的定时器再查。
+      setMerchantError('');
+      setMerchantBusy(false);
+      return;
+    }
     if (inFlight.current) return inFlight.current;
     if (!refresh && current) {
       // 本轮缓存已经可用：不重新请求，但仍然把这一轮写进记录。

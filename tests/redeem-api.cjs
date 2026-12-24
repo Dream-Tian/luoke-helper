@@ -123,6 +123,22 @@ assert.equal(api.parseRedeemApiTime(null), undefined);
   assert.equal(result.codes.length, 2);
   assert.ok(result.fetchedAt > 0);
 
+  // 主地址 TLS/连接失败时，回退到旧 IP 接口；仍然通过同一份响应校验。
+  const attempts = [];
+  const fallbackSuccess = createLoader({
+    fetch: async (url) => {
+      attempts.push(url);
+      if (attempts.length === 1) throw new TypeError('fetch failed');
+      return { ok: true, status: 200, json: async () => payload };
+    },
+  })('redeem-api');
+  const rescued = await fallbackSuccess.fetchRedeemApi();
+  assert.equal(attempts.length, 2);
+  assert.match(attempts[0], /^https:\/\/lkwg\.tian14\.cloud\/\?_=\d+$/);
+  assert.match(attempts[1], /^http:\/\/8\.133\.16\.98:20014\/\?_=\d+$/);
+  assert.equal(api.REDEEM_API_FALLBACK_URL, 'http://8.133.16.98:20014/');
+  assert.equal(rescued.codes.length, 2);
+
   const httpError = createLoader({
     fetch: async () => ({ ok: false, status: 500, json: async () => ({}) }),
   })('redeem-api');

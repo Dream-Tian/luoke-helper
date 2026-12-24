@@ -1,4 +1,4 @@
-// 自动生成：炫彩色卡本地资源表（39×4 常规 + 4 款隐藏）。勿手改，重新生成用 tools/gen-glass-assets.cjs。
+// 自动生成：炫彩色卡本地资源表（39×4 常规 + 6 款隐藏：S1–S5、黑白）。勿手改，重新生成用 tools/gen-glass-assets.cjs。
 import type { ImageSourcePropType } from "react-native";
 import type { GlassCardSelection } from "../glass-store";
 
@@ -165,6 +165,8 @@ const SPECIAL: Record<string, ImageSourcePropType> = {
   "1": require("../../assets/glass-cards/s-1.webp"),
   "2": require("../../assets/glass-cards/s-2.webp"),
   "3": require("../../assets/glass-cards/s-3.webp"),
+  "4": require("../../assets/glass-cards/s-4.webp"),
+  "5": require("../../assets/glass-cards/s-5.webp"),
   "1000": require("../../assets/glass-cards/s-1000.webp"),
 };
 

@@ -7,7 +7,8 @@
  * 并生成 src/data/glass-card-images.ts 的静态 require 映射（Metro 只认静态字符串）。
  *
  * 用法：node tools/gen-glass-assets.cjs
- * 注意：S4「月涌狂想」暂无公开真图，不在此下载范围内，运行时退回 SVG 绘制。
+ * 注意：S4「月涌狂想」按客户端 HIDDEN_GLASS_CONF 的 glass_tips_pic 原图随仓库维护，
+ * S5「圣龙宝藏」按 S5 赛季实机公布的样式复刻，二者（s-4.webp / s-5.webp）不在这里下载。
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,7 +18,9 @@ const OUT_DIR = path.join(ROOT, 'assets', 'glass-cards');
 const MAP_PATH = path.join(ROOT, 'src', 'data', 'glass-card-images.ts');
 const BASE = 'https://aismile.dev/api/roco/chroma-particles';
 
-const SPECIAL_IDS = [1, 2, 3, 1000];
+const DOWNLOAD_SPECIAL_IDS = [1, 2, 3, 1000];
+const LOCAL_SPECIAL_IDS = [4, 5];
+const SPECIAL_IDS = [...DOWNLOAD_SPECIAL_IDS, ...LOCAL_SPECIAL_IDS].sort((a, b) => a - b);
 
 async function fetchFile(url) {
   const response = await fetch(url);
@@ -44,7 +47,7 @@ async function fetchFile(url) {
       }
     }
   }
-  for (const id of SPECIAL_IDS) {
+  for (const id of DOWNLOAD_SPECIAL_IDS) {
     const name = `s-${id}.webp`;
     const url = `${BASE}/special-images/${id}?v=v1`;
     try {
@@ -56,7 +59,7 @@ async function fetchFile(url) {
   }
 
   const lines = [];
-  lines.push('// 自动生成：炫彩色卡本地资源表（39×4 常规 + 4 款隐藏）。勿手改，重新生成用 tools/gen-glass-assets.cjs。');
+  lines.push('// 自动生成：炫彩色卡本地资源表（39×4 常规 + 6 款隐藏：S1–S5、黑白）。勿手改，重新生成用 tools/gen-glass-assets.cjs。');
   lines.push('import type { ImageSourcePropType } from "react-native";');
   lines.push('import type { GlassCardSelection } from "../glass-store";');
   lines.push('');

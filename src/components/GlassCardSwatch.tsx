@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { Image } from 'expo-image';
 import { CachedImage } from './CachedImage';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { glassCatalog } from '../glass';
@@ -6,8 +7,8 @@ import type { GlassCardSelection } from '../glass-store';
 import { glassCardSource } from '../data/glass-card-images';
 
 // 色卡图形：
-// - 常规配色（39×4）+ 隐藏炫彩 S1~S3 与黑白：使用打包进本地的真图（assets/glass-cards）。
-// - S4「月涌狂想」暂无真图，退回 SVG 绘制（深色底 + 赛季主题色镂空星纹）。
+// - 常规配色（39×4）+ 隐藏/赛季炫彩 S1~S5 与黑白：使用打包进本地的真图（assets/glass-cards）。
+// - 只有目录里还没有的新款（未知隐藏编号）才退回 SVG 占位绘制。
 
 function starPath(cx: number, cy: number, r: number, points: number, innerRatio: number): string {
   const inner = r * innerRatio;
@@ -55,6 +56,10 @@ function HiddenSwatch({ hiddenId, style }: { hiddenId: number; style?: object })
 
 export function GlassCardSwatch({ card, style }: { card: GlassCardSelection; style?: object }) {
   const source = useMemo(() => glassCardSource(card), [card]);
+  // 特殊卡用包内原图，避免覆盖安装后复用旧版资源编号对应的磁盘缓存。
+  if (source && card.kind === 'hidden') {
+    return <Image key={card.hiddenId} source={source} cachePolicy="memory" contentFit="contain" style={style} />;
+  }
   if (source) return <CachedImage source={source} style={style} />;
   return <HiddenSwatch hiddenId={card.kind === 'hidden' ? card.hiddenId : 1000} style={style} />;
 }

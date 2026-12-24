@@ -9,6 +9,9 @@
 import { RedeemCode, RedeemReward } from './redeem-codes';
 
 export const REDEEM_API_URL = 'https://lkwg.tian14.cloud/';
+// 2.7.0 前的直连地址；域名在部分网络（含未备案拦截）下 HTTPS 会被重置，
+// 仅作为 HTTPS 请求失败后的备用源。它只返回公开的兑换码清单，不需要登录凭据。
+export const REDEEM_API_FALLBACK_URL = 'http://8.133.16.98:20014/';
 
 const HOUR_MS = 60 * 60 * 1000;
 const SHANGHAI_OFFSET_MS = 8 * HOUR_MS;
@@ -170,11 +173,11 @@ export function parseRedeemApiPayload(payload: unknown, fetchedAt = Date.now()):
   return { codes, meta, fetchedAt };
 }
 
-export async function fetchRedeemApi(options: { timeoutMs?: number } = {}): Promise<RedeemApiSnapshot> {
+async function fetchRedeemApiFrom(baseUrl: string, timeoutMs: number): Promise<RedeemApiSnapshot> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 12000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const url = new URL(REDEEM_API_URL);
+    const url = new URL(baseUrl);
     // 接口响应带 max-age=3600；手动刷新必须绕过客户端与中间缓存。
     url.searchParams.set('_', String(Date.now()));
     const response = await fetch(url.toString(), {
@@ -203,5 +206,19 @@ export async function fetchRedeemApi(options: { timeoutMs?: number } = {}): Prom
     throw error;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+export async function fetchRedeemApi(options: { timeoutMs?: number } = {}): Promise<RedeemApiSnapshot> {
+  const timeoutMs = options.timeoutMs ?? 12000;
+  try {
+    return await fetchRedeemApiFrom(REDEEM_API_URL, timeoutMs);
+  } catch (primaryError) {
+    try {
+      return await fetchRedeemApiFrom(REDEEM_API_FALLBACK_URL, timeoutMs);
+    } catch {
+      // 两边都失败时，报主地址的错误（未备案拦截表现为连接失败）。
+      throw primaryError;
+    }
   }
 }

@@ -1,30 +1,27 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { ActionButton, Page, PageHeader, Panel } from '../components/ui';
-import { HistoryIcon } from '../components/icons';
+import { ActionButton, Page, Panel } from '../components/ui';
+import { CollectionHeader, CollectionScroll, CollectionSearch, CollectionTabs } from '../components/CollectionHeader';
+import { HistoryIcon, RefreshIcon } from '../components/icons';
 import { shinyEggImages } from '../data/shiny-egg-images';
 import { useEggCollection } from '../hooks/useEggCollection';
 import { collectionStats, EggFilter, eggSeasons, filterEggs, ShinyEgg, shinyEggs, sortEggsForDisplay, specialEggs } from '../shiny-eggs';
-import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
+import { collectionColors as palette, font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
 const filters: { key: EggFilter; label: string }[] = [
   { key: 'all', label: '全部' }, { key: 'missing', label: '未收集' }, { key: 'collected', label: '已收集' },
 ];
-const MAX_EGG_SLOT_WIDTH = 76;
 
 export default function ShinyEggsScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
+  const accent = dark ? palette.eggLight : palette.eggAccent;
+  const [seasonKey, setSeasonKey] = useState('all');
   const { counts, ready, busy, error, load, change } = useEggCollection();
-  const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<EggFilter>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<ShinyEgg | null>(null);
-  const [gridWidth, setGridWidth] = useState(0);
-  const columnCount = Math.max(5, Math.ceil(gridWidth / MAX_EGG_SLOT_WIDTH));
-  const eggSlotWidth = `${100 / columnCount}%` as const;
   const summary = useMemo(() => collectionStats(shinyEggs, counts), [counts]);
   const sections = useMemo(() => {
     const groups: {
@@ -34,7 +31,7 @@ export default function ShinyEggsScreen() {
     // 特殊组（火红尾 / 云梦豚 / 共创精灵）放在最前面，不重复出现在赛季里。
     if (specialEggs.length) {
       groups.push({
-        key: 'special', badge: '特', title: '特殊',
+        key: 'special', badge: '特殊', title: '特殊',
         stats: collectionStats(specialEggs, counts),
         visible: filterEggs(sortEggsForDisplay(specialEggs), counts, filter, query),
       });
@@ -49,6 +46,9 @@ export default function ShinyEggsScreen() {
     }
     return groups;
   }, [counts, filter, query]);
+  const visibleSections = sections.filter(section =>
+    seasonKey === 'all' ? section.visible.length > 0 : section.key === seasonKey);
+  const emptyLabel = query.trim() ? '没有匹配的异色蛋' : filter === 'missing' ? '已全部收集！' : '还没有收集记录';
   const selectedCount = selected ? counts[selected.id] ?? 0 : 0;
   const close = () => { if (!busy) setSelected(null); };
   const save = async (delta: 1 | -1) => {
@@ -57,56 +57,55 @@ export default function ShinyEggsScreen() {
 
   return (
     <Page>
-      <PageHeader title="异色蛋收集" back />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
-        <Panel style={styles.summary}>
-          <View style={styles.summaryHeading}>
-            <Image source={shinyEggImages['3011'].color} style={styles.summaryEgg} resizeMode="contain" />
-            <View style={styles.summaryText}><Text style={styles.title}>我的异色蛋图鉴</Text><Text style={styles.caption}>S1–S5 · 特殊 · 点击蛋图标，确认后收集 +1</Text></View>
+      <CollectionScroll contentContainerStyle={styles.content} accent={palette.jade}>
+        <CollectionHeader eggs actions={<>
             <Pressable accessibilityRole="button" accessibilityLabel="查看异色蛋收集时间线" hitSlop={8} onPress={() => router.push('/shiny-egg-timeline')} style={({ pressed }) => [styles.timelineButton, pressed && styles.pressed]}>
               <HistoryIcon size={17} />
             </Pressable>
-          </View>
-          <View style={styles.stats}>
-            {[
-              { label: '已收集种类', value: `${summary.collected}/${summary.total}`, color: colors.primary },
-              { label: '未收集种类', value: String(summary.missing), color: colors.ink },
-              { label: '累计数量', value: String(summary.quantity), color: colors.ink },
-            ].map((stat) => <View key={stat.label} style={styles.stat}><Text style={[styles.statNumber, { color: stat.color }]}>{ready ? stat.value : '—'}</Text><Text style={styles.statLabel}>{stat.label}</Text></View>)}
-          </View>
-          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${ready ? summary.collected / summary.total * 100 : 0}%` }]} /></View>
-        </Panel>
-
-        <View style={styles.filters}>
-          {filters.map((option) => <Pressable key={option.key} accessibilityRole="button" accessibilityState={{ selected: filter === option.key }} onPress={() => setFilter(option.key)} style={[styles.filter, filter === option.key && styles.filterActive]}><Text style={[styles.filterText, filter === option.key && styles.filterTextActive]}>{option.label}</Text></Pressable>)}
-        </View>
-        <TextInput accessibilityLabel="搜索异色蛋名称或形态" value={query} onChangeText={setQuery} placeholder="搜索精灵名称或形态" placeholderTextColor={colors.subtle} style={styles.search} clearButtonMode="while-editing" />
+            <Pressable accessibilityRole="button" accessibilityLabel="从抓包快照更新异色蛋收集" hitSlop={8} onPress={() => router.push('/shiny-egg-snapshot')} style={({ pressed }) => [styles.timelineButton, pressed && styles.pressed]}>
+              <RefreshIcon size={17} />
+            </Pressable>
+        </>}>
+          <Text style={styles.total} numberOfLines={1} adjustsFontSizeToFit>{ready ? summary.collected : '—'} <Text style={styles.limit}>/ {summary.total}</Text></Text>
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${ready && summary.total ? summary.collected / summary.total * 100 : 0}%` }]} /></View>
+          <Text style={styles.limit} numberOfLines={1} adjustsFontSizeToFit>{ready ? `还差 ${summary.missing} 种 · 累计 ${summary.quantity} 枚` : '读取中…'}</Text>
+        </CollectionHeader>
+        <CollectionSearch value={query} onChange={(text) => { setQuery(text); setSeasonKey('all'); }} placeholder="搜索精灵名称或形态" />
+        <CollectionTabs options={filters} value={filter} onChange={setFilter} accent={accent} />
 
         {!ready ? <Panel style={styles.state}>{busy ? <><ActivityIndicator color={colors.primary} /><Text style={styles.note}>正在读取收集记录…</Text></> : <><Text style={styles.error}>{error}</Text><ActionButton title="重新读取" tone="soft" onPress={() => void load()} compact /></>}</Panel> : <>
           {error && !selected ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-          {sections.map((section) => <Panel key={section.key} style={styles.seasonPanel}>
+          <ScrollView style={styles.seasonBar} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.seasons}>
+            {[{ key: 'all', badge: '全部' }, ...sections].map(({ key, badge }) => (
+              <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: seasonKey === key }}
+                onPress={() => setSeasonKey(key)} style={[styles.season, seasonKey === key && styles.active]}>
+                <Text style={{ color: seasonKey === key ? palette.white : colors.ink, fontWeight: '700' }}>{badge}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {visibleSections.map((section) => <View key={section.key}>
             <View style={styles.seasonHeader}>
-              <View style={styles.seasonBadge}><Text style={styles.seasonBadgeText}>{section.badge}</Text></View>
               <View style={styles.seasonText}><Text style={styles.seasonTitle}>{section.title}</Text><Text style={styles.seasonDetail}>已收集 {section.stats.collected}/{section.stats.total} 种 · 共 {section.stats.quantity} 枚</Text></View>
               <Text style={styles.missingPill}>还差 {section.stats.missing} 种</Text>
             </View>
-            <View style={styles.eggGrid} onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}>
+            <View style={styles.eggGrid}>
               {section.visible.map((egg) => {
                 const count = counts[egg.id] ?? 0;
-                return <View key={egg.id} style={[styles.eggSlot, { width: eggSlotWidth }]}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${egg.name}${egg.form ? `，${egg.form}` : ''}，${count > 0 ? `已收集 ${count} 枚` : '未收集'}，点击记录数量`} disabled={busy} onPress={() => setSelected(egg)} style={({ pressed }) => [styles.eggCard, count > 0 && styles.eggCardCollected, pressed && styles.pressed]}>
+                return <Pressable key={egg.id} accessibilityRole="button" accessibilityLabel={`${egg.name}${egg.form ? `，${egg.form}` : ''}，${count > 0 ? `已收集 ${count} 枚` : '未收集'}，点击记录数量`} disabled={busy} onPress={() => setSelected(egg)} style={({ pressed }) => [styles.eggSlot, pressed && styles.pressed]}>
+                  <View style={[styles.eggCard, !count && styles.missing]}>
                     <Image source={count > 0 ? shinyEggImages[egg.id].color : shinyEggImages[egg.id].gray} style={[styles.eggImage, count === 0 && styles.uncollectedImage]} resizeMode="contain" />
-                    {count > 0 ? <View style={styles.quantityBadge}><Text adjustsFontSizeToFit numberOfLines={1} style={styles.quantityText}>x{count}</Text></View> : <Text style={styles.missingLabel}>未收集</Text>}
-                  </Pressable>
+                    {count > 0 ? <View style={styles.quantityBadge}><Text adjustsFontSizeToFit numberOfLines={1} style={styles.quantityText}>x{count}</Text></View> : null}
+                  </View>
                   <Text style={[styles.eggName, count === 0 && styles.uncollectedName]} numberOfLines={2}>{egg.name}</Text>
                   {egg.form ? <Text style={styles.form} numberOfLines={2}>{egg.form}</Text> : null}
-                </View>;
+                </Pressable>;
               })}
             </View>
-            {section.visible.length === 0 ? <Text style={styles.empty}>{query.trim() ? '没有匹配的异色蛋' : filter === 'missing' ? '已全部收集！' : '还没有收集记录'}</Text> : null}
-          </Panel>)}
+            {section.visible.length === 0 ? <Text style={styles.empty}>{emptyLabel}</Text> : null}
+          </View>)}
+          {!visibleSections.length && <Text style={styles.empty}>{emptyLabel}</Text>}
         </>}
-      </ScrollView>
+      </CollectionScroll>
 
       <Modal visible={selected !== null} transparent animationType="fade" onRequestClose={close}>
         <View style={styles.backdrop}>
@@ -132,45 +131,31 @@ export default function ShinyEggsScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  content: { paddingHorizontal: 12, paddingTop: 4, gap: 10 },
-  summary: { padding: 14 },
-  summaryHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  summaryEgg: { width: 46, height: 46 },
-  summaryText: { flex: 1 },
-  timelineButton: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.primaryPale, borderWidth: 1, borderColor: t.colors.line },
-  title: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
-  caption: { color: t.colors.muted, fontSize: font.label, marginTop: 4, lineHeight: 17 },
-  stats: { flexDirection: 'row', marginTop: 17, marginBottom: 13 },
-  stat: { flex: 1, alignItems: 'center' },
-  statNumber: { fontSize: font.hero, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  statLabel: { color: t.colors.muted, fontSize: font.caption, marginTop: 4 },
-  progressTrack: { height: 6, backgroundColor: t.colors.primarySoft, borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: t.colors.primary, borderRadius: 4 },
+  content: { paddingHorizontal: 12, gap: 5, flexGrow: 1, backgroundColor: t.dark ? t.colors.surface : palette.paper },
+  timelineButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.card },
+  total: { color: t.dark ? palette.white : palette.eggInk, fontSize: 25, fontWeight: '900' },
+  limit: { color: t.dark ? palette.white : palette.eggInk, fontSize: 13, fontWeight: '700' },
+  progressTrack: { height: 6, backgroundColor: palette.track, borderRadius: 4, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: palette.jade, borderRadius: 4 },
   note: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 9 },
-  filters: { alignSelf: 'flex-end', width: '45%', maxWidth: 210, flexDirection: 'row', backgroundColor: t.colors.surfaceMuted, padding: 3, borderRadius: radius.sm, gap: 3 },
-  filter: { flex: 1, minHeight: 30, alignItems: 'center', justifyContent: 'center', borderRadius: radius.xs },
-  filterActive: { backgroundColor: t.colors.card },
-  filterText: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
-  filterTextActive: { color: t.colors.primaryDark, fontWeight: '900' },
-  search: { backgroundColor: t.colors.card, color: t.colors.ink, borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, paddingHorizontal: 13, paddingVertical: 11, fontSize: font.meta, minHeight: 44 },
-  seasonPanel: { padding: 12 },
-  seasonHeader: { flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 13 },
-  seasonBadge: { backgroundColor: t.colors.primarySoft, width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  seasonBadgeText: { color: t.colors.primaryDark, fontSize: font.subtitle, fontWeight: '900' },
-  seasonText: { flex: 1 },
-  seasonTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
-  seasonDetail: { color: t.colors.muted, fontSize: font.caption, marginTop: 3 },
-  missingPill: { color: t.colors.primaryDark, fontSize: font.caption, fontWeight: '700', backgroundColor: t.colors.primarySoft, paddingHorizontal: 8, paddingVertical: 5, borderRadius: radius.xs, overflow: 'hidden' },
-  eggGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
-  eggSlot: { maxWidth: MAX_EGG_SLOT_WIDTH, paddingHorizontal: 4, marginBottom: 10 },
-  eggCard: { aspectRatio: 1, borderRadius: radius.sm, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', padding: 3 },
-  eggCardCollected: { backgroundColor: t.colors.primaryPale, borderColor: t.colors.primaryBorder },
-  eggImage: { width: '84%', height: '84%', maxWidth: 56, maxHeight: 56 },
-  uncollectedImage: { opacity: 0.58 },
-  quantityBadge: { position: 'absolute', top: 3, right: 3, backgroundColor: t.colors.primary, borderRadius: 7, minWidth: 24, maxWidth: '90%', paddingHorizontal: 5, paddingVertical: 2 },
-  quantityText: { color: t.colors.onPrimary, fontSize: font.caption, fontWeight: '900', textAlign: 'center' },
-  missingLabel: { position: 'absolute', bottom: 4, color: t.colors.muted, backgroundColor: t.colors.surfaceMuted, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1, fontSize: font.caption, overflow: 'hidden' },
-  eggName: { color: t.colors.ink, textAlign: 'center', fontSize: font.caption, fontWeight: '800', marginTop: 5, lineHeight: 14 },
+  seasonBar: { flexGrow: 0 },
+  seasons: { gap: 5, paddingVertical: 1 },
+  season: { borderRadius: 20, borderWidth: 1, borderColor: t.colors.line, minWidth: 39, minHeight: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7 },
+  active: { backgroundColor: palette.jade, borderColor: palette.jade },
+  seasonHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginTop: 1 },
+  seasonText: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8 },
+  seasonTitle: { color: t.colors.ink, fontSize: 16, fontWeight: '900' },
+  seasonDetail: { color: t.colors.muted, fontSize: font.caption },
+  missingPill: { color: t.dark ? palette.eggLight : palette.eggAccent, fontSize: 14, fontWeight: '800' },
+  eggGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  eggSlot: { width: '20%', paddingHorizontal: 1, marginBottom: 5 },
+  eggCard: { alignSelf: 'center', width: '81%', maxWidth: 72, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
+  missing: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 48, borderColor: t.colors.subtle },
+  eggImage: { width: '96%', height: '96%' },
+  uncollectedImage: { opacity: 0.45 },
+  quantityBadge: { position: 'absolute', bottom: 1, right: 0, backgroundColor: palette.jade, borderRadius: 12, minWidth: 19, maxWidth: '90%', paddingHorizontal: 3, paddingVertical: 1 },
+  quantityText: { color: palette.white, fontSize: font.caption, fontWeight: '900', textAlign: 'center' },
+  eggName: { color: t.colors.ink, textAlign: 'center', fontSize: 12, fontWeight: '700', marginTop: 1 },
   uncollectedName: { color: t.colors.muted },
   form: { color: t.colors.muted, fontSize: font.caption, lineHeight: 13, textAlign: 'center', marginTop: 1 },
   pressed: { opacity: 0.7 },

@@ -6,6 +6,13 @@ import { createContext, useContext, useMemo } from 'react';
 // 彩色图标底色（tile*）保留。所有颜色只从这里取，不要在页面里硬编码 hex。
 // ---------------------------------------------------------------------------
 
+export const collectionColors = {
+  paper: '#fffbf3', night: '#101a27', white: '#fff',
+  eggInk: '#123d31', eggAccent: '#126443', eggLight: '#84e3bb',
+  track: '#ceded4', jade: '#146747',
+  glassInk: '#21265a', indigo: '#5141ac', glassLight: '#c3baff', lavender: '#eeeaff',
+};
+
 export const lightColors = {
   ink: '#17181A',
   inkSoft: '#3F4145',

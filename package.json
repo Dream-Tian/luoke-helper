@@ -1,10 +1,12 @@
 {
   "name": "luoke-helper",
-  "version": "2.10.0",
+  "version": "2.17.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "aes-js": "^3.1.2",
     "expo": "~57.0.27",
     "expo-background-task": "~57.0.23",
+    "expo-build-properties": "~57.0.24",
     "expo-clipboard": "~57.0.2",
     "expo-constants": "~57.0.21",
     "expo-crypto": "~57.0.3",
@@ -34,7 +36,7 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "node tests/egg-query.cjs && node tests/egg-history.cjs && node tests/home-query.cjs && node tests/reference-cache.cjs && node tests/merchant-query.cjs && node tests/merchant-current.cjs && node tests/merchant-alert.cjs && node tests/player-profile.cjs && node tests/login-session.cjs && node tests/shiny-eggs.cjs && node tests/shiny-egg-timeline.cjs && node tests/glass-stats.cjs && node tests/news.cjs && node tests/redeem-codes.cjs && node tests/redeem-api.cjs && node tests/merchant-history.cjs && node tests/merchant-external.cjs && node tests/merchant-calendar.cjs && node tests/player-rankings.cjs",
+    "test": "node tests/egg-query.cjs && node tests/egg-history.cjs && node tests/home-query.cjs && node tests/reference-cache.cjs && node tests/merchant-query.cjs && node tests/merchant-current.cjs && node tests/merchant-alert.cjs && node tests/player-profile.cjs && node tests/login-session.cjs && node tests/shiny-eggs.cjs && node tests/shiny-egg-timeline.cjs && node tests/glass-stats.cjs && node tests/glass-order.cjs && node tests/news.cjs && node tests/redeem-codes.cjs && node tests/redeem-api.cjs && node tests/merchant-history.cjs && node tests/merchant-external.cjs && node tests/merchant-calendar.cjs && node tests/player-rankings.cjs && node tests/shiny-egg-snapshot.cjs && node tests/glass-snapshot.cjs && node tests/pcap-snapshot.cjs",
     "version:bump": "node scripts/bump-version.mjs",
     "version:major": "node scripts/bump-version.mjs major"
   },

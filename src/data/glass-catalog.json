@@ -9,6 +9,16 @@
     ],
     "scope": "当前安装国服客户端配置快照，不代表未来赛季或所有历史版本"
   },
+  "patches": [
+    {
+      "date": "2026-12-24",
+      "target": "hidden id=5",
+      "name": "圣龙宝藏",
+      "season": 5,
+      "basis": "S5 官方公告称赛季炫彩「圣龙宝藏」精灵蛋；HIDDEN_GLASS_CONF 的 1–4 分别对应 S1–S4 赛季名，id=5 顺延为 S5；实机预览为像素风红紫撞色与闪动棋纹",
+      "note": "s-5.webp 按 S5 实机预览复刻；S4 的 s-4.webp 来自 HIDDEN_GLASS_CONF.glass_tips_pic 原图；nameColor 暂用占位色 #8a8f9c"
+    }
+  ],
   "colors": [
     {
       "id": 1,
@@ -294,6 +304,13 @@
       "name": "月涌狂想",
       "nameColor": "#d9b85e",
       "season": 4,
+      "resident": false
+    },
+    {
+      "id": 5,
+      "name": "圣龙宝藏",
+      "nameColor": "#8a8f9c",
+      "season": 5,
       "resident": false
     },
     {

@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ActionButton, Chip, Page, PageHeader, Panel } from '../components/ui';
-import { glassCatalog } from '../glass';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { ActionButton, Chip, Page, Panel } from '../components/ui';
+import { CollectionHeader, CollectionScroll, CollectionSearch, CollectionTabs } from '../components/CollectionHeader';
+import { glassCatalog, hiddenGlassGroup } from '../glass';
+import { sortByHandbook } from '../glass-order';
 import privateConfig from '../private-config.json';
 import {
   GlassCardEntry, GlassCardSelection, GlassRecord, PetSearchItem, cardKey,
@@ -9,14 +12,20 @@ import {
 } from '../glass-store';
 import { GlassCardSwatch } from '../components/GlassCardSwatch';
 import { CachedImage } from '../components/CachedImage';
-import { SearchIcon } from '../components/icons';
-import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
+import { RefreshIcon, ChevronRight } from '../components/icons';
+import { collectionColors as palette, font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
 type PickedPet = { name: string; speciesId?: string; handbookNo?: string; icon?: string };
 
+const filters = [
+  { key: 'all', label: '全部' }, { key: 'common', label: '常规' },
+  { key: 'season', label: '赛季' }, { key: 'resident', label: '隐藏' },
+] as const;
+
 export default function GlassStatsScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
+  const [filter, setFilter] = useState<typeof filters[number]['key']>('all');
   const [records, setRecords] = useState<GlassRecord[]>([]);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [readState, setReadState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -24,32 +33,29 @@ export default function GlassStatsScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<GlassRecord | null>(null);
   const [sheetKey, setSheetKey] = useState(0);
-  const [searchActive, setSearchActive] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchProgress] = useState(() => new Animated.Value(0));
-  const searchRef = useRef<TextInput>(null);
-
-  const toggleSearch = () => {
-    const next = !searchActive;
-    setSearchActive(next);
-    Animated.timing(searchProgress, { toValue: next ? 1 : 0, duration: 200, useNativeDriver: false }).start();
-    if (next) setTimeout(() => searchRef.current?.focus(), 180);
-    else { searchRef.current?.blur(); setSearchQuery(''); }
-  };
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
+    void loadAttempt; // 重试按钮递增它会重新触发读取。
     let alive = true;
     loadGlassRecords().then((loaded) => {
       if (alive) { setRecords(loaded); setReadState('ready'); }
     }, () => { if (alive) setReadState('error'); });
     return () => { alive = false; };
-  }, [loadAttempt]);
+  }, [loadAttempt]));
 
-  const speciesCount = records.length;
-  const cardCount = useMemo(() => records.reduce((sum, record) => sum + record.cards.reduce((s, entry) => s + entry.count, 0), 0), [records]);
+  const orderedRecords = useMemo(() => sortByHandbook(records), [records]);
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim();
-    return q ? records.filter((record) => record.name.includes(q)) : records;
-  }, [records, searchQuery]);
+    return orderedRecords.filter(record => record.name.includes(q)).map(record => ({
+      record,
+      cards: filter === 'all' ? record.cards : record.cards.filter(({ card }) =>
+        card.kind === 'common' ? filter === 'common' : hiddenGlassGroup(card.hiddenId) === filter),
+    })).filter(row => row.cards.length);
+  }, [orderedRecords, searchQuery, filter]);
+
+  const speciesCount = filteredRecords.length;
+  const cardCount = useMemo(() => filteredRecords.reduce((sum, { cards }) =>
+    sum + cards.reduce((n, entry) => n + entry.count, 0), 0), [filteredRecords]);
 
   const update = useCallback(async (next: GlassRecord[]) => {
     if (readState !== 'ready' || writing.current) return false;
@@ -72,68 +78,59 @@ export default function GlassStatsScreen() {
   const removeRecord = (record: GlassRecord) => {
     Alert.alert('删除这只精灵？', `将删除「${record.name}」的全部 ${record.cards.reduce((s, e) => s + e.count, 0)} 张色卡记录。`, [
       { text: '取消', style: 'cancel' },
-      { text: '删除', style: 'destructive', onPress: () => update(records.filter((entry) => entry.id !== record.id)) },
+      { text: '删除', style: 'destructive', onPress: async () => { if (await update(records.filter((entry) => entry.id !== record.id))) setSheetOpen(false); } },
     ]);
   };
 
   return <Page>
-    <PageHeader title="炫彩统计" back />
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Panel variant="hero" style={styles.hero}>
-        <View style={styles.heroTop}>
-          <Text style={styles.title}>炫彩收藏</Text>
-          <ActionButton title="＋ 添加" onPress={openAdd} disabled={readState !== 'ready'} compact />
-        </View>
+    <CollectionScroll contentContainerStyle={styles.content} accent={palette.indigo}>
+      <CollectionHeader actions={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="从抓包快照更新炫彩统计"
+          hitSlop={8}
+          onPress={() => router.push('/glass-snapshot')}
+          style={({ pressed }) => [styles.headerButton, pressed && styles.headerButtonPressed]}>
+          <RefreshIcon size={18} />
+        </Pressable>
+      }>
         <View style={styles.factRow}>
-          <Text style={styles.fact}>{speciesCount} <Text style={styles.factLabel}>种精灵</Text></Text>
-          <Text style={styles.fact}>{cardCount} <Text style={styles.factLabel}>张色卡</Text></Text>
+          {[{ value: speciesCount, label: '种精灵' }, { value: cardCount, label: '张色卡' }].map(({ value, label }) => (
+            <View key={label} style={styles.metric} accessible accessibilityLabel={readState === 'ready' ? `${value} ${label}` : label}>
+              <Text style={styles.fact} adjustsFontSizeToFit numberOfLines={1}>{readState === 'ready' ? value : '—'}</Text>
+              <Text style={styles.factLabel}>{label}</Text>
+            </View>
+          ))}
         </View>
-      </Panel>
-
-      {readState !== 'ready' ? <Panel style={styles.empty}>
-        <Text style={styles.emptyHint}>{readState === 'error' ? '无法读取原有炫彩记录，未覆盖本机数据。' : '正在读取本机记录…'}</Text>
-        {readState === 'error' && <ActionButton title="重新读取" compact onPress={() => { setReadState('loading'); setLoadAttempt((n) => n + 1); }} />}
-      </Panel> : records.length ? <Panel>
-        <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>我的收藏</Text>
-          <View style={styles.searchCluster}>
-            <Pressable accessibilityRole="button" accessibilityLabel={searchActive ? '收起搜索' : '搜索'} hitSlop={8} onPress={toggleSearch}>
-              <SearchIcon size={18} />
-            </Pressable>
-            <Animated.View pointerEvents={searchActive ? 'auto' : 'none'} style={[styles.searchFieldWrap, {
-              width: searchProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 150] }),
-              opacity: searchProgress,
-            }]}>
-              <TextInput
-                ref={searchRef}
-                style={styles.searchField}
-                placeholder="搜索精灵名称"
-                placeholderTextColor={colors.muted}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                returnKeyType="search"
-              />
-            </Animated.View>
-          </View>
-        </View>
-        {filteredRecords.map((record) => <RecordRow
-          key={record.id}
-          record={record}
-          onEdit={() => openEdit(record)}
-          onRemove={() => removeRecord(record)}
-        />)}
-        {searchQuery.trim() && filteredRecords.length === 0
-          ? <Text style={styles.searchEmpty}>没有找到匹配的精灵</Text>
-          : null}
-      </Panel> : <Panel style={styles.empty}>
+      </CollectionHeader>
+      <CollectionSearch value={searchQuery} onChange={setSearchQuery} placeholder="搜索精灵名称">
+        <Pressable accessibilityRole="button" disabled={readState !== 'ready'} onPress={openAdd} style={styles.add}>
+          <Text style={styles.addLabel}>＋ 添加</Text>
+        </Pressable>
+      </CollectionSearch>
+      <CollectionTabs options={filters} value={filter} onChange={setFilter} accent={dark ? palette.glassLight : palette.indigo} />
+      {readState !== 'ready' ? <Panel style={styles.state}>
+        {readState === 'error' ? <>
+          <Text style={styles.emptyHint}>无法读取原有炫彩记录，未覆盖本机数据。</Text>
+          <ActionButton title="重新读取" compact onPress={() => { setReadState('loading'); setLoadAttempt((n) => n + 1); }} />
+        </> : <>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.note}>正在读取本机记录…</Text>
+        </>}
+      </Panel> : records.length ? <View>
+        {filteredRecords.map(({ record, cards }) => <RecordRow key={record.id} record={record} cards={cards}
+          onEdit={() => openEdit(record)} />)}
+        {!filteredRecords.length && <Text style={styles.searchEmpty}>没有符合条件的色卡</Text>}
+      </View> : <Panel style={styles.empty}>
         <Text style={styles.emptyTitle}>还没有登记炫彩精灵</Text>
         <Text style={styles.emptyHint}>点上方「添加」，输入精灵名称并挑选色卡即可开始记录。</Text>
       </Panel>}
-    </ScrollView>
+    </CollectionScroll>
     <PetSheet
       key={sheetKey}
       visible={sheetOpen}
       editing={editing}
+      onRemove={() => { if (editing) removeRecord(editing); }}
       onClose={() => setSheetOpen(false)}
       onSave={async (picked, cards) => {
         const saved = await update(editing ? setRecordCards(records, editing.id, cards) : upsertRecord(records, { ...picked, cards }));
@@ -143,45 +140,40 @@ export default function GlassStatsScreen() {
   </Page>;
 }
 
-function RecordRow({ record, onEdit, onRemove }: {
-  record: GlassRecord;
-  onEdit: () => void;
-  onRemove: () => void;
-}) {
-  const styles = useThemedStyles(makeStyles);
-  const total = record.cards.reduce((sum, entry) => sum + entry.count, 0);
-  return <View style={styles.recordRow}>
-    <View style={styles.petColumn}>
-      <Text style={styles.petName} numberOfLines={2}>{record.name}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`编辑 ${record.name} 的色卡`} hitSlop={6} onPress={onEdit}>
-        <View style={styles.petBadgeWrap}>
-          {record.icon
-            ? <CachedImage source={{ uri: record.icon }} style={styles.petImage} contentFit="cover" />
-            : <View style={[styles.petImage, styles.petImagePlaceholder]}><Text style={styles.petImagePlaceholderText}>?</Text></View>}
-          <View style={styles.countBadge}><Text style={styles.countBadgeText}>{total}</Text></View>
-        </View>
-      </Pressable>
-    </View>
-    <View style={styles.cardsColumn}>
-      <View style={styles.cardsHeader}>
-        <Text style={styles.cardsHint}>{total} 张色卡</Text>
-        <Pressable accessibilityRole="button" hitSlop={6} onPress={onRemove}>
-          <Text style={styles.removeText}>删除</Text>
-        </Pressable>
-      </View>
-      <View style={styles.cardsWrap}>
-        {record.cards.map((entry) => (
-          <View key={cardKey(entry.card)} style={styles.cardTileWrap}>
-            <GlassCardSwatch card={entry.card} style={styles.cardTile} />
-            {entry.count > 1 ? <View style={styles.cardCountBadge}><Text style={styles.cardCountBadgeText}>{entry.count}</Text></View> : null}
-          </View>
-        ))}
-      </View>
-    </View>
-  </View>;
+function specialTag(id: number) {
+  const item = glassCatalog.hidden.find(entry => entry.id === id);
+  if (!item) return `#${id}`;
+  return hiddenGlassGroup(id) === 'season' ? `S${item.season}` : item.name;
 }
 
-function PetSheet({ visible, editing, onClose, onSave }: {
+function RecordRow({ record, cards, onEdit }: {
+  record: GlassRecord; cards: GlassCardEntry[]; onEdit: () => void;
+}) {
+  const styles = useThemedStyles(makeStyles);
+  const total = cards.reduce((sum, entry) => sum + entry.count, 0);
+  return <Pressable accessibilityRole="button" accessibilityLabel={`编辑 ${record.name} 的色卡，当前显示 ${total} 张`}
+    onPress={onEdit} style={({ pressed }) => [styles.recordRow, pressed && styles.headerButtonPressed]}>
+    {record.icon
+      ? <CachedImage source={{ uri: record.icon }} style={styles.petImage} contentFit="cover" />
+      : <View style={[styles.petImage, styles.petImagePlaceholder]}><Text style={styles.petImagePlaceholderText}>{record.name.slice(0, 1)}</Text></View>}
+    <View style={styles.cardsColumn}>
+      <View style={styles.cardsHeader}>
+        <Text style={styles.petName} numberOfLines={2}>{record.name}</Text>
+        <Text style={styles.cardsHint}>{total} 张</Text>
+      </View>
+      <View style={styles.cardsWrap}>
+        {cards.map(({ card, count }) => <View key={cardKey(card)} style={styles.tile}>
+          <GlassCardSwatch card={card} style={styles.cardTile} />
+          <Text style={styles.cardsHint}>{card.kind === 'hidden' ? specialTag(card.hiddenId) : ''}×{count}</Text>
+        </View>)}
+      </View>
+    </View>
+    <ChevronRight />
+  </Pressable>;
+}
+
+function PetSheet({ visible, editing, onClose, onSave, onRemove }: {
+  onRemove: () => void;
   visible: boolean;
   editing: GlassRecord | null;
   onClose: () => void;
@@ -219,6 +211,10 @@ function PetSheet({ visible, editing, onClose, onSave }: {
   }, [query, picked, visible, editing]);
 
   const totalSelected = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  const seasonalHidden = glassCatalog.hidden
+    .filter((hidden) => hiddenGlassGroup(hidden.id) === 'season')
+    .sort((a, b) => (a.season ?? 0) - (b.season ?? 0));
+  const residentHidden = glassCatalog.hidden.filter((hidden) => hiddenGlassGroup(hidden.id) === 'resident');
 
   const step = (card: GlassCardSelection, delta: number) => {
     setCounts((prev) => {
@@ -280,6 +276,7 @@ function PetSheet({ visible, editing, onClose, onSave }: {
             ? <CachedImage source={{ uri: editing.icon }} style={styles.editIcon} contentFit="cover" />
             : <View style={[styles.editIcon, styles.petImagePlaceholder]}><Text style={styles.petImagePlaceholderText}>?</Text></View>}
           <Text style={styles.editName} numberOfLines={1}>{editing.name}</Text>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={onRemove}><Text style={styles.removeText}>删除精灵</Text></Pressable>
         </View> : <>
           <View style={styles.searchRow}>
             <TextInput
@@ -321,11 +318,18 @@ function PetSheet({ visible, editing, onClose, onSave }: {
               { kind: 'common', colorId: color.id, particleId }, color.name,
             ))}
           </View>
-          <Text style={styles.pickerLabel}>隐藏炫彩</Text>
+          <Text style={styles.pickerLabel}>赛季炫彩</Text>
           <View style={styles.swatchGrid}>
-            {glassCatalog.hidden.filter((hidden) => hidden.id !== 4).map((hidden) => renderSwatch(
+            {seasonalHidden.map((hidden) => renderSwatch(
               { kind: 'hidden', hiddenId: hidden.id },
-              `${hidden.name}${hidden.resident ? ' · 常驻' : hidden.season ? ` · S${hidden.season}` : ''}`,
+              `S${hidden.season} · ${hidden.name}`,
+            ))}
+          </View>
+          <Text style={styles.pickerLabel}>隐藏炫彩 · 常驻</Text>
+          <View style={styles.swatchGrid}>
+            {residentHidden.map((hidden) => renderSwatch(
+              { kind: 'hidden', hiddenId: hidden.id },
+              `${hidden.name} · 常驻`,
             ))}
           </View>
         </ScrollView>
@@ -358,46 +362,34 @@ function keyToCard(key: string): GlassCardSelection | undefined {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  content: { padding: 12, gap: 10, paddingBottom: 24 },
-  hero: { padding: 14, gap: 10 },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  title: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
-  factRow: { flexDirection: 'row', gap: 16 },
-  fact: { color: t.colors.ink, fontSize: font.display, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  factLabel: { color: t.colors.muted, fontSize: font.label, fontWeight: '600' },
-  sectionTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
-  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
-  searchCluster: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  searchFieldWrap: { overflow: 'hidden' },
-  searchField: { width: 150, height: 38, borderRadius: radius.pill, backgroundColor: t.colors.surface,
-    color: t.colors.ink, fontSize: font.body, paddingHorizontal: 12, paddingVertical: 0, textAlignVertical: 'center' },
+  content: { paddingHorizontal: 12, gap: 5, flexGrow: 1, backgroundColor: t.dark ? t.colors.surface : palette.paper },
+  add: { minHeight: 38, justifyContent: 'center', borderRadius: 22, backgroundColor: palette.indigo, paddingHorizontal: 16 },
+  addLabel: { color: palette.white, fontWeight: '800', fontSize: 15 },
+  headerButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line },
+  headerButtonPressed: { opacity: 0.7 },
+  factRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  metric: { flex: 1 },
+  fact: { fontVariant: ['tabular-nums'], color: t.dark ? palette.white : palette.glassInk, fontSize: 24, fontWeight: '900' },
+  factLabel: { color: t.dark ? palette.white : palette.glassInk, fontSize: 13, fontWeight: '700' },
   searchEmpty: { color: t.colors.muted, fontSize: font.meta, textAlign: 'center', paddingVertical: 16 },
   empty: { alignItems: 'center', paddingVertical: 30 },
   emptyTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
   emptyHint: { color: t.colors.muted, fontSize: font.meta, lineHeight: 18, textAlign: 'center', marginTop: 6 },
+  state: { alignItems: 'center', paddingVertical: 24, gap: 12 },
+  note: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16 },
 
-  recordRow: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.lineSoft },
-  petColumn: { width: 56, alignItems: 'center', gap: 2 },
-  petBadgeWrap: { width: 48, height: 48 },
-  petImage: { width: 48, height: 48, borderRadius: 14, backgroundColor: t.colors.surface },
+  recordRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: t.colors.line },
+  petImage: { width: 44, height: 44, borderRadius: 22, backgroundColor: t.dark ? t.colors.surfaceMuted : palette.lavender },
   petImagePlaceholder: { alignItems: 'center', justifyContent: 'center' },
   petImagePlaceholderText: { color: t.colors.muted, fontSize: font.title, fontWeight: '900' },
-  countBadge: { position: 'absolute', top: -5, right: -7, minWidth: 19, height: 19, borderRadius: 10,
-    backgroundColor: t.colors.rose, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
-    borderWidth: 2, borderColor: t.colors.card },
-  countBadgeText: { color: t.colors.onPrimary, fontSize: 10, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  cardsColumn: { flex: 1, gap: 4 },
+  cardsColumn: { flex: 1, gap: 2 },
   cardsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   cardsHint: { color: t.colors.muted, fontSize: font.caption, fontWeight: '600' },
-  petName: { color: t.colors.ink, fontSize: font.label, fontWeight: '800', textAlign: 'center', maxWidth: 56 },
-  removeText: { color: t.colors.red, fontSize: font.caption, fontWeight: '700' },
-  cardsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  cardTileWrap: { width: 72, height: 44 },
-  cardTile: { width: 72, height: 44, borderRadius: 10 },
-  cardCountBadge: { position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, borderRadius: 9,
-    backgroundColor: t.colors.rose, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
-    borderWidth: 1.5, borderColor: t.colors.card },
-  cardCountBadgeText: { color: t.colors.onPrimary, fontSize: 9, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  petName: { flex: 1, color: t.colors.ink, fontSize: 15, fontWeight: '800' },
+  removeText: { color: t.colors.red, fontSize: 14, fontWeight: '700' },
+  cardsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  tile: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  cardTile: { width: 30, height: 18, borderRadius: 4 },
 
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
   backdropTouch: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },

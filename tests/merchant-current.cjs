@@ -73,6 +73,22 @@ assert.equal(sleeping.roundStart, undefined);
 assert.deepEqual(plain(sleeping.goods), []);
 assert.equal(sleeping.nextRefreshAt, BJ('2026-12-24T08:00:00'));
 
+// 线上 00:00–08:00 的实际返回：status 为 null、period 为 null；应识别为休息而不是格式异常。
+const liveSleeping = parseMerchantCurrent({
+  data: {
+    period: null,
+    status: null,
+    items: [],
+    is_sleeping: true,
+    next_refresh_at: '2026-12-24T00:00:00+00:00',
+  },
+}, now);
+assert.ok(liveSleeping, '休息时段不应被判为格式异常');
+assert.equal(liveSleeping.isOpen, false);
+assert.equal(liveSleeping.roundStart, undefined);
+assert.deepEqual(plain(liveSleeping.goods), []);
+assert.equal(liveSleeping.nextRefreshAt, BJ('2026-12-24T08:00:00'));
+
 // next_refresh_at 缺失时回落到本轮结束时间。
 const noNext = parseMerchantCurrent(cloned((data) => { delete data.next_refresh_at; }), now);
 assert.equal(noNext.nextRefreshAt, BJ('2026-12-23T16:00:00'));

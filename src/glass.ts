@@ -88,6 +88,16 @@ export function decodeGlass(info: unknown): GlassAppearance {
   return { kind: 'unknown', known: false };
 }
 
+/**
+ * 隐藏编号分两类：S1–S5 是赛季炫彩（HIDDEN_GLASS_CONF.active_season），
+ * 1000 黑白是常驻隐藏款；目录未收录的新编号归 unknown。
+ */
+export function hiddenGlassGroup(hiddenId: number): 'season' | 'resident' | 'unknown' {
+  const hidden = catalog.hidden.find((entry) => entry.id === hiddenId);
+  if (!hidden) return 'unknown';
+  return hidden.season && !hidden.resident ? 'season' : 'resident';
+}
+
 export function parseGlassPet(value: unknown, index: number): GlassPet {
   const outer = object(value);
   const nestedPet = object(outer.pet ?? outer.pet_info ?? outer.pet_data ?? outer.npc_pet);

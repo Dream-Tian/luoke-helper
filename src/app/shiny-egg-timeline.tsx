@@ -6,7 +6,6 @@ import { HistoryIcon } from '../components/icons';
 import { shinyEggImages } from '../data/shiny-egg-images';
 import {
   formatShinyEggTimelineDay,
-  formatShinyEggTimelineTime,
   groupShinyEggTimelineByDay,
   SHINY_EGG_TIMELINE_LIMIT,
   ShinyEggTimelineDay,
@@ -57,7 +56,7 @@ function TimelineEvent({ entry, last, side }: { entry: ShinyEggTimelineEntry; la
         <View style={styles.metaRow}>
           <View style={styles.seasonChip}><Text style={styles.seasonText}>{isSpecialEgg(entry.eggId) ? '特殊' : `S${entry.season}`}</Text></View>
           <Text style={styles.metaText} numberOfLines={1}>
-            {formatShinyEggTimelineTime(entry.at)} · {minus ? '更正后' : '收集后'} x{entry.countAfter}
+            {minus ? '更正后' : '收集后'} x{entry.countAfter}
           </Text>
         </View>
       </View>
@@ -176,7 +175,7 @@ export default function ShinyEggTimelineScreen() {
                   <Panel variant="hero" style={styles.summary}>
                     <View style={styles.summaryText}>
                       <Text style={styles.summaryTitle}>共 {entries.length} 条记录</Text>
-                      <Text style={styles.summaryHint}>最近一次 {formatShinyEggTimelineDay(entries[0].at, now)} {formatShinyEggTimelineTime(entries[0].at)} · 只保存在本机</Text>
+                      <Text style={styles.summaryHint}>最近一次 {formatShinyEggTimelineDay(entries[0].at, now)} · 只保存在本机</Text>
                     </View>
                     <Pressable accessibilityRole="button" accessibilityLabel="清空收集时间线" disabled={clearing} hitSlop={6} onPress={confirmClear} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}>
                       <Text style={styles.clearText}>{clearing ? '清空中…' : '清空'}</Text>
@@ -196,7 +195,7 @@ export default function ShinyEggTimelineScreen() {
               />
             </Panel>
           }
-          ListFooterComponent={<Text style={styles.note}>每次手动收集 +1 或更正 -1 都会记录在这里；最多保留 {SHINY_EGG_TIMELINE_LIMIT} 条。清空时间线不会修改异色蛋数量。</Text>}
+          ListFooterComponent={<Text style={styles.note}>每次手动收集 +1 或更正 -1 都会记录在这里；抓包快照更新也会按日期写入。最多保留 {SHINY_EGG_TIMELINE_LIMIT} 条。清空时间线不会修改异色蛋数量。</Text>}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         />

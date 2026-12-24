@@ -21,7 +21,7 @@ function screen(storage, options = {}) {
     // 主题上下文用：测试里没有 Provider，useContext 直接返回 createContext 的默认值。
     createContext: (defaultValue) => ({ _defaultValue: defaultValue }),
     useContext: (context) => context && context._defaultValue,
-    createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false) }),
+    createElement: (type, props, ...children) => type?.name === 'CollectionTabs' ? type(props) : ({ type, props: props || {}, children: children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false) }),
     useState: (initial) => {
       const index = position++;
       slots[index] ||= { value: typeof initial === 'function' ? initial() : initial };
@@ -87,7 +87,7 @@ function screen(storage, options = {}) {
           : name.endsWith('context/AppContext') ? { useEggBreedResults: () => ({ breedResult: options.breedResult, breedBusy: false }) }
           : name.endsWith('components/BreedQueryPanel') ? { BreedQueryPanel: 'BreedQueryPanel' }
           : name.endsWith('components/EggBreedViews') ? { EggBreedCard: 'EggBreedCard', EggBreedRow: 'EggBreedRow' }
-          : name.endsWith('components/icons') ? { HistoryIcon: 'HistoryIcon' }
+          : (name.endsWith('components/icons') || name === './icons') ? { HistoryIcon: 'HistoryIcon' }
           : name.endsWith('components/ResultsList') ? { ResultsList: 'ResultsList' }
           : name.endsWith('components/ui') ? { ActionButton: 'ActionButton', Page: 'Page', PageHeader: 'PageHeader', Panel: 'Panel' }
             : load(path.resolve(path.dirname(resolved), name)),
@@ -182,6 +182,19 @@ function screen(storage, options = {}) {
     const walk = (node) => node && typeof node === 'object' ? [node, ...node.children.flatMap(walk)] : [];
     return walk(instance.tree()).find((node) => node.type === 'Pressable' && node.children.some((child) => child.type === 'Text' && child.children.join('') === label));
   };
+  findTab('S2').props.onPress();
+  await instance.flush();
+  assert.equal(instance.find('恶魔狼'), undefined, 'season filter hides S1');
+  const search = () => instance.nodes().find(node => node.type?.name === 'CollectionSearch');
+  search().props.onChange('恶魔狼');
+  await instance.flush();
+  assert.ok(instance.find('恶魔狼，已收集 2 枚'), 'search spans seasons');
+  assert.doesNotMatch(instance.text(), /没有匹配的异色蛋/);
+  search().props.onChange('不存在的精灵');
+  await instance.flush();
+  assert.equal(instance.text().split('没有匹配的异色蛋').length, 2, 'show one empty state');
+  search().props.onChange('');
+  await instance.flush();
   findTab('未收集').props.onPress();
   await instance.flush();
   assert.equal(instance.find('恶魔狼'), undefined);

@@ -2,7 +2,7 @@
   "expo": {
     "name": "洛克助手",
     "slug": "luoke-helper",
-    "version": "2.10.0",
+    "version": "2.17.0",
     "orientation": "default",
     "scheme": "luokehome",
     "platforms": [
@@ -20,13 +20,30 @@
       ],
       "expo-router",
       "expo-image",
-      "expo-background-task"
+      "expo-background-task",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.luoke.homearchive",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSExceptionDomains": {
+            "8.133.16.98": {
+              "NSExceptionAllowsInsecureHTTPLoads": true
+            }
+          }
+        }
       }
     },
     "android": {
@@ -37,7 +54,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 21000
+      "versionCode": 21700
     }
   }
 }

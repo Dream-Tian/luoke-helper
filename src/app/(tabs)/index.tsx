@@ -7,6 +7,7 @@ import { useDashboardData } from '../../context/AppContext';
 import { useMerchantAlert } from '../../context/MerchantAlertContext';
 import { MerchantGood } from '../../rocom';
 import { matchWatchedGoods } from '../../merchant-alert';
+import { isMerchantClosed } from '../../merchant';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
 import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../../components/motion';
@@ -134,6 +135,7 @@ export default function DashboardScreen() {
     merchant, merchantBusy, merchantError, refreshMerchant,
   } = useDashboardData();
   const { settings: alertSettings } = useMerchantAlert();
+  const merchantClosed = isMerchantClosed();
   const goodsCount = merchant?.goods.length ?? 0;
   const { width: windowWidth } = useWindowDimensions();
   const featureContentWidth = Math.max(0, windowWidth - 48);
@@ -179,7 +181,7 @@ export default function DashboardScreen() {
                 <Text style={styles.merchantTitle}>远行商人</Text>
                 <View style={[styles.openPill, merchant?.isOpen && styles.openPillOn]}>
                   <View style={[styles.openDot, merchant?.isOpen && styles.openDotOn]} />
-                  <Text style={[styles.openText, merchant?.isOpen && styles.openTextOn]}>{merchant?.isOpen ? '营业中' : merchantBusy ? '查询中' : '营业状态未知'}</Text>
+                  <Text style={[styles.openText, merchant?.isOpen && !merchantClosed && styles.openTextOn]}>{merchantClosed ? '休息中' : merchant?.isOpen ? '营业中' : merchantBusy ? '查询中' : '营业状态未知'}</Text>
                 </View>
               </View>
               <Pressable
@@ -201,12 +203,17 @@ export default function DashboardScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="刷新远行商人商品"
                 onPress={() => void refreshMerchant(true)}
-                disabled={merchantBusy}
+                disabled={merchantBusy || merchantClosed}
+                accessibilityState={{ disabled: merchantBusy || merchantClosed }}
                 style={styles.refreshButton}>
                 {merchantBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <RefreshIcon size={17} />}
               </Pressable>
             </View>
-            {goodsCount ? (
+            {merchantClosed ? (
+              <View style={styles.merchantEmpty}>
+                <Text style={styles.mutedText}>远行商人休息中，每天 08:00 开市。</Text>
+              </View>
+            ) : goodsCount ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.goodsList}>
                 {merchant!.goods.map((item, index) => <MerchantItemCard key={`${item.category}-${item.name}-${index}`} item={item} index={index} big={bigGoods} />)}
               </ScrollView>
@@ -224,7 +231,7 @@ export default function DashboardScreen() {
             )}
             {goodsCount && merchantError ? <Text style={styles.mutedText}>{merchantError}</Text> : null}
             <MerchantFooter
-              nextRefreshAt={merchant?.nextRefreshAt}
+              nextRefreshAt={merchantClosed ? undefined : merchant?.nextRefreshAt}
               updatedAt={merchant?.updatedAt}
               fetchedAt={merchant?.fetchedAt}
             />
