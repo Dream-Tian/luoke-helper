@@ -20,5 +20,5 @@ export default function SettingsScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  content: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 24, gap: 12 },
+  content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 24, gap: 8 },
 });

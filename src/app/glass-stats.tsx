@@ -12,7 +12,7 @@ import {
 } from '../glass-store';
 import { GlassCardSwatch } from '../components/GlassCardSwatch';
 import { CachedImage } from '../components/CachedImage';
-import { RefreshIcon, ChevronRight } from '../components/icons';
+import { ColorGridIcon, RefreshIcon, ChevronRight } from '../components/icons';
 import { collectionColors as palette, font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
 type PickedPet = { name: string; speciesId?: string; handbookNo?: string; icon?: string };
@@ -109,6 +109,15 @@ export default function GlassStatsScreen() {
         </Pressable>
       </CollectionSearch>
       <CollectionTabs options={filters} value={filter} onChange={setFilter} accent={dark ? palette.glassLight : palette.indigo} />
+      <Pressable accessibilityRole="button" accessibilityLabel="查看色系统计" onPress={() => router.push('/glass-colors')}
+        style={({ pressed }) => [styles.colorStatsLink, pressed && styles.headerButtonPressed]}>
+        <ColorGridIcon size={18} color={palette.indigo} />
+        <View style={styles.colorStatsCopy}>
+          <Text style={styles.colorStatsTitle}>色系统计</Text>
+          <Text style={styles.colorStatsHint}>按颜色看每色有多少张色卡</Text>
+        </View>
+        <ChevronRight size={15} />
+      </Pressable>
       {readState !== 'ready' ? <Panel style={styles.state}>
         {readState === 'error' ? <>
           <Text style={styles.emptyHint}>无法读取原有炫彩记录，未覆盖本机数据。</Text>
@@ -376,6 +385,10 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   emptyTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
   emptyHint: { color: t.colors.muted, fontSize: font.meta, lineHeight: 18, textAlign: 'center', marginTop: 6 },
   state: { alignItems: 'center', paddingVertical: 24, gap: 12 },
+  colorStatsLink: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.md, borderWidth: 1, borderColor: t.colors.line, backgroundColor: t.colors.card, paddingHorizontal: 10, paddingVertical: 7 },
+  colorStatsCopy: { flex: 1 },
+  colorStatsTitle: { color: t.colors.ink, fontSize: font.body, fontWeight: '800' },
+  colorStatsHint: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
   note: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16 },
 
   recordRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: t.colors.line },

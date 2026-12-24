@@ -32,7 +32,7 @@ export function EggQueryPanel({ initialQuery, onSuccess, onInputsChange }: { ini
   return (
     <Panel style={styles.panel}>
       <SectionTitle
-        title="输入蛋数据"
+        title="精灵蛋尺寸"
         action={
           <Pressable
             accessibilityRole="button"
@@ -41,18 +41,18 @@ export function EggQueryPanel({ initialQuery, onSuccess, onInputsChange }: { ini
             hitSlop={8}
             onPress={() => router.push('/egg-history')}
             style={({ pressed }) => [styles.historyButton, pressed && styles.historyButtonPressed, eggBusy && styles.historyButtonDisabled]}>
-            <HistoryIcon size={17} />
+            <HistoryIcon size={15} />
+            <Text style={styles.historyLabel}>历史</Text>
           </Pressable>
         }
       />
-      <Text style={styles.subheading}>输入精灵蛋显示的身高和体重</Text>
       <View style={styles.inputRow}>
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>蛋身高 / m</Text>
+          <Text style={styles.inputLabel}>身高（m）</Text>
           <TextInput value={height} onChangeText={(value) => { const next = asciiDecimal(value); setHeight(next); onInputsChange?.({ height: next, weight, pool }); }} editable={!eggBusy} style={[styles.input, focused === 'height' && styles.inputFocused]} placeholder="例如 0.23" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="next" accessibilityLabel="孵蛋身高，米" onFocus={() => setFocused('height')} onBlur={() => setFocused(null)} />
         </View>
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>蛋体重 / kg</Text>
+          <Text style={styles.inputLabel}>体重（kg）</Text>
           <TextInput value={weight} onChangeText={(value) => { const next = asciiDecimal(value); setWeight(next); onInputsChange?.({ height, weight: next, pool }); }} editable={!eggBusy} style={[styles.input, focused === 'weight' && styles.inputFocused]} placeholder="例如 1.28" placeholderTextColor={styles.inputPlaceholder.color} keyboardType="decimal-pad" returnKeyType="search" onSubmitEditing={() => void submit()} accessibilityLabel="孵蛋体重，千克" onFocus={() => setFocused('weight')} onBlur={() => setFocused(null)} />
         </View>
       </View>
@@ -63,24 +63,24 @@ export function EggQueryPanel({ initialQuery, onSuccess, onInputsChange }: { ini
       </View>
       {eggError ? <Text accessibilityRole="alert" style={styles.errorText}>{eggError}</Text> : null}
       <ActionButton title={eggBusy ? eggProgress || '查询中…' : '开始查蛋'} onPress={() => void submit()} disabled={eggBusy} />
-      <Text style={styles.note}>按蛋的尺寸范围查找候选；范围重叠时无法确定孵化结果。</Text>
+      <Text style={styles.note}>尺寸范围可能重叠，结果仅供参考。</Text>
     </Panel>
   );
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  panel: { padding: 14 },
-  subheading: { color: t.colors.muted, fontSize: font.label, marginTop: 4 },
-  inputRow: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 11 },
+  panel: { padding: 12 },
+  historyLabel: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '700' },
+  inputRow: { flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 11 },
   inputGroup: { flex: 1 },
   inputLabel: { color: t.colors.inkSoft, fontSize: font.label, fontWeight: '800', marginBottom: 5 },
-  input: { minHeight: 44, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.sm, backgroundColor: t.colors.surface, paddingHorizontal: 11, color: t.colors.ink, fontSize: font.subtitle, fontWeight: '700' },
+  input: { minHeight: 42, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.sm, backgroundColor: t.colors.surface, paddingHorizontal: 11, color: t.colors.ink, fontSize: font.subtitle, fontWeight: '700' },
   inputFocused: { borderColor: t.colors.primary, backgroundColor: t.colors.card },
   inputPlaceholder: { color: t.colors.subtle },
   errorText: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: -4, marginBottom: 8 },
   poolRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 11 },
-  historyButton: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.primaryPale, borderWidth: 1, borderColor: t.colors.line },
+  historyButton: { flexDirection: 'row', gap: 4, paddingHorizontal: 10, height: 32, borderRadius: 16, alignItems: 'center', backgroundColor: t.colors.primaryPale },
   historyButtonPressed: { opacity: 0.6 },
   historyButtonDisabled: { opacity: 0.4 },
-  note: { color: t.colors.subtle, fontSize: font.caption, textAlign: 'center', marginTop: 8 },
+  note: { color: t.colors.muted, fontSize: font.label, textAlign: 'center', marginTop: 8 },
 });

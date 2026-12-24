@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +27,10 @@ export function SectionTitle({ title, detail, action }: { title: string; detail?
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.sectionTitleRow}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.sectionLabel}>
+        <View style={styles.sectionMark} />
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
+      </View>
       {detail || action ? (
         <View style={styles.sectionTitleAction}>
           {detail ? <Text style={styles.sectionDetail}>{detail}</Text> : null}
@@ -85,10 +88,8 @@ export function PageHeader({ title, back = false, onSettings, compactSettings = 
         <Pressable accessibilityRole="button" accessibilityLabel="返回" hitSlop={8} onPress={goBack} style={styles.backButton}>
           <BackChevron size={20} />
         </Pressable>
-      ) : (
-        <View style={styles.headerSpacer} />
-      )}
-      <Text style={styles.brandTitle} numberOfLines={1}>{title}</Text>
+      ) : null}
+      <Text accessibilityRole="header" style={styles.brandTitle} numberOfLines={1}>{title}</Text>
       {onSettings ? (
         <View style={styles.headerActionSlot}>
           <Pressable accessibilityRole="button" accessibilityLabel="账号设置" onPress={onSettings} hitSlop={8} style={[styles.settingsButton, compactSettings && styles.settingsButtonCompact]}>
@@ -97,7 +98,7 @@ export function PageHeader({ title, back = false, onSettings, compactSettings = 
         </View>
       ) : action ? (
         <View style={styles.headerActionSlot}>{action}</View>
-      ) : <View style={styles.headerSpacer} />}
+      ) : null}
     </View>
   );
 }
@@ -190,16 +191,32 @@ export function AppTabBar({ tabNavigation }: { tabNavigation?: BottomTabBarProps
   );
 }
 
+/** 确定进度条：分页读取 0 → 1 的进度（不用于不可预估的请求）。 */
+export function ProgressBar({ progress, style }: { progress: number; style?: StyleProp<ViewStyle> }) {
+  const styles = useThemedStyles(makeStyles);
+  const value = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
+      style={[styles.progressTrack, style]}>
+      <View style={[styles.progressFill, { width: `${value * 100}%` }]} />
+    </View>
+  );
+}
+
 const makeStyles = (t: Theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: t.colors.page },
-  panel: { backgroundColor: t.colors.cardGlass, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: t.colors.cardGlassBorder, ...t.shadows.card },
-  panelHero: { backgroundColor: t.colors.cardGlass, borderColor: t.colors.cardGlassBorder },
+  panel: { backgroundColor: t.colors.card, borderRadius: radius.md, padding: 12, borderWidth: 1, borderColor: t.colors.line },
+  panelHero: { backgroundColor: t.colors.primaryPale, borderColor: t.colors.primaryBorder },
   panelSunken: { backgroundColor: t.colors.surface, borderColor: t.colors.line, shadowOpacity: 0, elevation: 0 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  sectionTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  sectionLabel: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  sectionMark: { width: 4, height: 15, borderRadius: 2, backgroundColor: t.colors.primary },
+  sectionTitle: { flexShrink: 1, color: t.colors.ink, fontSize: 16, fontWeight: '900' },
   sectionTitleAction: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   sectionDetail: { color: t.colors.muted, fontSize: font.label, fontWeight: '600' },
-  actionButton: { minHeight: 46, borderRadius: radius.md, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  actionButton: { minHeight: 42, borderRadius: radius.sm, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   actionButtonCompact: { minHeight: 36, borderRadius: radius.sm, paddingHorizontal: 12 },
   actionPrimary: { backgroundColor: t.colors.primary },
   actionPrimaryPressed: { backgroundColor: t.colors.primaryPressed },
@@ -209,21 +226,20 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   actionPressed: { opacity: 0.85 },
   actionText: { color: t.colors.primaryDark, fontSize: font.body, fontWeight: '800' },
   actionTextLight: { color: t.colors.onPrimary, fontSize: font.body + 1 },
-  pageHeader: { minHeight: 49, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  brandTitle: { flex: 1, color: t.colors.ink, fontSize: font.title - 1, fontWeight: '900', textAlign: 'center' },
-  headerSpacer: { width: 34 },
+  pageHeader: { minHeight: 50, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  brandTitle: { flex: 1, color: t.colors.ink, fontSize: font.display, fontWeight: '900' },
   headerActionSlot: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  backButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  backButton: { width: 36, height: 40, marginLeft: -9, alignItems: 'center', justifyContent: 'center' },
   settingsButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   settingsButtonCompact: { width: 28, height: 28, borderRadius: 14 },
   tabBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: t.colors.card, borderTopWidth: 1, borderColor: t.colors.line, paddingTop: 3, paddingBottom: 0, minHeight: 44 },
-  tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1, minHeight: 34, marginHorizontal: 14, borderRadius: 12, overflow: 'hidden' },
-  tabHighlight: { ...StyleSheet.absoluteFill, borderRadius: 12, backgroundColor: t.colors.primarySoft },
+  tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, minHeight: 41, marginHorizontal: 14, borderRadius: 12, overflow: 'hidden' },
+  tabHighlight: { position: 'absolute', top: 0, width: 62, height: 25, borderRadius: 13, backgroundColor: t.colors.primarySoft },
   tabHighlightHidden: { opacity: 0 },
   tabText: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
   tabTextActive: { color: t.colors.primaryDark, fontWeight: '900' },
-  chip: { borderRadius: radius.pill, paddingHorizontal: 11, paddingVertical: 7, backgroundColor: t.colors.surfaceMuted },
-  chipSelected: { backgroundColor: t.colors.primarySoft, borderWidth: 1, borderColor: t.colors.primaryBorder },
+  chip: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: t.colors.surfaceMuted, borderWidth: 1, borderColor: 'transparent' },
+  chipSelected: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.primaryBorder },
   chipSelectedMint: { backgroundColor: t.colors.mint, borderColor: t.colors.mintBorder },
   chipSelectedRose: { backgroundColor: t.colors.roseSoft, borderColor: t.colors.roseBorder },
   chipDisabled: { opacity: 0.5 },
@@ -234,4 +250,6 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 26, gap: 8 },
   emptyTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '800', textAlign: 'center' },
   emptyHint: { color: t.colors.muted, fontSize: font.label, lineHeight: 17, textAlign: 'center' },
+  progressTrack: { height: 4, borderRadius: 2, backgroundColor: t.colors.line, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 2, backgroundColor: t.colors.primary },
 });

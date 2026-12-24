@@ -114,6 +114,18 @@ export function TicketIcon({ size = 26 }: { size?: number }) {
   );
 }
 
+/** 四个小方块：色系统计入口。 */
+export function ColorGridIcon({ size = 18, color, strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Base size={size} color={color} strokeWidth={strokeWidth}>
+      <Rect x="3" y="3" width="8" height="8" rx="2" />
+      <Rect x="13" y="3" width="8" height="8" rx="2" />
+      <Rect x="3" y="13" width="8" height="8" rx="2" />
+      <Rect x="13" y="13" width="8" height="8" rx="2" />
+    </Base>
+  );
+}
+
 export function RefreshIcon({ size, color, strokeWidth = 1.9 }: IconProps) {
   return (
     <Base size={size} color={color} strokeWidth={strokeWidth}>

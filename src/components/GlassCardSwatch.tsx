@@ -54,12 +54,17 @@ function HiddenSwatch({ hiddenId, style }: { hiddenId: number; style?: object })
   );
 }
 
-export function GlassCardSwatch({ card, style }: { card: GlassCardSelection; style?: object }) {
+export function GlassCardSwatch({ card, style, onLoad, onError }: {
+  card: GlassCardSelection;
+  style?: object;
+  onLoad?: () => void;
+  onError?: () => void;
+}) {
   const source = useMemo(() => glassCardSource(card), [card]);
   // 特殊卡用包内原图，避免覆盖安装后复用旧版资源编号对应的磁盘缓存。
   if (source && card.kind === 'hidden') {
-    return <Image key={card.hiddenId} source={source} cachePolicy="memory" contentFit="contain" style={style} />;
+    return <Image key={card.hiddenId} source={source} cachePolicy="memory" contentFit="contain" style={style} onLoad={onLoad} onError={onError} />;
   }
-  if (source) return <CachedImage source={source} style={style} />;
+  if (source) return <CachedImage source={source} style={style} onLoad={onLoad} onError={onError} />;
   return <HiddenSwatch hiddenId={card.kind === 'hidden' ? card.hiddenId : 1000} style={style} />;
 }

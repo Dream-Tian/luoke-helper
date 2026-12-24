@@ -111,15 +111,15 @@ export default function EggHistoryScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  content: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 24, gap: 11 },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
+  content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 24, gap: 8 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10 },
   summaryText: { flex: 1 },
   summaryTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
   summaryHint: { color: t.colors.muted, fontSize: font.label, marginTop: 4 },
   clearButton: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line },
   clearText: { color: t.colors.red, fontSize: font.label, fontWeight: '800' },
   list: { gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.md, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: radius.md, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.line },
   rowPressed: { backgroundColor: t.colors.primarySoft },
   rowIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1, minWidth: 0 },

@@ -84,7 +84,7 @@ function screen(storage, options = {}) {
         : name === 'expo-file-system' ? fileSystem
         : name === 'react-native-safe-area-context' ? { useSafeAreaInsets: () => ({ bottom: 0 }) }
           : name === 'expo-router' ? router
-          : name.endsWith('context/AppContext') ? { useEggBreedResults: () => ({ breedResult: options.breedResult, breedBusy: false }) }
+          : name.endsWith('context/AppContext') ? { useEggBreedResults: () => ({ breedResult: options.breedResult, breedBusy: false }), useDashboardData: () => ({ breedProgress: '' }) }
           : name.endsWith('components/BreedQueryPanel') ? { BreedQueryPanel: 'BreedQueryPanel' }
           : name.endsWith('components/EggBreedViews') ? { EggBreedCard: 'EggBreedCard', EggBreedRow: 'EggBreedRow' }
           : (name.endsWith('components/icons') || name === './icons') ? { HistoryIcon: 'HistoryIcon' }

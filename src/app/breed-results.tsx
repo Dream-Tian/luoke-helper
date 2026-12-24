@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, Vi
 import { AppTabBar, EggGlyph, EmptyState, Page, PageHeader, Panel } from '../components/ui';
 import { BreedQueryPanel } from '../components/BreedQueryPanel';
 import { EggBreedCard, EggBreedRow } from '../components/EggBreedViews';
-import { useEggBreedResults } from '../context/AppContext';
+import { useDashboardData, useEggBreedResults } from '../context/AppContext';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { ResultsList } from '../components/ResultsList';
 import { useEggCollection } from '../hooks/useEggCollection';
@@ -14,12 +14,14 @@ export default function BreedResultsScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { breedResult, breedBusy } = useEggBreedResults();
+  const { breedProgress } = useDashboardData();
   const { counts: shinyEggCounts, ready: shinyEggsReady, busy: shinyEggBusy, error: shinyEggError } = useEggCollection();
   const [viewMode, setViewMode] = useState<'卡片' | '列表'>('卡片');
   const [shinyFilters, setShinyFilters] = useState({ shinyOnly: false, missingShinyEggOnly: false });
   const { shinyOnly, missingShinyEggOnly } = shinyFilters;
   const [gridWidth, setGridWidth] = useState(330);
   const prevHadResult = useRef<typeof breedResult>(null);
+  const isStale = breedBusy && Boolean(breedResult);
   const columns = Math.max(3, Math.min(5, Math.floor((gridWidth + 7) / 105)));
   const cardWidth = Math.floor((gridWidth - (columns - 1) * 7) / columns);
   const matches = useMemo(() => breedResult
@@ -48,9 +50,15 @@ export default function BreedResultsScreen() {
           onLayout={(event) => setGridWidth(Math.max(1, event.nativeEvent.layout.width - 42))}
           header={<View style={styles.headerContent}>
             <BreedQueryPanel initialName={breedResult?.query} initialGender={breedResult?.gender} />
+            {breedBusy ? (
+              <Panel style={styles.progressPanel}>
+                <Text style={styles.progressText}>{breedProgress || '正在查询…'}</Text>
+              </Panel>
+            ) : null}
             {breedResult ? <>
-              <Panel variant="hero" style={styles.summary}>
+              <Panel variant="hero" style={[styles.summary, isStale && styles.staleCard]}>
                 <Text style={styles.summaryTitle}>{breedResult.targetName} 的可繁殖对象</Text>
+                {isStale ? <Text style={styles.staleNote}>上次结果 · 正在查询新条件…</Text> : null}
                 <Text style={styles.summarySubtitle}>查询性别：{breedResult.gender} · 配对需要：{breedResult.partnerGender}</Text>
                 <Text style={styles.summaryGroups}>蛋组：{breedResult.targetGroups.join(' / ')}</Text>
                 <Text style={styles.summaryCount}>共找到 {matches.length} 个精灵形态</Text>
@@ -69,7 +77,7 @@ export default function BreedResultsScreen() {
                   <Switch value={missingShinyEggOnly} onValueChange={(value) => setShinyFilters((current) => toggleMissingShinyEggOnly(current, value))} disabled={!shinyEggsReady || shinyEggBusy || Boolean(shinyEggError)} trackColor={{ false: colors.line, true: colors.primaryBorder }} thumbColor={missingShinyEggOnly ? colors.primary : '#fff'} accessibilityLabel="筛选没有对应异色蛋的精灵" />
                 </View>
               </Panel>
-              <View style={[styles.resultsPanel, styles.resultsTop]}>
+              <View style={[styles.resultsPanel, styles.resultsTop, isStale && styles.staleCard]}>
                 <View style={styles.resultsHeader}><Text style={styles.resultsTitle}>共享蛋组</Text><Text style={styles.resultsCount}>{matches.length} 个</Text></View>
                 <View style={styles.resultsBody}>
                   <View style={styles.toolbar}>
@@ -101,21 +109,25 @@ export default function BreedResultsScreen() {
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   flex: { flex: 1 },
-  scrollContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 18 },
-  headerContent: { gap: 12 },
-  summary: { padding: 14, borderRadius: radius.lg },
-  summaryTitle: { color: t.colors.ink, fontSize: font.display, fontWeight: '900' },
+  scrollContent: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 18 },
+  headerContent: { gap: 8 },
+  summary: { padding: 11, borderRadius: radius.md },
+  summaryTitle: { color: t.colors.primaryDark, fontSize: font.title, fontWeight: '900' },
   summarySubtitle: { color: t.colors.greenDark, fontSize: font.meta, fontWeight: '800', marginTop: 6 },
+  staleCard: { opacity: 0.58 },
+  staleNote: { color: t.colors.goldDark, fontSize: font.caption, fontWeight: '700', marginTop: 4 },
+  progressPanel: { paddingVertical: 8, paddingHorizontal: 11 },
+  progressText: { color: t.colors.inkSoft, fontSize: font.label, fontWeight: '700' },
   summaryGroups: { color: t.colors.muted, fontSize: font.label, marginTop: 4 },
   summaryCount: { color: t.colors.muted, fontSize: font.caption, marginTop: 5 },
   shinyFilter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.primaryBorder, paddingTop: 8, marginTop: 9 },
   shinyFilterCopy: { flex: 1 },
   shinyFilterTitle: { color: t.colors.ink, fontSize: font.meta, fontWeight: '800' },
   shinyFilterHint: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
-  resultsPanel: { borderRadius: radius.lg, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, overflow: 'hidden' },
+  resultsPanel: { borderRadius: radius.md, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.line, overflow: 'hidden' },
   resultsTop: { borderBottomWidth: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  resultRow: { paddingHorizontal: 8, backgroundColor: t.colors.cardGlass, borderLeftWidth: 1, borderRightWidth: 1, borderColor: t.colors.cardGlassBorder },
-  resultsBottom: { height: 8, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderTopWidth: 0, borderColor: t.colors.cardGlassBorder, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
+  resultRow: { paddingHorizontal: 8, backgroundColor: t.colors.cardGlass, borderLeftWidth: 1, borderRightWidth: 1, borderColor: t.colors.line },
+  resultsBottom: { height: 8, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderTopWidth: 0, borderColor: t.colors.line, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 11, paddingTop: 11, paddingBottom: 4 },
   resultsTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
   resultsCount: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
@@ -129,5 +141,5 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   modelHint: { fontSize: font.caption, color: t.colors.muted },
   notice: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, paddingHorizontal: 5, marginTop: 12 },
   emptyRow: { alignItems: 'center', paddingVertical: 25 },
-  noResults: { marginTop: 12 },
+  noResults: { marginTop: 8, backgroundColor: 'transparent', borderWidth: 0 },
 });

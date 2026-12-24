@@ -1,140 +1,175 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ActionButton, ChevronRight, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
-import { GlassIcon, NewsIcon, RefreshIcon, BackupIcon } from '../../components/icons';
-import { useHomeData, useProfileData } from '../../context/AppContext';
+import { GlassIcon, NewsIcon, BackupIcon } from '../../components/icons';
+import { useHomeData } from '../../context/AppContext';
+import { useLocalProfile } from '../../hooks/useLocalProfile';
+import { prismBallSummary } from '../../local-profile';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
-import { PressableScale } from '../../components/motion';
+import { FadeInView, PressableScale } from '../../components/motion';
 
-export default function MineScreen() {
+function HomeUidSettings() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { ready, uid, bindUid, homeError } = useHomeData();
-  const { profile, profileBusy, profileError, refreshProfile } = useProfileData();
   const [editingUid, setEditingUid] = useState(false);
   const [uidDraft, setUidDraft] = useState('');
   const [uidFocused, setUidFocused] = useState(false);
   const [bindingBusy, setBindingBusy] = useState(false);
-  const current = profile?.uid === uid ? profile : null;
-
-  useEffect(() => {
-    if (!ready || !uid) return;
-    void refreshProfile();
-    const timer = setInterval(() => void refreshProfile(), 5 * 60 * 1000);
-    return () => clearInterval(timer);
-  }, [ready, uid, refreshProfile]);
-
   const bind = async () => {
     setBindingBusy(true);
     const ok = await bindUid(uidDraft);
     setBindingBusy(false);
     if (ok) setEditingUid(false);
   };
+  return (
+    <Panel>
+      <SectionTitle title="家园查询 UID" action={
+        <ActionButton compact tone="soft" title={editingUid ? '取消' : uid ? '更换 UID' : '绑定 UID'}
+          disabled={!ready || bindingBusy}
+          onPress={() => { setUidDraft(''); setEditingUid(!editingUid); }} />
+      } />
+      <Text style={styles.uid}>{uid ? `当前绑定 ${uid}` : '暂未绑定'} · 与本地档案分开管理</Text>
+      {editingUid && <>
+        <View style={styles.inputRow}>
+          <TextInput
+            style={[styles.input, uidFocused && styles.inputFocused]}
+            value={uidDraft}
+            onChangeText={(text) => setUidDraft(text.replace(/\D/g, '').slice(0, 12))}
+            onFocus={() => setUidFocused(true)}
+            onBlur={() => setUidFocused(false)}
+            placeholder="输入家园查询 UID"
+            placeholderTextColor={colors.subtle}
+            keyboardType="number-pad"
+            accessibilityLabel="绑定家园查询 UID"
+            editable={!bindingBusy}
+          />
+          <ActionButton title={bindingBusy ? '绑定中…' : '确认绑定'} compact onPress={() => void bind()} disabled={!ready || !uidDraft || bindingBusy} />
+        </View>
+        {homeError ? <Text accessibilityRole="alert" style={styles.error}>{homeError}</Text> : null}
+      </>}
+    </Panel>
+  );
+}
+
+function openSnapshot() {
+  router.push('/profile-snapshot');
+}
+
+export default function MineScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  const { profile: current, loading, error } = useLocalProfile();
+  const [failedAvatar, setFailedAvatar] = useState<string>();
+  const avatar = current?.avatarId && current.avatarId !== failedAvatar
+    ? `https://wegame.shallow.ink/api/v1/resources/wiki/assets/profile/avatar/${encodeURIComponent(current.avatarId)}.png`
+    : undefined;
+  const prism = prismBallSummary(current);
   const stats = [
-    { kind: 'shining' as const, label: '异色', value: current?.shiningCount, source: require('../../../assets/collection/shining.png'), tint: colors.primaryPale, color: colors.primaryDark, offsetY: -1 },
-    { kind: 'glass' as const, label: '炫彩', value: current?.glassCount, source: require('../../../assets/collection/glass.png'), tint: colors.cream, color: colors.goldDark, offsetY: 1 },
+    { kind: 'shining' as const, label: '异色', value: current?.shiningCount, source: require('../../../assets/collection/shining.png'), tint: colors.primaryPale, color: colors.primaryDark },
+    { kind: 'glass' as const, label: '炫彩', value: current?.glassCount, source: require('../../../assets/collection/glass.png'), tint: colors.cream, color: colors.goldDark },
   ];
 
   return (
     <Page>
       <PageHeader title="我的" onSettings={() => router.push('/settings')} compactSettings />
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Panel style={styles.identityPanel}>
-          <View style={styles.identityRow}>
-            <View style={styles.avatar}>
-              {current?.avatarUrl ? <CachedImage source={{ uri: current.avatarUrl }} style={styles.avatarImage} /> : null}
-              {!current?.avatarUrl ? <Svg width={29} height={29} viewBox="0 0 24 24">
-                <Circle cx={12} cy={7.5} r={3.8} fill="none" stroke={colors.primary} strokeWidth={1.8} />
-                <Path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2" fill="none" stroke={colors.primary} strokeWidth={1.8} strokeLinecap="round" />
-              </Svg> : null}
+        {loading && !current ? <Panel style={styles.empty}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.uid}>正在读取本地档案…</Text>
+        </Panel> : current ? <FadeInView style={styles.profileStack}>
+          <Panel style={styles.identityPanel}>
+            <View style={styles.identityRow}>
+              <View style={styles.avatar}>
+                {avatar ? <CachedImage source={{ uri: avatar }} style={styles.avatarImage} onError={() => setFailedAvatar(current.avatarId)} />
+                  : <Svg width={29} height={29} viewBox="0 0 24 24">
+                    <Circle cx={12} cy={7.5} r={3.8} fill="none" stroke={colors.primary} strokeWidth={1.8} />
+                    <Path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2" fill="none" stroke={colors.primary} strokeWidth={1.8} strokeLinecap="round" />
+                  </Svg>}
+              </View>
+              <View style={styles.identityText}>
+                <Text style={styles.name} numberOfLines={2}>{current.name || '我的洛克档案'}</Text>
+                <Text style={styles.uid}>UID {current.uid}</Text>
+              </View>
+              <ActionButton title="抓包更新" onPress={openSnapshot} compact />
             </View>
-            <View style={styles.identityText}>
-              <Text style={styles.name}>{current?.name || (uid ? '我的洛克档案' : '绑定游戏 UID')}</Text>
-              <Text style={styles.uid}>{uid ? `UID ${uid}` : '绑定后自动读取角色与收集统计'}</Text>
+            <View style={styles.identityStats}>
+              {[
+                { label: '角色等级', value: current.level === undefined ? '—' : `Lv.${current.level}` },
+                { label: '世界等级', value: current.worldLevel ?? '—' },
+                { label: '持有精灵', value: current.petCount === undefined ? '—' : `${current.petCount} 只` },
+              ].map((item, index) => <View key={item.label} style={[styles.identityStat, index > 0 && styles.identityStatDivider]}>
+                <Text style={styles.identityStatValue}>{item.value}</Text>
+                <Text style={styles.identityStatLabel}>{item.label}</Text>
+              </View>)}
             </View>
-            {uid ? <Pressable accessibilityRole="button" accessibilityLabel="更换 UID" onPress={() => { setUidDraft(''); setEditingUid(true); }} style={styles.changeButton}><Text style={styles.changeText}>更换 UID</Text></Pressable> : null}
-          </View>
-          {uid ? <View style={styles.identityStats}>
-            {[
-              { label: '等级', value: current?.level === undefined ? '—' : `Lv.${current.level}` },
-              { label: '世界等级', value: current?.worldLevel === undefined ? '—' : String(current.worldLevel) },
-              { label: '状态', value: current?.online === undefined ? '—' : current.online ? '在线' : '离线' },
-            ].map((item, index) => <View key={item.label} style={[styles.identityStat, index > 0 && styles.identityStatDivider]}>
-              <Text style={styles.identityStatValue}>{item.value}</Text>
-              <Text style={styles.identityStatLabel}>{item.label}</Text>
-            </View>)}
-          </View> : null}
-          {!uid || editingUid ? (
-            <View style={styles.inputRow}>
-              <TextInput
-                style={[styles.input, uidFocused && styles.inputFocused]}
-                value={uidDraft}
-                onChangeText={(text) => setUidDraft(text.replace(/\D/g, '').slice(0, 12))}
-                onFocus={() => setUidFocused(true)}
-                onBlur={() => setUidFocused(false)}
-                placeholder="输入游戏 UID"
-                placeholderTextColor={colors.subtle}
-                keyboardType="number-pad"
-                accessibilityLabel="绑定游戏 UID"
-                editable={!bindingBusy}
-              />
-              <ActionButton title={bindingBusy ? '绑定中…' : '绑定'} compact onPress={() => void bind()} disabled={!ready || !uidDraft || bindingBusy} />
-              {uid ? <ActionButton title="取消" compact tone="quiet" onPress={() => setEditingUid(false)} disabled={bindingBusy} /> : null}
-            </View>
-          ) : null}
-          {(!uid || editingUid) && homeError ? <Text accessibilityRole="alert" style={styles.error}>{homeError}</Text> : null}
-        </Panel>
+          </Panel>
 
-        <Panel>
-          <View style={styles.statsHeading}>
-            <View style={styles.statsTitle}>
-              <Image source={require('../../../assets/collection/handbook.png')} style={styles.handbookTitleIcon} resizeMode="contain" />
+          <Panel>
+            <View style={styles.handbook}>
               <SectionTitle title="精灵图鉴" />
+              <Text style={styles.collected}>{(current.handbookCount ?? current.handbookNos?.length)?.toLocaleString() ?? '—'}</Text>
+              <Text style={styles.identityStatLabel}>已收集</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="刷新我的档案" disabled={!uid || profileBusy} onPress={() => void refreshProfile(true)} style={styles.refreshButton}>
-              <View style={styles.refreshCircle}>
-                {profileBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <RefreshIcon size={16} />}
-              </View>
-            </Pressable>
-          </View>
-          <View style={styles.collectionOverview}>
-            <View accessible accessibilityLabel="图鉴收集进度；未收集明细暂不可用" style={[styles.collectionBadgeOuter, styles.collectionBadge]}>
-              <View style={styles.collectionBadgeArt}>
-                <Image source={require('../../../assets/collection/collection-badge.png')} style={styles.collectionBadgeImage} resizeMode="contain" />
-                <View style={styles.collectionBadgeValueSlot}>
-                  <Text adjustsFontSizeToFit numberOfLines={1} style={styles.collectionBadgeValue}>{current?.handbookCount === undefined ? '—/—' : `${current.handbookCount.toLocaleString()}/${current.handbookTotal === undefined ? '—' : current.handbookTotal.toLocaleString()}`}</Text>
-                </View>
-                <View style={styles.collectionBadgeCaptionSlot}>
-                  <Text adjustsFontSizeToFit numberOfLines={1} style={styles.collectionBadgeCaption}>图鉴收集</Text>
-                </View>
-              </View>
-            </View>
-            <View style={styles.statsColumn}>
-              {stats.map((stat) => <Pressable key={stat.kind} accessibilityRole="button" accessibilityLabel={`查看${stat.label}精灵`}
-                onPress={() => router.push({ pathname: '/collection', params: { kind: stat.kind } })}
+            <View style={styles.variantRow}>
+              {stats.map((stat) => <View key={stat.kind}
                 style={[styles.stat, { backgroundColor: stat.tint }]}>
                 <View style={styles.variantGroup}>
-                  <Image source={stat.source} style={[styles.variantIcon, { transform: [{ translateY: stat.offsetY }] }]} resizeMode="contain" />
+                  <Image source={stat.source} style={styles.variantIcon} resizeMode="contain" />
                   <Text style={[styles.variantLabel, { color: stat.color }]}>{stat.label}</Text>
                 </View>
                 <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.statValue, { color: stat.color }]}>{stat.value === undefined ? '—' : stat.value.toLocaleString()}</Text>
-                <ChevronRight size={13} />
-              </Pressable>)}
+              </View>)}
             </View>
-          </View>
-          <Text style={styles.notice}>未收集明细暂不可用，可查看异色和炫彩列表。</Text>
-          {profileError ? <Text accessibilityRole="alert" style={styles.error}>{profileError}</Text> : null}
-          {current?.notice ? <Text style={styles.notice}>{current.notice}</Text> : null}
-        </Panel>
+          </Panel>
 
+          <Panel>
+            <View style={styles.prismHead}>
+              <View style={styles.prismIconWrap}>
+                <Image source={require('../../../assets/dashboard/100286.png')} style={styles.prismIcon} resizeMode="contain" />
+              </View>
+              <SectionTitle title="棱镜球" />
+              {prism ? <Text style={styles.prismTotal}><Text style={styles.prismTotalValue}>{prism.total}</Text> 个</Text> : null}
+            </View>
+            {prism ? (
+              <>
+                <View style={styles.variantRow}>
+                  <View style={[styles.stat, { backgroundColor: colors.primaryPale }]}>
+                    <Text style={[styles.variantLabel, { color: colors.primaryDark }]}>已有</Text>
+                    <Text style={[styles.statValue, { color: colors.primaryDark }]}>{prism.owned}</Text>
+                  </View>
+                  <View style={[styles.stat, { backgroundColor: colors.cream }]}>
+                    <Text style={[styles.variantLabel, { color: colors.goldDark }]}>可做</Text>
+                    <Text style={[styles.statValue, { color: colors.goldDark }]}>{prism.craftable}</Text>
+                  </View>
+                </View>
+                <Text style={styles.prismDetail}>
+                  分光水晶 {prism.crystal.toLocaleString()} 个{prism.seasonalTotal > 0 ? ` · 赛季款 ${prism.seasonalTotal} 个` : ''}
+                </Text>
+                {prism.seasonalTotal > 0 ? (
+                  <Text style={styles.prismSeason}>
+                    {prism.seasonal.map((season) => `${season.label} ${season.count}`).join(' · ')}
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={styles.hint}>这份本地档案还没有背包数据，抓包更新后会显示棱镜球数量。</Text>
+            )}
+          </Panel>
+        </FadeInView> : <Panel variant="hero" style={styles.empty}>
+          <Text style={styles.name}>{error ? '无法读取本地档案' : '导入我的洛克档案'}</Text>
+          <Text style={styles.hint}>选择游戏抓包文件，预览角色资料、图鉴、异色蛋和炫彩统计，再确认更新。</Text>
+          <ActionButton title="导入抓包文件" onPress={openSnapshot} />
+        </Panel>}
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Panel>
           <SectionTitle title="常用功能" />
           <PressableScale accessibilityRole="button" accessibilityLabel="打开炫彩统计" onPress={() => router.push('/glass-stats')} style={styles.homeLink}>
             <View style={[styles.homeIcon, styles.homeIconCream]}><GlassIcon size={22} /></View>
-            <View style={styles.linkText}><Text style={styles.linkTitle}>炫彩统计</Text><Text style={styles.linkNote}>查看账号精灵、重复项与变异构成</Text></View>
+            <View style={styles.linkText}><Text style={styles.linkTitle}>炫彩统计</Text><Text style={styles.linkNote}>查看常规、赛季和隐藏色卡</Text></View>
             <ChevronRight size={17} />
           </PressableScale>
           <PressableScale accessibilityRole="button" accessibilityLabel="打开家园信息" onPress={() => router.push('/home')} style={styles.homeLink}>
@@ -153,6 +188,7 @@ export default function MineScreen() {
             <ChevronRight size={17} />
           </PressableScale>
         </Panel>
+        <HomeUidSettings />
       </ScrollView>
     </Page>
   );
@@ -160,47 +196,42 @@ export default function MineScreen() {
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   scrollContent: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12, gap: 10 },
+  profileStack: { gap: 10 },
   identityPanel: { padding: 0, overflow: 'hidden' },
   identityRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 11, backgroundColor: t.colors.primaryPale },
-  avatar: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.primaryBorder, alignItems: 'center', justifyContent: 'center' },
-  avatarImage: { width: 36, height: 36, borderRadius: 10 },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.primaryBorder, alignItems: 'center', justifyContent: 'center' },
+  avatarImage: { width: 42, height: 42, borderRadius: 21 },
   identityText: { flex: 1 },
   name: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
   uid: { color: t.colors.muted, fontSize: font.label, marginTop: 4 },
   identityStats: { flexDirection: 'row', paddingVertical: 10 },
-  identityStat: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5 },
+  identityStat: { flex: 1, alignItems: 'center', gap: 3 },
   identityStatDivider: { borderLeftWidth: 1, borderLeftColor: t.colors.line },
-  identityStatValue: { color: t.colors.ink, fontSize: font.body, fontWeight: '900' },
-  identityStatLabel: { color: t.colors.muted, fontSize: font.caption },
-  changeButton: { paddingHorizontal: 10, minHeight: 32, borderRadius: radius.sm, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.primaryBorder, alignItems: 'center', justifyContent: 'center' },
-  changeText: { color: t.colors.primaryDark, fontSize: font.caption, fontWeight: '800' },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 13, paddingTop: 4 },
+  identityStatValue: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  identityStatLabel: { color: t.colors.muted, fontSize: font.label },
+  empty: { gap: 10, padding: 16 },
+  hint: { color: t.colors.inkSoft, fontSize: font.body, lineHeight: 20 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
   input: { flex: 1, minHeight: 42, paddingHorizontal: 10, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.sm, backgroundColor: t.colors.surface, color: t.colors.ink, fontSize: font.body },
   inputFocused: { borderColor: t.colors.primary, backgroundColor: t.colors.card },
-  statsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  statsTitle: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  handbookTitleIcon: { width: 27, height: 27 },
-  refreshButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  refreshCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  collectionOverview: { flexDirection: 'row', gap: 10, marginTop: 6, alignItems: 'stretch' },
-  collectionBadgeOuter: { flex: 1.35 },
-  collectionBadge: { height: 98, borderRadius: radius.md, backgroundColor: t.colors.cream, borderWidth: 1, borderColor: t.colors.goldBorder, alignItems: 'center', justifyContent: 'center', padding: 4 },
-  collectionBadgeArt: { width: 101, height: 101 * 243 / 274, maxWidth: '100%' },
-  collectionBadgeImage: { position: 'absolute', width: '100%', height: '100%' },
-  collectionBadgeValueSlot: { position: 'absolute', top: '24%', height: '24%', left: '25%', width: '50%', justifyContent: 'center' },
-  collectionBadgeValue: { color: t.colors.ink, fontSize: 14, fontWeight: '900', lineHeight: 18, textAlign: 'center', includeFontPadding: false },
-  collectionBadgeCaptionSlot: { position: 'absolute', top: '60%', height: '22%', left: '12%', width: '76%', justifyContent: 'center' },
-  collectionBadgeCaption: { color: '#ffffff', fontSize: font.caption, fontWeight: '900', lineHeight: 14, textAlign: 'center', includeFontPadding: false },
-  statsColumn: { flex: 1.5, flexDirection: 'column', gap: 6 },
-  stat: { flex: 1, minWidth: 0, borderRadius: radius.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, gap: 8 },
-  variantGroup: { width: 58, height: 36 },
-  variantIcon: { width: 36, height: 36 },
-  variantLabel: { position: 'absolute', right: 0, bottom: 0, fontSize: font.caption, lineHeight: 12, fontWeight: '700' },
-  statValue: { flex: 1, minWidth: 0, fontSize: 21, fontWeight: '900', textAlign: 'right' },
+  handbook: { flexDirection: 'row', gap: 6, minHeight: 40, alignItems: 'center', marginBottom: 7 },
+  collected: { marginLeft: 'auto', color: t.colors.primaryDark, fontSize: font.hero, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  prismHead: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 36 },
+  prismIconWrap: { width: 34, height: 34, borderRadius: 10, backgroundColor: t.colors.cream, borderWidth: 1, borderColor: t.colors.goldBorder, alignItems: 'center', justifyContent: 'center' },
+  prismIcon: { width: 28, height: 28 },
+  prismTotal: { marginLeft: 'auto', color: t.colors.primaryDark, fontSize: font.body, fontWeight: '800' },
+  prismTotalValue: { color: t.colors.primaryDark, fontSize: font.hero, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  prismDetail: { color: t.colors.inkSoft, fontSize: font.label, marginTop: 8, lineHeight: 18 },
+  prismSeason: { color: t.colors.muted, fontSize: font.label, lineHeight: 18, marginTop: 3 },
+  variantRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
+  stat: { flex: 1, minHeight: 48, borderRadius: radius.sm, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 3 },
+  variantGroup: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  variantIcon: { width: 21, height: 21 },
+  variantLabel: { fontSize: font.meta, fontWeight: '700' },
+  statValue: { flex: 1, minWidth: 0, fontSize: 17, fontWeight: '900', textAlign: 'right' },
   error: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: 8 },
-  notice: { color: t.colors.goldDark, fontSize: font.caption, lineHeight: 15, marginTop: 8 },
-  homeLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, marginTop: 7 },
-  homeIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: t.colors.tileBlue, borderWidth: 1, borderColor: t.colors.tileBlueBorder, alignItems: 'center', justifyContent: 'center' },
+  homeLink: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, marginTop: 3, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.colors.line },
+  homeIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: t.colors.tileBlue, borderWidth: 1, borderColor: t.colors.tileBlueBorder, alignItems: 'center', justifyContent: 'center' },
   homeIconCream: { backgroundColor: t.colors.cream, borderColor: t.colors.goldBorder },
   homeIconLilac: { backgroundColor: t.colors.lilac, borderColor: t.colors.lilacBorder },
   linkText: { flex: 1 },

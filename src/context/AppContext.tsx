@@ -2,12 +2,13 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, CollectionKind, CollectionPet, EggBreedResult, EggPoolFilter, EggSizeGuideEntry, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryCollectionPets, queryEggSizeGuide as requestEggSizeGuide, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
+import { ActivityItem, AnnouncementDetail, AnnouncementItem, bindGameUid, bindLoginSession, BreedGender, EggBreedResult, EggPoolFilter, EggSizeGuideEntry, EggSizeResult, queryActivities, queryAnnouncementDetail, queryAnnouncements, LoginTicket, MerchantSnapshot, PlayerProfile, pollLogin, Provider, QueryResult, queryEggSizeGuide as requestEggSizeGuide, queryGlassInventory, queryHome, queryPlayerProfile, searchEggBySize, searchEggPartners, startLogin } from '../rocom';
 import { createEggHistoryEntry, EggHistoryEntry } from '../egg-history';
 import { appendEggHistory, deleteSavedEggHistory, loadEggHistory } from '../egg-history-storage';
 import { RedeemCode } from '../redeem-codes';
 import { fetchRedeemApi, RedeemApiMeta } from '../redeem-api';
 import { useMerchant } from '../hooks/useMerchant';
+import { readLocalSnapshot, writeLocalSnapshot } from '../local-snapshot';
 import { MerchantAlertProvider } from './MerchantAlertContext';
 
 import { GlassInventory } from '../glass';
@@ -18,7 +19,7 @@ const BOUND_UID_STORE = 'rocom.bound-uid';
 const HOME_PERMISSION_STORE = 'rocom.allow-home-view';
 const LOGIN_TOKEN_STORE = 'rocom.framework-token';
 const LOGIN_PROVIDER_STORE = 'rocom.login-provider';
-const PROFILE_REFRESH_MS = 5 * 60 * 1000;
+const GLASS_REFRESH_MS = 5 * 60 * 1000;
 // 公告与活动属低频变化内容，短时间内重复进页面直接用内存缓存。
 const NEWS_CACHE_MS = 5 * 60 * 1000;
 const NEWS_PAGE_SIZE = 20;
@@ -32,6 +33,23 @@ function getQrDisplay(value: string): QrDisplay {
   if (/^[A-Za-z0-9+/=]{120,}$/.test(value)) return { value: `data:image/png;base64,${value}`, mode: 'image' };
   if (/^https?:\/\//i.test(value) && /\.(png|jpe?g|webp)(\?|$)/i.test(value)) return { value, mode: 'image' };
   return { value, mode: 'code' };
+}
+
+// 上一次成功的公告 / 活动快照：进页面先显示旧内容，再后台刷新（没有网络时不至于空屏）。
+const NEWS_SNAPSHOT_FILE = 'last-news-v1.json';
+const ACTIVITIES_SNAPSHOT_FILE = 'last-activity-v1.json';
+type SavedNewsSnapshot = { announcements: AnnouncementItem[]; newsPage: number; newsHasMore: boolean };
+function isSavedNewsSnapshot(value: unknown): value is SavedNewsSnapshot {
+  if (!value || typeof value !== 'object') return false;
+  const saved = value as { announcements?: unknown; newsPage?: unknown; newsHasMore?: unknown };
+  return Array.isArray(saved.announcements)
+    && typeof saved.newsPage === 'number' && typeof saved.newsHasMore === 'boolean';
+}
+const homeSnapshotFile = (uid: string) => `last-home-v1-${uid}.json`;
+function isSavedHomeResult(value: unknown): value is QueryResult {
+  if (!value || typeof value !== 'object') return false;
+  const saved = value as { uid?: unknown; home?: unknown; pets?: unknown };
+  return typeof saved.uid === 'string' && Boolean(saved.home) && Array.isArray(saved.pets);
 }
 
 type AccountContextValue = {
@@ -67,10 +85,12 @@ type DashboardContextValue = {
   merchant: MerchantSnapshot | null;
   merchantBusy: boolean;
   merchantError: string;
+  merchantSettled: boolean;
   refreshMerchant: (refresh?: boolean) => Promise<void>;
   eggBusy: boolean;
   eggError: string;
   eggProgress: string;
+  eggProgressRatio: number | null;
   queryEgg: (height: string, weight: string, pool?: EggPoolFilter) => Promise<boolean>;
   queryEggSizeGuide: (onProgress?: (completed: number, total: number) => void) => Promise<EggSizeGuideEntry[]>;
   breedBusy: boolean;
@@ -91,20 +111,8 @@ type EggHistoryContextValue = {
 };
 
 type ProfileContextValue = {
-  profile: PlayerProfile | null;
-  profileBusy: boolean;
-  profileError: string;
-  refreshProfile: (force?: boolean) => Promise<void>;
   /** 按 UID 查任意玩家名片（不改变已绑定 UID）。 */
   lookupProfile: (uid: string) => Promise<PlayerProfile>;
-};
-
-type CollectionContextValue = {
-  collection: CollectionPet[];
-  collectionKind: CollectionKind | null;
-  collectionBusy: boolean;
-  collectionError: string;
-  loadCollection: (kind: CollectionKind, force?: boolean) => Promise<void>;
 };
 
 type GlassContextValue = {
@@ -157,7 +165,7 @@ const EggResultsContext = createContext<EggResultsContextValue | null>(null);
 const EggBreedResultsContext = createContext<EggBreedResultsContextValue | null>(null);
 const EggHistoryContext = createContext<EggHistoryContextValue | null>(null);
 const ProfileContext = createContext<ProfileContextValue | null>(null);
-const CollectionContext = createContext<CollectionContextValue | null>(null);
+
 const AuthSessionContext = createContext(false);
 
 export function AppProvider({ children }: React.PropsWithChildren) {
@@ -189,20 +197,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [homeBusy, setHomeBusy] = useState(false);
   const [homeError, setHomeError] = useState('');
   const homeRequest = useRef(0);
-  const [profile, setProfile] = useState<PlayerProfile | null>(null);
-  const [profileBusy, setProfileBusy] = useState(false);
-  const [profileError, setProfileError] = useState('');
-  const profileRequest = useRef(0);
-  const profileRef = useRef<PlayerProfile | null>(null);
-  const profileAttemptAt = useRef<{ uid: string; at: number } | null>(null);
-  const profileInFlight = useRef<{ uid: string; promise: Promise<void> } | null>(null);
-  const [collection, setCollection] = useState<CollectionPet[]>([]);
-  const [collectionKind, setCollectionKind] = useState<CollectionKind | null>(null);
-  const [collectionBusy, setCollectionBusy] = useState(false);
-  const [collectionError, setCollectionError] = useState('');
-  const collectionCache = useRef(new Map<string, { uid: string; kind: CollectionKind; at: number; pets: CollectionPet[] }>());
-  const collectionInFlight = useRef(new Map<string, Promise<CollectionPet[]>>());
-  const collectionRequest = useRef(0);
   const [inventory, setInventory] = useState<GlassInventory | null>(null);
   const [glassBusy, setGlassBusy] = useState(false);
   const [glassError, setGlassError] = useState('');
@@ -225,6 +219,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [eggBusy, setEggBusy] = useState(false);
   const [eggError, setEggError] = useState('');
   const [eggProgress, setEggProgress] = useState('');
+  const [eggProgressRatio, setEggProgressRatio] = useState<number | null>(null);
   const [eggHistory, setEggHistory] = useState<EggHistoryEntry[]>([]);
   const [eggHistoryError, setEggHistoryError] = useState('');
   const historyRequest = useRef(0);
@@ -247,6 +242,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
 
   useEffect(() => {
     let mounted = true;
+    let historyTimer: ReturnType<typeof setTimeout> | undefined;
     (async () => {
       try {
         let userIdentifier = await SecureStore.getItemAsync(USER_ID_STORE);
@@ -255,13 +251,13 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           await SecureStore.setItemAsync(USER_ID_STORE, userIdentifier);
         }
         userIdentifierRef.current = userIdentifier;
-        await SecureStore.setItemAsync(API_KEY_STORE, apiKeyRef.current);
-        const [savedUid, savedPermission, savedFrameworkToken, savedProvider, savedHistory] = await Promise.all([
+        // API Key 只是冗余备份，不阻塞首屏。
+        void SecureStore.setItemAsync(API_KEY_STORE, apiKeyRef.current).catch(() => undefined);
+        const [savedUid, savedPermission, savedFrameworkToken, savedProvider] = await Promise.all([
           SecureStore.getItemAsync(BOUND_UID_STORE),
           SecureStore.getItemAsync(HOME_PERMISSION_STORE),
           SecureStore.getItemAsync(LOGIN_TOKEN_STORE),
           SecureStore.getItemAsync(LOGIN_PROVIDER_STORE),
-          loadEggHistory().catch(() => null),
         ]);
         if (savedFrameworkToken) frameworkTokenRef.current = savedFrameworkToken;
         const provider = savedProvider === 'wechat' || savedProvider === 'qq' ? savedProvider : null;
@@ -271,11 +267,16 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           setApiKeyConfigured(Boolean(apiKeyRef.current));
           setLoggedIn(Boolean(savedFrameworkToken));
           setLoginProvider(provider);
-          if (historyRequest.current === 0) {
-            if (savedHistory) setEggHistory(savedHistory);
-            else setEggHistoryError('暂时无法读取查蛋历史，原记录未被覆盖。');
-          }
           setReady(true);
+          // 本地查蛋历史不阻塞首屏：等本轮渲染/交互之后再读。
+          historyTimer = setTimeout(() => {
+            if (!mounted || historyRequest.current !== 0) return;
+            void loadEggHistory().then((entries) => {
+              if (mounted && historyRequest.current === 0) setEggHistory(entries);
+            }).catch(() => {
+              if (mounted && historyRequest.current === 0) setEggHistoryError('暂时无法读取查蛋历史，原记录未被覆盖。');
+            });
+          }, 0);
         }
       } catch {
         if (mounted) {
@@ -284,10 +285,10 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         }
       }
     })();
-    return () => { mounted = false; };
+    return () => { mounted = false; if (historyTimer) clearTimeout(historyTimer); };
   }, []);
 
-  const { merchant, merchantBusy, merchantError, refreshMerchant } = useMerchant(ready);
+  const { merchant, merchantBusy, merchantError, merchantSettled, refreshMerchant } = useMerchant(ready);
 
   useEffect(() => {
     if (!loginTicket) return;
@@ -334,13 +335,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
             }
             resetGlass();
             frameworkTokenRef.current = loginTicket.frameworkToken;
-            collectionCache.current.clear();
-            collectionInFlight.current.clear();
-            setCollectionBusy(false);
-            setCollectionError('');
-            collectionRequest.current += 1;
-            setCollection([]);
-            setCollectionKind(null);
             setLoggedIn(true);
             setLoginProvider(loginTicket.provider);
             setLoginTicket(null);
@@ -414,13 +408,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       }
       resetGlass();
       frameworkTokenRef.current = '';
-      collectionCache.current.clear();
-      collectionInFlight.current.clear();
-      collectionRequest.current += 1;
-      setCollection([]);
-      setCollectionKind(null);
-      setCollectionBusy(false);
-      setCollectionError('');
       setLoggedIn(false);
       setLoginProvider(null);
       homeRequest.current += 1;
@@ -448,17 +435,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         homeRequest.current += 1;
         setHomeResult(null);
         setHomeBusy(false);
-        profileRequest.current += 1;
-        profileAttemptAt.current = null;
-        profileInFlight.current = null;
-        collectionCache.current.clear();
-        collectionInFlight.current.clear();
-        collectionRequest.current += 1;
-        setCollection([]);
-        setCollectionKind(null);
-        setProfile(null);
-        setProfileError('');
-        setProfileBusy(false);
       }
       setUidState(cleanUid);
       setHomeError('');
@@ -501,6 +477,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       const result = await queryHome(await credentials(false), cleanUid);
       if (homeRequest.current !== requestId) return false;
       setHomeResult(result);
+      void writeLocalSnapshot(homeSnapshotFile(cleanUid), result);
       return true;
     } catch (error) {
       if (homeRequest.current === requestId) setHomeError(error instanceof Error ? error.message : '家园查询失败，请稍后重试。');
@@ -546,10 +523,14 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     }
     setEggBusy(true);
     setEggProgress('正在读取蛋图鉴…');
+    setEggProgressRatio(null);
     setEggError('');
-    setEggResult(null);
+    // 不清空上一次结果：查询期间页面继续显示旧结果（略暗），成功后再替换。
     try {
-      const result = await searchEggBySize(await credentials(false), heightMeters, weightKg, pool, (completed, total) => setEggProgress(`正在读取图鉴 ${completed}/${total} 页`));
+      const result = await searchEggBySize(await credentials(false), heightMeters, weightKg, pool, (completed, total) => {
+        setEggProgress(`正在读取图鉴 ${completed}/${total} 页`);
+        setEggProgressRatio(total > 0 ? completed / total : null);
+      });
       setEggResult(result);
       const entry = createEggHistoryEntry(result);
       void updateEggHistory(() => appendEggHistory(entry), '查询成功，但新历史记录未能保存。');
@@ -560,6 +541,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     } finally {
       setEggBusy(false);
       setEggProgress('');
+      setEggProgressRatio(null);
     }
   }, [credentials, updateEggHistory]);
 
@@ -579,7 +561,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setBreedBusy(true);
     setBreedProgress('正在读取蛋组图鉴…');
     setBreedError('');
-    setBreedResult(null);
+    // 同上：保留上一次结果，等新结果到达再替换。
     try {
       setBreedResult(await searchEggPartners(await credentials(false), name, gender));
       return true;
@@ -591,41 +573,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       setBreedProgress('');
     }
   }, [credentials]);
-
-  const refreshProfile = useCallback(async (force = false) => {
-    if (!ready || !uid) return;
-    const now = Date.now();
-    const previousAttempt = profileAttemptAt.current;
-    if (!force && previousAttempt?.uid === uid && now - previousAttempt.at < PROFILE_REFRESH_MS) return;
-    if (!force && profileRef.current?.uid === uid && now - profileRef.current.fetchedAt < PROFILE_REFRESH_MS) return;
-    if (profileInFlight.current?.uid === uid) return profileInFlight.current.promise;
-    const requestId = ++profileRequest.current;
-    profileAttemptAt.current = { uid, at: now };
-    let request!: Promise<void>;
-    request = (async () => {
-      setProfileBusy(true);
-      setProfileError('');
-      setProfile((previous) => previous?.uid === uid ? previous : null);
-      try {
-        const result = await queryPlayerProfile(await credentials(true), uid);
-        if (profileRequest.current === requestId) {
-          setProfile(result);
-          if (!loginProvider && result.loginChannel) {
-            const provider: Provider = result.loginChannel === 2 ? 'wechat' : 'qq';
-            setLoginProvider(provider);
-            void SecureStore.setItemAsync(LOGIN_PROVIDER_STORE, provider);
-          }
-        }
-      } catch (error) {
-        if (profileRequest.current === requestId) setProfileError(error instanceof Error ? error.message : '档案查询失败，请重试。');
-      } finally {
-        if (profileRequest.current === requestId) setProfileBusy(false);
-        if (profileInFlight.current?.promise === request) profileInFlight.current = null;
-      }
-    })();
-    profileInFlight.current = { uid, promise: request };
-    return request;
-  }, [credentials, loginProvider, ready, uid]);
 
   const glassZone: 0 | 1 = loginProvider === 'wechat' ? 1 : 0;
   const glassZoneLabel = loginProvider === 'wechat' ? '微信区' : 'QQ区';
@@ -639,7 +586,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setInventory(cached ?? null);
     setGlassError('');
     setGlassProgress('');
-    if (!force && cached && Date.now() - cached.fetchedAt < PROFILE_REFRESH_MS) {
+    if (!force && cached && Date.now() - cached.fetchedAt < GLASS_REFRESH_MS) {
       setGlassBusy(false);
       return;
     }
@@ -672,50 +619,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       }
     }
   }, [credentials, loggedIn, loginProvider, ready]);
-
-  const loadCollection = useCallback(async (kind: CollectionKind, force = false) => {
-    const requestId = ++collectionRequest.current;
-    const unavailable = kind === 'missing' ? '未收集明细暂不可用。'
-      : !loggedIn ? '请先在账号设置中完成游戏登录。' : !uid ? '请先绑定游戏 UID。' : '';
-    if (!ready || unavailable) {
-      setCollection([]);
-      setCollectionKind(null);
-      setCollectionBusy(false);
-      setCollectionError(unavailable);
-      return;
-    }
-    const cacheKey = `${uid}:${kind}`;
-    const cached = collectionCache.current.get(cacheKey);
-    if (!force && cached && Date.now() - cached.at < PROFILE_REFRESH_MS) {
-      setCollection(cached.pets);
-      setCollectionKind(kind);
-      setCollectionBusy(false);
-      setCollectionError('');
-      return;
-    }
-    setCollectionBusy(true);
-    setCollectionError('');
-    let pending = collectionInFlight.current.get(cacheKey);
-    if (!pending) {
-      const fetchRows = async () => queryCollectionPets(await credentials(true), kind);
-      pending = fetchRows();
-      collectionInFlight.current.set(cacheKey, pending);
-    }
-    try {
-      const pets = await pending;
-      if (collectionInFlight.current.get(cacheKey) === pending)
-        collectionCache.current.set(cacheKey, { uid, kind, at: Date.now(), pets });
-      if (collectionRequest.current === requestId) {
-        setCollection(pets);
-        setCollectionKind(kind);
-      }
-    } catch (error) {
-      if (collectionRequest.current === requestId) setCollectionError(error instanceof Error ? error.message : '精灵收集数据暂时不可用，请稍后重试。');
-    } finally {
-      if (collectionRequest.current === requestId) setCollectionBusy(false);
-      if (collectionInFlight.current.get(cacheKey) === pending) collectionInFlight.current.delete(cacheKey);
-    }
-  }, [credentials, loggedIn, ready, uid]);
 
   // ---- 公告与活动（只需 API Key，登录与否都能看） ----
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
@@ -807,6 +710,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
           setAnnouncements(page.items);
           setNewsPage(1);
           setNewsHasMore(page.hasMore);
+          void writeLocalSnapshot(NEWS_SNAPSHOT_FILE, { announcements: page.items, newsPage: 1, newsHasMore: page.hasMore });
         }
       } catch (error) {
         if (newsRequest.current === requestId) setNewsError(error instanceof Error ? error.message : '公告暂时不可用，请稍后重试。');
@@ -832,6 +736,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         const seen = new Set(previous.map((item) => item.id));
         const merged = [...previous, ...page.items.filter((item) => !seen.has(item.id))];
         newsCache.current = { at: Date.now(), items: merged, hasMore: page.hasMore, page: next };
+        void writeLocalSnapshot(NEWS_SNAPSHOT_FILE, { announcements: merged, newsPage: next, newsHasMore: page.hasMore });
         return merged;
       });
       setNewsPage(next);
@@ -883,6 +788,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         const items = await queryActivities(await credentials(false), force);
         activitiesCache.current = { at: Date.now(), items };
         setActivities(items);
+        void writeLocalSnapshot(ACTIVITIES_SNAPSHOT_FILE, items);
       } catch (error) {
         setActivitiesError(error instanceof Error ? error.message : '活动信息暂时不可用，请稍后重试。');
       } finally {
@@ -894,12 +800,43 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     return request;
   }, [apiKeyConfigured, credentials, ready]);
 
+  // 启动后先铺上一次成功结果（不额外发请求），真正的刷新仍由页面的 refresh* 触发。
   useEffect(() => {
-    profileRef.current = profile;
-  }, [profile]);
+    if (!ready) return;
+    let alive = true;
+    (async () => {
+      const saved = await readLocalSnapshot(NEWS_SNAPSHOT_FILE, isSavedNewsSnapshot);
+      if (!alive || !saved || newsCache.current) return;
+      newsCache.current = { at: saved.savedAt, items: saved.data.announcements, hasMore: saved.data.newsHasMore, page: saved.data.newsPage };
+      setAnnouncements(saved.data.announcements);
+      setNewsPage(saved.data.newsPage);
+      setNewsHasMore(saved.data.newsHasMore);
+    })().catch(() => undefined);
+    return () => { alive = false; };
+  }, [ready]);
+
   useEffect(() => {
-    if (loggedIn && uid) void refreshProfile(true);
-  }, [loggedIn, uid, refreshProfile]);
+    if (!ready) return;
+    let alive = true;
+    (async () => {
+      const saved = await readLocalSnapshot(ACTIVITIES_SNAPSHOT_FILE, Array.isArray as (value: unknown) => value is ActivityItem[]);
+      if (!alive || !saved || activitiesCache.current) return;
+      activitiesCache.current = { at: saved.savedAt, items: saved.data };
+      setActivities(saved.data);
+    })().catch(() => undefined);
+    return () => { alive = false; };
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready || !uid || !homeAllowed) return;
+    let alive = true;
+    (async () => {
+      const saved = await readLocalSnapshot(homeSnapshotFile(uid), isSavedHomeResult);
+      if (!alive || !saved || saved.data.uid !== uid) return;
+      setHomeResult((previous) => previous?.uid === uid ? previous : saved.data);
+    })().catch(() => undefined);
+    return () => { alive = false; };
+  }, [ready, uid, homeAllowed]);
 
   const accountValue = useMemo<AccountContextValue>(() => ({
     ready,
@@ -937,10 +874,12 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     merchant,
     merchantBusy,
     merchantError,
+    merchantSettled,
     refreshMerchant,
     eggBusy,
     eggError,
     eggProgress,
+    eggProgressRatio,
     queryEgg,
     queryEggSizeGuide,
     breedBusy,
@@ -948,7 +887,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     breedProgress,
     queryBreed,
   }), [
-    merchant, merchantBusy, merchantError, refreshMerchant, eggBusy, eggError, eggProgress, queryEgg, queryEggSizeGuide, breedBusy, breedError, breedProgress, queryBreed,
+    merchant, merchantBusy, merchantError, merchantSettled, refreshMerchant, eggBusy, eggError, eggProgress, eggProgressRatio, queryEgg, queryEggSizeGuide, breedBusy, breedError, breedProgress, queryBreed,
   ]);
 
   const eggResultsValue = useMemo<EggResultsContextValue>(() => ({ eggResult, eggBusy, eggError }), [eggResult, eggBusy, eggError]);
@@ -966,7 +905,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     return queryPlayerProfile(auth, targetUid.trim());
   }, [credentials]);
 
-  const profileValue = useMemo<ProfileContextValue>(() => ({ profile, profileBusy, profileError, refreshProfile, lookupProfile }), [profile, profileBusy, profileError, refreshProfile, lookupProfile]);
+  const profileValue = useMemo<ProfileContextValue>(() => ({ lookupProfile }), [lookupProfile]);
 
   const newsValue = useMemo<NewsContextValue>(() => ({
     announcements,
@@ -1012,9 +951,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
             <EggHistoryContext.Provider value={eggHistoryValue}>
             <EggBreedResultsContext.Provider value={eggBreedResultsValue}>
               <ProfileContext.Provider value={profileValue}>
-                <CollectionContext.Provider value={{ collection, collectionKind, collectionBusy, collectionError, loadCollection }}>
                 {children}
-                </CollectionContext.Provider>
               </ProfileContext.Provider>
             </EggBreedResultsContext.Provider>
             </EggHistoryContext.Provider>
@@ -1045,12 +982,6 @@ export function useHomeData() {
 export function useProfileData() {
   const context = useContext(ProfileContext);
   if (!context) throw new Error('useProfileData must be used inside AppProvider.');
-  return context;
-}
-
-export function useCollectionData() {
-  const context = useContext(CollectionContext);
-  if (!context) throw new Error('useCollectionData must be used inside AppProvider.');
   return context;
 }
 

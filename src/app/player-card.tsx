@@ -5,21 +5,31 @@ import { useLocalSearchParams } from 'expo-router';
 import { ActionButton, Chip, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { ChevronDown } from '../components/icons';
+import { useLocalProfile } from '../hooks/useLocalProfile';
+import type { PlayerProfile } from '../rocom';
 import { useHomeData, useProfileData } from '../context/AppContext';
 import { fetchRanking, RankingPlayer, RankingSnapshot, RankingType } from '../player-rankings';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
+import { readLocalSnapshot, writeLocalSnapshot } from '../local-snapshot';
 
 const RANK_LIMIT = 50;
+const rankingSnapshotFile = (uid: string, type: RankingType) => `last-ranking-v1-${uid || 'me'}-${type}.json`;
+const isSavedRanking = (type: RankingType) => (value: unknown): value is RankingSnapshot => {
+  if (!value || typeof value !== 'object') return false;
+  const saved = value as { type?: unknown; items?: unknown; current?: unknown };
+  return saved.type === type && Array.isArray(saved.items) && (saved.current === null || typeof saved.current === 'object');
+};
 
 export default function PlayerCardScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { uid } = useHomeData();
-  const { profile, refreshProfile, lookupProfile } = useProfileData();
+  const { lookupProfile } = useProfileData();
+  const { profile, loading, error } = useLocalProfile();
   const params = useLocalSearchParams<{ uid?: string }>();
   const [draft, setDraft] = useState(typeof params.uid === 'string' ? params.uid : '');
-  const [queried, setQueried] = useState<typeof profile>(null);
+  const [queried, setQueried] = useState<PlayerProfile | null>(null);
   const [cardExpanded, setCardExpanded] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState('');
@@ -28,13 +38,19 @@ export default function PlayerCardScreen() {
   const [rankBusy, setRankBusy] = useState(false);
   const [rankError, setRankError] = useState('');
 
-  const card = queried ?? profile;
+  const card: PlayerProfile | null = queried ?? (profile && {
+    ...profile,
+    avatarUrl: profile.avatarId ? `https://wegame.shallow.ink/api/v1/resources/wiki/assets/profile/avatar/${profile.avatarId}.png` : undefined,
+    fetchedAt: profile.capturedAt * 1000,
+  });
 
   const loadRanking = useCallback(async (type: RankingType) => {
     setRankBusy(true);
     setRankError('');
     try {
-      setSnapshot(await fetchRanking(type, uid, RANK_LIMIT));
+      const next = await fetchRanking(type, uid, RANK_LIMIT);
+      setSnapshot(next);
+      void writeLocalSnapshot(rankingSnapshotFile(uid, type), next);
     } catch (error) {
       setSnapshot(null);
       setRankError(error instanceof Error ? `排行榜加载失败：${error.message}` : '排行榜加载失败。');
@@ -44,15 +60,19 @@ export default function PlayerCardScreen() {
   }, [uid]);
 
   useEffect(() => {
-    const timer = setTimeout(() => void loadRanking(tab), 0);
-    return () => clearTimeout(timer);
-  }, [loadRanking, tab]);
-
-  useEffect(() => {
-    if (!uid || profile) return;
-    const timer = setTimeout(() => void refreshProfile(), 0);
-    return () => clearTimeout(timer);
-  }, [profile, refreshProfile, uid]);
+    let alive = true;
+    const timer = setTimeout(() => {
+      void (async () => {
+        // 先铺上一次的榜单，再在后台刷新（stale-while-revalidate）。
+        if (uid) {
+          const saved = await readLocalSnapshot(rankingSnapshotFile(uid, tab), isSavedRanking(tab));
+          if (alive && saved) setSnapshot(saved.data);
+        }
+        if (alive) await loadRanking(tab);
+      })().catch(() => undefined);
+    }, 0);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [loadRanking, tab, uid]);
 
   const submitLookup = async () => {
     const target = draft.trim();
@@ -99,7 +119,7 @@ export default function PlayerCardScreen() {
 
           <Panel style={styles.cardPanel}>
             <SectionTitle
-              title={queried ? '查询结果' : '我的名片'}
+              title={queried ? '查询结果' : '本地名片'}
               detail={card ? `UID ${card.uid}` : undefined}
               action={card ? (
                 <Pressable
@@ -144,7 +164,7 @@ export default function PlayerCardScreen() {
                 </>
               ) : null
             ) : (
-              <Text style={styles.placeholder}>{uid ? '正在读取名片…' : '先在「我的」页绑定游戏 UID，或在上方输入 UID 查询。'}</Text>
+              <Text style={styles.placeholder}>{loading ? '正在读取名片…' : error || '在「我的」导入抓包，或在上方输入 UID 在线查询。'}</Text>
             )}
           </Panel>
 
@@ -188,11 +208,11 @@ export default function PlayerCardScreen() {
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   flex: { flex: 1 },
-  content: { paddingHorizontal: 12, paddingTop: 10, gap: 10 },
+  content: { paddingHorizontal: 12, paddingTop: 4, gap: 8 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { flex: 1, height: 42, borderRadius: radius.md, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, paddingHorizontal: 12, color: t.colors.ink, fontSize: font.body },
-  error: { color: '#C0392B', fontSize: font.label, lineHeight: 17 },
-  cardPanel: { padding: 12 },
+  error: { color: t.colors.red, fontSize: font.label, lineHeight: 17 },
+  cardPanel: { padding: 12, backgroundColor: t.colors.primaryPale, borderColor: t.colors.primaryBorder },
   cardSummary: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
   avatar: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: t.colors.surfaceMuted },
   avatarFallback: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
@@ -204,13 +224,13 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   headerChevron: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surfaceMuted },
   headerChevronPressed: { opacity: 0.7 },
   chevronOpen: { transform: [{ rotate: '180deg' }] },
-  statRow: { flexDirection: 'row', marginTop: 10, backgroundColor: t.colors.surfaceMuted, borderRadius: radius.md, paddingVertical: 8 },
+  statRow: { flexDirection: 'row', marginTop: 10, backgroundColor: t.colors.card, borderRadius: radius.md, paddingVertical: 8 },
   statCell: { flex: 1, alignItems: 'center', gap: 2 },
   statValue: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900', fontVariant: ['tabular-nums'] },
   statLabel: { color: t.colors.muted, fontSize: font.caption },
   notice: { color: t.colors.muted, fontSize: font.caption, lineHeight: 16, marginTop: 6 },
   placeholder: { color: t.colors.muted, fontSize: font.label, lineHeight: 19, paddingVertical: 8 },
-  rankPanel: { padding: 14 },
+  rankPanel: { padding: 11 },
   rankTabs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 4 },
   myRank: { marginLeft: 'auto', color: t.colors.primaryDark, fontSize: font.label, fontWeight: '800', fontVariant: ['tabular-nums'] },
   myRankMuted: { marginLeft: 'auto', color: t.colors.subtle, fontSize: font.caption },

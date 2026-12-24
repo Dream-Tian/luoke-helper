@@ -44,8 +44,7 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
 
   return (
     <Panel style={styles.panel}>
-      <SectionTitle title="查可繁殖精灵" />
-      <Text style={styles.subheading}>输入精灵名称，查看同蛋组的精灵</Text>
+      <SectionTitle title="选择精灵" detail="查找同蛋组精灵" />
       <TextInput
         value={name}
         onChangeText={setName}
@@ -53,7 +52,7 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
         style={[styles.input, nameFocused && styles.inputFocused]}
         onFocus={() => setNameFocused(true)}
         onBlur={() => setNameFocused(false)}
-        placeholder="例如 布鲁斯"
+        placeholder="输入精灵名称，如布鲁斯"
         placeholderTextColor={colors.subtle}
         returnKeyType="search"
         onSubmitEditing={() => void submit()}
@@ -77,14 +76,13 @@ export function BreedQueryPanel({ initialName, initialGender, onSuccess }: { ini
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  panel: { padding: 14 },
-  subheading: { color: t.colors.muted, fontSize: font.label, marginTop: 4 },
-  input: { minHeight: 44, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.sm, backgroundColor: t.colors.surface, paddingHorizontal: 11, color: t.colors.ink, fontSize: font.subtitle, fontWeight: '700', marginTop: 12, marginBottom: 10 },
+  panel: { padding: 12 },
+  input: { minHeight: 42, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.sm, backgroundColor: t.colors.surface, paddingHorizontal: 11, color: t.colors.ink, fontSize: font.subtitle, fontWeight: '700', marginTop: 8, marginBottom: 10 },
   inputFocused: { borderColor: t.colors.primary, backgroundColor: t.colors.card },
   genderLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
   genderLabel: { color: t.colors.inkSoft, fontSize: font.label, fontWeight: '800' },
   genderRow: { flexDirection: 'row', gap: 6 },
-  genderChip: { width: 38, height: 32, borderRadius: radius.sm, backgroundColor: t.colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
+  genderChip: { width: 48, height: 34, borderRadius: radius.sm, backgroundColor: t.colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
   genderMaleActive: { backgroundColor: t.colors.primarySoft, borderWidth: 1, borderColor: t.colors.primaryBorder },
   genderFemaleActive: { backgroundColor: t.colors.roseSoft, borderWidth: 1, borderColor: t.colors.roseBorder },
   errorText: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: -3, marginBottom: 8 },

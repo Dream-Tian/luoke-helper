@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Chip, Page, PageHeader, Panel } from '../components/ui';
+import { CollectionTabs } from '../components/CollectionHeader';
+import { Page, PageHeader, Panel } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { useNewsData } from '../context/AppContext';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
@@ -195,6 +196,7 @@ export default function NewsScreen() {
     activities, activitiesBusy, activitiesError, refreshActivities,
   } = useNewsData();
   const [tab, setTab] = useState<Tab>('news');
+  const [loadingMore, setLoadingMore] = useState(false);
   const opening = Boolean(detail || detailBusy || detailError);
   const now = useNow(tab === 'activities' && !opening);
   const prevNewsCount = useRef(0);
@@ -222,18 +224,25 @@ export default function NewsScreen() {
 
   const refreshing = tab === 'news' ? newsBusy : activitiesBusy;
   const onRefresh = () => { void (tab === 'news' ? refreshNews(true) : refreshActivities(true)); };
+  const onLoadMore = async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try { await loadMoreNews(); } finally { setLoadingMore(false); }
+  };
 
   return (
     <Page>
       <PageHeader title="公告与活动" back />
       <View style={styles.tabs}>
-        <Chip label={`公告${announcements.length ? ` ${announcements.length}` : ''}`} selected={tab === 'news'} onPress={() => setTab('news')} />
-        <Chip label={`活动${activities.length ? ` ${activities.length}` : ''}`} selected={tab === 'activities'} onPress={() => setTab('activities')} />
+        <CollectionTabs<Tab> value={tab} onChange={setTab} accent={colors.primaryDark} options={[
+          { key: 'news', label: announcements.length ? `公告 ${announcements.length}` : '公告' },
+          { key: 'activities', label: activities.length ? `活动 ${activities.length}` : '活动' },
+        ]} />
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />}>
 
         {tab === 'news' ? (
           opening ? <AnnouncementDetailView now={now} /> : <>
@@ -249,9 +258,9 @@ export default function NewsScreen() {
                 ))}
               </Panel>
             ) : null}
-            {newsHasMore ? (
-              <Pressable accessibilityRole="button" disabled={newsBusy} onPress={() => void loadMoreNews()} style={styles.moreButton}>
-                <Text style={styles.moreText}>{newsBusy ? '加载中…' : '加载更多公告'}</Text>
+            {loadingMore ? <NewsSkeletonList /> : newsHasMore ? (
+              <Pressable accessibilityRole="button" disabled={newsBusy} onPress={() => void onLoadMore()} style={styles.moreButton}>
+                <Text style={styles.moreText}>加载更多公告</Text>
               </Pressable>
             ) : null}
             <Text style={styles.footNote}>公告内容来自游戏官方社区（RoCom 接口），仅供查询参考。</Text>
@@ -275,7 +284,7 @@ export default function NewsScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  tabs: { flexDirection: 'row', justifyContent: 'flex-end', gap: 7, paddingHorizontal: 12, paddingBottom: 8 },
+  tabs: { paddingHorizontal: 12, paddingBottom: 8 },
   content: { paddingHorizontal: 12, paddingBottom: 26, gap: 9 },
   listPanel: { padding: 0, overflow: 'hidden' },
   rowDivider: { borderTopWidth: 1, borderTopColor: t.colors.lineSoft },
@@ -290,8 +299,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   newsTitleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
   stickyTag: { overflow: 'hidden', color: '#fff', backgroundColor: t.colors.red, fontSize: font.caption, fontWeight: '800', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 5 },
   newsTitle: { flex: 1, color: t.colors.ink, fontSize: font.body, fontWeight: '800', lineHeight: 18 },
-  newsSummary: { color: t.colors.muted, fontSize: font.caption, lineHeight: 15, marginTop: 4 },
-  newsMeta: { color: t.colors.subtle, fontSize: font.caption, marginTop: 5 },
+  newsSummary: { color: t.colors.muted, fontSize: font.label, lineHeight: 15, marginTop: 4 },
+  newsMeta: { color: t.colors.muted, fontSize: font.caption, marginTop: 5 },
   moreButton: { minHeight: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.primaryPale },
   moreText: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '800' },
   footNote: { color: t.colors.subtle, fontSize: font.caption, lineHeight: 14, textAlign: 'center', paddingHorizontal: 8 },

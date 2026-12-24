@@ -1,19 +1,41 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
-import { BellIcon, BreedIcon, EggGlyph, GlassIcon, HistoryIcon, NewsIcon, PlayerCardIcon, RefreshIcon, ShinyEggIcon, SizeIcon, TicketIcon } from '../../components/icons';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Page } from '../../components/ui';
+import { BellIcon, RefreshIcon } from '../../components/icons';
 import { useDashboardData } from '../../context/AppContext';
 import { useMerchantAlert } from '../../context/MerchantAlertContext';
 import { MerchantGood } from '../../rocom';
 import { matchWatchedGoods } from '../../merchant-alert';
 import { isMerchantClosed } from '../../merchant';
-import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
+import { collectionColors as palette, font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
 import { EntranceView, PressableScale, Skeleton, beginEntrance } from '../../components/motion';
 
-const FEATURE_TILE_WIDTH = 46;
-const FEATURE_GAP = 14;
+const scenes = require('../../../assets/dashboard/scenes.png');
+const shortcuts = [
+  { label: '查蛋鉴定', route: '/egg-query' },
+  { label: '家园信息', route: '/home' },
+] as const;
+const features = [
+  { label: '异色蛋收集', route: '/shiny-eggs', icon: require('../../../assets/shiny-eggs/3029.png') },
+  { label: '炫彩统计', route: '/glass-stats', icon: require('../../../assets/dashboard/310050.png') },
+  { label: '可繁殖查询', route: '/breed-results', icon: require('../../../assets/dashboard/102103.png') },
+  { label: '蛋体型', route: '/size-guide', icon: require('../../../assets/medals/huge.png') },
+  { label: '玩家名片', route: '/player-card', icon: require('../../../assets/dashboard/106006.png') },
+  { label: '公告活动', route: '/news', icon: require('../../../assets/dashboard/162004.png') },
+  { label: '兑换码', route: '/redeem-codes', icon: require('../../../assets/dashboard/310057.png') },
+  { label: '商人记录', route: '/merchant-history', icon: require('../../../assets/dashboard/100255.png') },
+] as const;
+
+const goodIcons: Record<string, number> = {
+  国王球: require('../../../assets/dashboard/100255.png'),
+  棱镜球: require('../../../assets/dashboard/100286.png'),
+  炫彩精灵蛋: require('../../../assets/dashboard/310050.png'),
+  炫彩蛋: require('../../../assets/dashboard/310050.png'),
+  随机异色蛋礼包: require('../../../assets/dashboard/100011.png'),
+};
 
 function countdownToMerchant(now: number, nextRefreshAt?: number): { label: string; time: string } {
   if (nextRefreshAt && nextRefreshAt > now) {
@@ -80,12 +102,15 @@ function MerchantItemCard({ item, index, big }: { item: MerchantGood; index: num
   const styles = useThemedStyles(makeStyles);
   const [failedImage, setFailedImage] = useState<string>();
   // 与远行商人提醒共用同一套稀有商品匹配（含「炫彩精灵蛋」等带后缀的名字）。
+  const bundledIcon = goodIcons[item.name];
   const highlighted = matchWatchedGoods([item]).keywords.length > 0;
   return (
     <EntranceView delay={Math.min(index, 8) * 45} dy={8}>
       <View style={[styles.merchantItem, big && styles.merchantItemBig, highlighted && styles.merchantItemHighlight]}>
         <View style={[styles.merchantImageBox, big && styles.merchantImageBoxBig]}>
-          {item.image && item.image !== failedImage ? (
+          {bundledIcon ? (
+            <Image source={bundledIcon} resizeMode="contain" style={[styles.merchantImage, big && styles.merchantImageBig]} />
+          ) : item.image && item.image !== failedImage ? (
             <CachedImage source={{ uri: item.image }} style={[styles.merchantImage, big && styles.merchantImageBig]} onError={() => setFailedImage(item.image)} />
           ) : (
             <Text style={styles.merchantFallback}>✦</Text>
@@ -116,47 +141,24 @@ function MerchantSkeletonRow({ big }: { big: boolean }) {
 }
 
 // 功能入口沿用之前的图标样式：柔和彩色底 + 彩色图形（用户偏好），紧凑左对齐排布。
-function FeatureTile({ label, onPress, tile, children }: { label: string; onPress: () => void; tile?: 'mint' | 'lilac' | 'cream'; children: React.ReactNode }) {
+function DashboardHeading({ title }: { title: string }) {
   const styles = useThemedStyles(makeStyles);
-  return (
-    <PressableScale style={styles.featureTile} accessibilityRole="button" accessibilityLabel={`打开${label}`} onPress={onPress}>
-      <View style={[styles.featureIcon, tile === 'mint' && styles.featureIconMint, tile === 'lilac' && styles.featureIconLilac, tile === 'cream' && styles.featureIconCream]}>
-        {children}
-      </View>
-      <Text numberOfLines={1} style={styles.featureLabel}>{label}</Text>
-    </PressableScale>
-  );
+  return <View style={styles.heading}>
+    <View style={styles.marker} />
+    <Text accessibilityRole="header" style={styles.headingText}>{title}</Text>
+  </View>;
 }
 
 export default function DashboardScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
+  const surface = dark ? colors.surface : palette.paper;
   const {
-    merchant, merchantBusy, merchantError, refreshMerchant,
+    merchant, merchantBusy, merchantError, merchantSettled, refreshMerchant,
   } = useDashboardData();
   const { settings: alertSettings } = useMerchantAlert();
   const merchantClosed = isMerchantClosed();
   const goodsCount = merchant?.goods.length ?? 0;
-  const { width: windowWidth } = useWindowDimensions();
-  const featureContentWidth = Math.max(0, windowWidth - 48);
-  const featureColumns = Math.max(1, Math.floor((featureContentWidth + FEATURE_GAP) / (FEATURE_TILE_WIDTH + FEATURE_GAP)));
-  const featureRowWidth = featureColumns * FEATURE_TILE_WIDTH + (featureColumns - 1) * FEATURE_GAP;
-  const featureOffset = Math.max(0, (featureContentWidth - featureRowWidth) / 2);
-  const featureItems = [
-    { label: '家园信息', onPress: () => router.push('/home'), icon: <HomeFeatureIcon size={26} /> },
-    { label: '玩家名片', tile: 'mint' as const, onPress: () => router.push('/player-card'), icon: <PlayerCardIcon size={26} /> },
-    { label: '可繁殖查询', tile: 'mint' as const, onPress: () => router.push('/breed-results'), icon: <BreedIcon size={26} /> },
-    { label: '蛋体型', tile: 'cream' as const, onPress: () => router.push('/size-guide'), icon: <SizeIcon size={26} /> },
-    { label: '查蛋鉴定', tile: 'mint' as const, onPress: () => router.push('/egg-query'), icon: <EggGlyph size={26} /> },
-    { label: '异色蛋收集', onPress: () => router.push('/shiny-eggs'), icon: <ShinyEggIcon size={26} /> },
-    { label: '炫彩统计', tile: 'cream' as const, onPress: () => router.push('/glass-stats'), icon: <GlassIcon size={26} /> },
-    { label: '公告活动', tile: 'lilac' as const, onPress: () => router.push('/news'), icon: <NewsIcon size={26} /> },
-    { label: '兑换码', tile: 'cream' as const, onPress: () => router.push('/redeem-codes'), icon: <TicketIcon size={26} /> },
-  ];
-  const featureRows = [];
-  for (let index = 0; index < featureItems.length; index += featureColumns) {
-    featureRows.push(featureItems.slice(index, index + featureColumns));
-  }
   const bigGoods = goodsCount > 0 && goodsCount <= 4;
   const watchedGoods = matchWatchedGoods(merchant?.goods).keywords.length > 0;
   const prevGoodsCount = useRef(0);
@@ -169,98 +171,121 @@ export default function DashboardScreen() {
 
   return (
     <Page>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <PageHeader title="洛克助手" />
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <Panel variant="hero" style={styles.merchantPanel}>
-            <View style={styles.merchantHeading}>
-              <View style={styles.merchantTitleLine}>
-                <Text style={styles.merchantTitle}>远行商人</Text>
-                <View style={[styles.openPill, merchant?.isOpen && styles.openPillOn]}>
-                  <View style={[styles.openDot, merchant?.isOpen && styles.openDotOn]} />
-                  <Text style={[styles.openText, merchant?.isOpen && !merchantClosed && styles.openTextOn]}>{merchantClosed ? '休息中' : merchant?.isOpen ? '营业中' : merchantBusy ? '查询中' : '营业状态未知'}</Text>
-                </View>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={merchantBusy} onRefresh={() => void refreshMerchant(true)} tintColor={colors.primary} colors={[colors.primary]} />}>
+        <View style={styles.hero}>
+          <Image accessible={false} source={scenes} resizeMode="stretch" style={styles.heroArt} />
+          <View pointerEvents="none" style={styles.fade}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id="shopFade" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <Stop offset="0%" stopColor={surface} stopOpacity={0} />
+                  <Stop offset="70%" stopColor={surface} stopOpacity={0.88} />
+                  <Stop offset="100%" stopColor={surface} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#shopFade)" />
+            </Svg>
+          </View>
+          <Text accessibilityRole="header" style={styles.appTitle}>洛克助手</Text>
+        </View>
+        <View style={styles.merchantPanel}>
+          <View style={styles.merchantHeading}>
+            <View style={styles.merchantTitleLine}>
+              <Text style={styles.merchantTitle}>远行商人</Text>
+              <View style={[styles.openPill, merchant?.isOpen && styles.openPillOn]}>
+                <View style={[styles.openDot, merchant?.isOpen && styles.openDotOn]} />
+                <Text style={[styles.openText, merchant?.isOpen && !merchantClosed && styles.openTextOn]}>{merchantClosed ? '休息中' : merchant?.isOpen ? '营业中' : merchantBusy ? '查询中' : '营业状态未知'}</Text>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="查看远行商人记录与上架统计"
-                onPress={() => router.push('/merchant-history')}
-                style={styles.bellButton}>
-                <HistoryIcon size={17} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={alertSettings.enabled ? '远行商人提醒已开启，打开提醒设置' : '打开远行商人提醒设置'}
-                onPress={() => router.push('/settings')}
-                style={styles.bellButton}>
-                <BellIcon size={17} color={watchedGoods ? colors.goldDark : alertSettings.enabled ? colors.primaryDark : colors.muted} />
-                {watchedGoods && alertSettings.enabled ? <View style={styles.bellDot} /> : null}
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="刷新远行商人商品"
-                onPress={() => void refreshMerchant(true)}
-                disabled={merchantBusy || merchantClosed}
-                accessibilityState={{ disabled: merchantBusy || merchantClosed }}
-                style={styles.refreshButton}>
-                {merchantBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <RefreshIcon size={17} />}
-              </Pressable>
             </View>
-            {merchantClosed ? (
-              <View style={styles.merchantEmpty}>
-                <Text style={styles.mutedText}>远行商人休息中，每天 08:00 开市。</Text>
-              </View>
-            ) : goodsCount ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.goodsList}>
-                {merchant!.goods.map((item, index) => <MerchantItemCard key={`${item.category}-${item.name}-${index}`} item={item} index={index} big={bigGoods} />)}
-              </ScrollView>
-            ) : merchantBusy ? (
-              <MerchantSkeletonRow big />
-            ) : merchantError ? (
-              <View style={styles.merchantEmpty}>
-                <Text style={styles.mutedText}>{merchantError}</Text>
-                <Pressable onPress={() => void refreshMerchant(true)}><Text style={styles.retryText}>重试</Text></Pressable>
-              </View>
-            ) : (
-              <View style={styles.merchantEmpty}>
-                <Text style={styles.mutedText}>当前没有可展示的在售商品</Text>
-              </View>
-            )}
-            {goodsCount && merchantError ? <Text style={styles.mutedText}>{merchantError}</Text> : null}
-            <MerchantFooter
-              nextRefreshAt={merchantClosed ? undefined : merchant?.nextRefreshAt}
-              updatedAt={merchant?.updatedAt}
-              fetchedAt={merchant?.fetchedAt}
-            />
-          </Panel>
-
-          <Panel style={styles.featuresPanel}>
-            <SectionTitle title="更多功能" />
-            <View style={styles.featureGrid}>
-              {featureRows.map((row, rowIndex) => (
-                <View key={`feature-row-${rowIndex}`} style={[styles.featureRow, { marginLeft: featureOffset }]}>
-                  {row.map((item) => (
-                    <FeatureTile key={item.label} label={item.label} tile={item.tile} onPress={item.onPress}>{item.icon}</FeatureTile>
-                  ))}
-                </View>
-              ))}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={alertSettings.enabled ? '远行商人提醒已开启，打开提醒设置' : '打开远行商人提醒设置'}
+              onPress={() => router.push('/settings')}
+              style={styles.bellButton}>
+              <BellIcon size={17} color={watchedGoods ? colors.goldDark : alertSettings.enabled ? colors.primaryDark : colors.muted} />
+              {watchedGoods && alertSettings.enabled ? <View style={styles.bellDot} /> : null}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="刷新远行商人商品"
+              onPress={() => void refreshMerchant(true)}
+              disabled={merchantBusy || merchantClosed}
+              accessibilityState={{ disabled: merchantBusy || merchantClosed }}
+              style={styles.refreshButton}>
+              {merchantBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <RefreshIcon size={17} />}
+            </Pressable>
+          </View>
+          {merchantClosed ? (
+            <View style={styles.merchantEmpty}>
+              <Text style={styles.mutedText}>远行商人休息中，每天 08:00 开市。</Text>
             </View>
-          </Panel>
+          ) : goodsCount ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.goodsList}>
+              {merchant!.goods.map((item, index) => <MerchantItemCard key={`${item.category}-${item.name}-${index}`} item={item} index={index} big={bigGoods} />)}
+            </ScrollView>
+          ) : merchantBusy || !merchantSettled ? (
+            <MerchantSkeletonRow big />
+          ) : merchantError ? (
+            <View style={styles.merchantEmpty}>
+              <Text style={styles.mutedText}>{merchantError}</Text>
+              <Pressable onPress={() => void refreshMerchant(true)}><Text style={styles.retryText}>重试</Text></Pressable>
+            </View>
+          ) : (
+            <View style={styles.merchantEmpty}>
+              <Text style={styles.mutedText}>当前没有可展示的在售商品</Text>
+            </View>
+          )}
+          {goodsCount && merchantError ? <Text style={styles.mutedText}>{merchantError}</Text> : null}
+          <MerchantFooter
+            nextRefreshAt={merchantClosed ? undefined : merchant?.nextRefreshAt}
+            updatedAt={merchant?.updatedAt}
+            fetchedAt={merchant?.fetchedAt}
+          />
+        </View>
 
-
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <DashboardHeading title="精灵工具" />
+        <View style={styles.shortcuts}>
+          {shortcuts.map(({ label, route }, index) => (
+            <PressableScale key={route} outerStyle={styles.shortcutSlot} style={styles.shortcut}
+              accessibilityRole="button" accessibilityLabel={`打开${label}`} onPress={() => router.push(route)}>
+              <Image accessible={false} source={scenes} resizeMode="stretch"
+                style={[styles.shortcutArt, index === 1 ? styles.rightArt : styles.meadow]} />
+              {route === '/egg-query' && <>
+                <Image accessible={false} source={require('../../../assets/shiny-eggs/3382.png')} resizeMode="contain" style={styles.backEgg} />
+                <Image accessible={false} source={require('../../../assets/shiny-eggs/3011.png')} resizeMode="contain" style={styles.frontEgg} />
+              </>}
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.shortcutLabel}>{label}</Text>
+            </PressableScale>
+          ))}
+        </View>
+        <DashboardHeading title="收藏与查询" />
+        <View style={styles.featureGrid}>
+          {features.map(({ label, route, icon }) => (
+            <PressableScale key={route} outerStyle={styles.featureSlot} style={styles.featureTile}
+              accessibilityRole="button" accessibilityLabel={`打开${label}`} onPress={() => router.push(route)}>
+              <View style={styles.featureFrame}>
+                <Image accessible={false} source={icon} resizeMode="contain" style={styles.featureIcon} />
+              </View>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.featureLabel}>{label}</Text>
+            </PressableScale>
+          ))}
+        </View>
+      </ScrollView>
     </Page>
   );
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  flex: { flex: 1 },
-  scrollContent: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 12, gap: 10 },
-  merchantPanel: { padding: 12, borderRadius: radius.lg },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 12, paddingBottom: 18, backgroundColor: t.dark ? t.colors.surface : palette.paper },
+  // 上半张为商人街景，下半张左右分别为查蛋和家园。
+  hero: { marginHorizontal: -12, aspectRatio: 3.7, maxHeight: 190, overflow: 'hidden', justifyContent: 'center' },
+  heroArt: { position: 'absolute', width: '100%', height: '202%', top: 0, opacity: t.dark ? 0.5 : 1 },
+  fade: { position: 'absolute', bottom: 0, width: '100%', height: '44%' },
+  appTitle: { marginLeft: 14, marginBottom: 18, fontSize: 24, fontWeight: '900', color: t.dark ? palette.white : palette.glassInk },
+  merchantPanel: { marginTop: -12, paddingHorizontal: 2, paddingBottom: 5, borderBottomColor: t.colors.line, borderBottomWidth: StyleSheet.hairlineWidth },
   merchantHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 },
   merchantTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   merchantTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
@@ -270,34 +295,47 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   openDotOn: { backgroundColor: t.colors.green },
   openText: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
   openTextOn: { color: t.colors.greenDark, fontWeight: '800' },
-  refreshButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
-  bellButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line, alignItems: 'center', justifyContent: 'center', marginLeft: 7 },
+  refreshButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginLeft: 3 },
+  bellButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginLeft: 3 },
   bellDot: { position: 'absolute', top: 5, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: t.colors.gold },
-  goodsList: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
-  merchantSkeleton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingTop: 8, paddingBottom: 5 },
-  merchantItem: { width: 44, minHeight: 45, borderRadius: radius.sm, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5 },
-  merchantItemBig: { width: 57, minHeight: 56 },
-  merchantItemHighlight: { backgroundColor: t.colors.cream, borderWidth: 1.5, borderColor: t.colors.gold },
-  merchantImageBox: { width: 21, height: 21, alignItems: 'center', justifyContent: 'center' },
-  merchantImageBoxBig: { width: 30, height: 30 },
-  merchantImage: { width: 20, height: 20 },
-  merchantImageBig: { width: 28, height: 28 },
+  goodsList: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingVertical: 4 },
+  merchantSkeleton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingVertical: 4 },
+  merchantItem: { width: 52, minHeight: 48, borderRadius: radius.sm, backgroundColor: 'transparent', borderWidth: 1, borderColor: t.colors.cardGlassBorder, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, paddingVertical: 1 },
+  merchantItemBig: { width: 66, minHeight: 54 },
+  merchantItemHighlight: { borderWidth: 1.5, borderColor: t.colors.gold },
+  merchantImageBox: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
+  merchantImageBoxBig: { width: 26, height: 26 },
+  merchantImage: { width: 22, height: 22 },
+  merchantImageBig: { width: 26, height: 26 },
   merchantFallback: { color: t.colors.primary, fontSize: 15 },
-  merchantItemName: { color: t.colors.ink, fontSize: font.caption - 1, lineHeight: 12, fontWeight: '700', textAlign: 'center', marginTop: 3 },
+  merchantItemName: { color: t.colors.ink, fontSize: 12, lineHeight: 15, fontWeight: '700', textAlign: 'center', marginTop: 3 },
   merchantItemNameHighlight: { color: t.colors.goldDark },
-  merchantEmpty: { minHeight: 66, gap: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15 },
+  merchantEmpty: { minHeight: 44, gap: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 15 },
   mutedText: { color: t.colors.muted, fontSize: font.label, textAlign: 'center', lineHeight: 16 },
   retryText: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '800', padding: 3 },
-  merchantFoot: { borderTopWidth: 1, borderTopColor: t.colors.line, paddingTop: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 5 },
-  countdownPill: { overflow: 'hidden', borderRadius: radius.pill, color: t.colors.primaryDark, backgroundColor: t.colors.primarySoft, paddingHorizontal: 9, paddingVertical: 4, fontSize: font.caption, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  updateText: { color: t.colors.subtle, fontSize: font.caption, flex: 1, textAlign: 'right' },
-  featuresPanel: { padding: 12 },
-  featureGrid: { marginTop: 8, gap: 10 },
-  featureRow: { flexDirection: 'row', columnGap: FEATURE_GAP },
-  featureTile: { width: FEATURE_TILE_WIDTH, alignItems: 'center', minHeight: 54 },
-  featureIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: t.colors.tileBlue, borderWidth: 1, borderColor: t.colors.tileBlueBorder, alignItems: 'center', justifyContent: 'center' },
-  featureIconMint: { backgroundColor: t.colors.mint, borderColor: t.colors.mintBorder },
-  featureIconLilac: { backgroundColor: t.colors.lilac, borderColor: t.colors.lilacBorder },
-  featureIconCream: { backgroundColor: t.colors.cream, borderColor: t.colors.goldBorder },
-  featureLabel: { color: t.colors.ink, fontSize: 9, fontWeight: '800', marginTop: 4, textAlign: 'center' },
+  merchantFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 2 },
+  countdownPill: { overflow: 'hidden', borderRadius: radius.pill, color: t.dark ? palette.eggLight : palette.eggAccent, paddingVertical: 3, fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  updateText: { color: t.colors.muted, fontSize: font.caption, flex: 1, textAlign: 'right' },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 10, marginBottom: 5 },
+  marker: { width: 4, height: 16, borderRadius: 2, backgroundColor: t.dark ? palette.eggLight : palette.jade },
+  headingText: { color: t.colors.ink, fontSize: 16, fontWeight: '900' },
+  shortcuts: { flexDirection: 'row', gap: 10 },
+  shortcutSlot: { flex: 1 },
+  shortcut: { aspectRatio: 2.5, maxHeight: 106, borderRadius: 11, justifyContent: 'center', overflow: 'hidden' },
+  shortcutArt: { position: 'absolute', width: '201%', height: '235%', bottom: 0, left: 0, opacity: t.dark ? 0.65 : 1 },
+  rightArt: { left: '-101%' },
+  // 只取左侧草地作为背景，蛋的形状和花纹使用图鉴原图。
+  meadow: { width: '410%', height: '224%' },
+  backEgg: { position: 'absolute', right: '18%', bottom: '12%', width: '29%', height: '72%', transform: [{ rotate: '-32deg' }] },
+  frontEgg: { position: 'absolute', right: '1%', bottom: '6%', width: '34%', height: '88%' },
+  shortcutLabel: { width: '48%', marginLeft: 9, marginBottom: 4, color: palette.night, fontSize: 16, fontWeight: '900' },
+  featureGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 7 },
+  featureSlot: { width: '20%' },
+  featureTile: { alignItems: 'center', paddingHorizontal: 1 },
+  featureFrame: {
+    width: 44, height: 44, borderRadius: 12, borderWidth: 1, borderColor: t.colors.cardGlassBorder,
+    backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center',
+  },
+  featureIcon: { width: 34, height: 34 },
+  featureLabel: { color: t.colors.ink, fontSize: 12, fontWeight: '700', marginTop: 3, textAlign: 'center' },
 });

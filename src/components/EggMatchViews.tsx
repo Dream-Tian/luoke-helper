@@ -110,7 +110,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   barHigh: { color: t.colors.green },
   barMid: { color: t.colors.gold },
   barLow: { color: t.colors.primary },
-  listRow: { flex: 1, flexDirection: 'row', gap: 11, paddingVertical: 15, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.colors.line },
+  listRow: { flex: 1, flexDirection: 'row', gap: 9, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.colors.line },
   listAvatar: { width: 69, height: 69, borderRadius: 35, backgroundColor: t.colors.primaryPale, justifyContent: 'center', alignItems: 'center' },
   listBody: { flex: 1, minWidth: 0, justifyContent: 'center' },
   listTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 5 },

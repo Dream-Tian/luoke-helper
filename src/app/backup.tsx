@@ -103,14 +103,14 @@ export default function BackupScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  content: { padding: 12, gap: 10, paddingBottom: 24 },
+  content: { paddingHorizontal: 12, paddingTop: 4, gap: 10, paddingBottom: 24 },
   exportWrap: { marginTop: 12 },
   exportText: { color: t.colors.ink, fontSize: font.caption, lineHeight: 17, backgroundColor: t.colors.surface,
-    borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, padding: 10, paddingBottom: 38, fontVariant: ['tabular-nums'] },
+    borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, padding: 10, paddingBottom: 44, fontVariant: ['tabular-nums'] },
   importWrap: { marginBottom: 12 },
-  importBox: { minHeight: 120, textAlignVertical: 'top', backgroundColor: t.colors.surface, color: t.colors.ink,
-    borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, padding: 10, paddingBottom: 38, fontSize: font.meta,
+  importBox: { minHeight: 104, textAlignVertical: 'top', backgroundColor: t.colors.surface, color: t.colors.ink,
+    borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, padding: 10, paddingBottom: 44, fontSize: font.meta,
     lineHeight: 18 },
-  clipButton: { position: 'absolute', right: 8, bottom: 8, width: 34, height: 30, borderRadius: radius.pill,
+  clipButton: { position: 'absolute', right: 8, bottom: 8, width: 38, height: 34, borderRadius: radius.pill,
     backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' },
 });

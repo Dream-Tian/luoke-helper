@@ -205,10 +205,10 @@ export default function ShinyEggTimelineScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  content: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 20 },
+  content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 20 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, marginBottom: 0 },
   summaryText: { flex: 1 },
-  summaryTitle: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
+  summaryTitle: { color: t.colors.primaryDark, fontSize: font.subtitle, fontWeight: '900' },
   summaryHint: { color: t.colors.muted, fontSize: font.label, marginTop: 3 },
   clearButton: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.line },
   clearText: { color: t.colors.red, fontSize: font.label, fontWeight: '800' },
@@ -227,7 +227,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   railLineLast: { height: 13 },
   railDot: { position: 'absolute', left: 5.5, top: 13, width: 9, height: 9, borderRadius: 5, backgroundColor: t.colors.green },
   railDotMinus: { backgroundColor: t.colors.rose },
-  eventCard: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, marginBottom: 6, borderRadius: radius.sm, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder },
+  eventCard: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, marginBottom: 6, borderRadius: radius.sm, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.line },
   eggBox: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.primaryPale },
   eggImage: { width: 34, height: 34 },
   eventBody: { flex: 1, minWidth: 0 },

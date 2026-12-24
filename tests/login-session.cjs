@@ -112,7 +112,7 @@ function app(storage, options = {}) {
   instance = app(storage, { loginFails: true });
   await instance.flush();
   assert.equal(instance.account().loggedIn, true, 'app restart must restore login');
-  assert.ok(instance.requests.some((request) => request.kind === 'profile' && request.auth.frameworkToken === 'new-token'));
+  assert.ok(!instance.requests.some(request => request.kind === 'profile'), 'restoring login must not trigger a paid profile lookup');
   await instance.account().beginLogin('wechat');
   await instance.flush();
   instance.account().closeQrModal();

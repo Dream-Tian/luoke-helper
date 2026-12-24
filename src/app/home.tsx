@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 import { router } from 'expo-router';
 import { ActionButton, AppTabBar, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
@@ -160,7 +160,26 @@ export default function HomeInfoScreen() {
   return (
     <Page>
       <PageHeader title="家园信息" back />
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={homeBusy} onRefresh={() => { if (homeAllowed) void queryHomeData(); }} tintColor={colors.primary} colors={[colors.primary]} />}>
+        <Panel>
+          <View style={styles.permissionRow}>
+            <View style={styles.permissionCopy}>
+              <Text style={styles.permissionTitle}>家园信息查询</Text>
+              <Text style={styles.permissionNote}>关闭后隐藏查询结果，仅在本机生效。</Text>
+            </View>
+            <Switch
+              value={homeAllowed}
+              onValueChange={(value) => void setHomeAllowed(value)}
+              trackColor={{ false: colors.line, true: colors.primaryBorder }}
+              thumbColor={homeAllowed ? colors.primary : '#fff'}
+              ios_backgroundColor={colors.line}
+              accessibilityLabel="开启家园信息查询"
+            />
+          </View>
+          {homeError ? <Text accessibilityRole="alert" style={styles.errorText}>{homeError}</Text> : null}
+        </Panel>
+
         <Panel style={styles.tutorialPanel}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: tutorialOpen }} onPress={() => setTutorialOpen((open) => !open)} style={styles.tutorialHeader}>
             <View style={styles.tutorialTitleWrap}>
@@ -184,24 +203,6 @@ export default function HomeInfoScreen() {
             </View>
           ) : null}
         </Panel>
-        <Panel>
-          <View style={styles.permissionRow}>
-            <View style={styles.permissionCopy}>
-              <Text style={styles.permissionTitle}>家园信息查询</Text>
-              <Text style={styles.permissionNote}>关闭后隐藏家园精灵查询结果；设置仅保存在本机。</Text>
-            </View>
-            <Switch
-              value={homeAllowed}
-              onValueChange={(value) => void setHomeAllowed(value)}
-              trackColor={{ false: colors.line, true: colors.primaryBorder }}
-              thumbColor={homeAllowed ? colors.primary : '#fff'}
-              ios_backgroundColor={colors.line}
-              accessibilityLabel="开启家园信息查询"
-            />
-          </View>
-          {homeError ? <Text accessibilityRole="alert" style={styles.errorText}>{homeError}</Text> : null}
-        </Panel>
-
         {homeAllowed ? (
           <>
             {homeBusy && !homeResult ? (
@@ -316,13 +317,13 @@ export default function HomeInfoScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  scrollContent: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 12, gap: 10 },
+  scrollContent: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 12, gap: 8 },
   tutorialPanel: { padding: 0, overflow: 'hidden' },
   tutorialHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: t.colors.primaryPale },
   tutorialTitleWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
   tutorialHeadingCopy: { flex: 1 },
   tutorialIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: t.colors.card, borderWidth: 1, borderColor: t.colors.primaryBorder, alignItems: 'center', justifyContent: 'center' },
-  tutorialTitle: { color: t.colors.ink, fontSize: font.title - 1, fontWeight: '900' },
+  tutorialTitle: { color: t.colors.primaryDark, fontSize: font.body, fontWeight: '900' },
   tutorialSubtitle: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
   tutorialToggle: { color: t.colors.primaryDark, fontSize: font.label, fontWeight: '800' },
   tutorialBody: { padding: 13 },
@@ -342,14 +343,14 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   errorText: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: 8 },
   mutedText: { color: t.colors.muted, fontSize: font.label },
   homeSummary: { padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
-  summaryAccent: { flex: 1, borderLeftWidth: 3, borderLeftColor: t.colors.gold, paddingLeft: 9 },
+  summaryAccent: { flex: 1, borderLeftWidth: 3, borderLeftColor: t.colors.primary, paddingLeft: 9 },
   summaryHomeName: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
   summaryMeta: { color: t.colors.muted, fontSize: font.caption, marginTop: 3 },
   countBoxes: { flexDirection: 'row', gap: 6 },
   countBox: { minWidth: 55, backgroundColor: t.colors.primaryPale, borderRadius: radius.sm, paddingVertical: 7, paddingHorizontal: 8, alignItems: 'center' },
   countValue: { color: t.colors.primaryDark, fontSize: font.subtitle, fontWeight: '900' },
   countLabel: { color: t.colors.muted, fontSize: font.caption, marginTop: 1 },
-  petListPanel: { padding: 12 },
+  petListPanel: { padding: 10 },
   modeRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 9, marginBottom: 2, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.lineSoft, borderRadius: radius.sm, paddingHorizontal: 8 },
   modeHint: { flex: 1, color: t.colors.muted, fontSize: font.caption },
   refreshButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -364,7 +365,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   skeletonHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   skeletonPetCopy: { flex: 1, gap: 6 },
   petGrid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', rowGap: 8, marginTop: 5 },
-  petCard: { width: '100%', borderWidth: 1, borderColor: t.colors.cardGlassBorder, borderRadius: radius.md, backgroundColor: t.colors.cardGlass, overflow: 'hidden', padding: 7 },
+  petCard: { width: '100%', borderRadius: radius.sm, backgroundColor: t.colors.surface, overflow: 'hidden', padding: 7 },
   petCardHalf: { width: '49%' },
   petCardFull: { padding: 10 },
   petTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },

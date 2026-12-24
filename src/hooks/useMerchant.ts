@@ -12,6 +12,8 @@ export function useMerchant(enabled: boolean) {
   const [merchantBusy, setMerchantBusy] = useState(false);
   const [merchantError, setMerchantError] = useState('');
   const [cacheLoaded, setCacheLoaded] = useState(false);
+  // 第一次加载（读缓存 + 首次请求）是否已经结束：结束前首页显示骨架而不是空状态。
+  const [merchantSettled, setMerchantSettled] = useState(false);
   const cache = useRef<MerchantCache | null>(null);
   const inFlight = useRef<Promise<void> | null>(null);
   const mounted = useRef(false);
@@ -128,6 +130,7 @@ export function useMerchant(enabled: boolean) {
       const attemptedPeriod = merchantPeriod();
       await refreshMerchant();
       if (cancelled || !active.current) return;
+      setMerchantSettled(true);
       const now = Date.now();
       const period = merchantPeriod(now);
       const delay = attemptedPeriod.start !== period.start ? 0
@@ -149,7 +152,7 @@ export function useMerchant(enabled: boolean) {
     };
   }, [enabled, cacheLoaded, refreshMerchant]);
 
-  return { merchant, merchantBusy, merchantError, refreshMerchant };
+  return { merchant, merchantBusy, merchantError, merchantSettled, refreshMerchant };
 }
 
 function clock(ms: number): string {

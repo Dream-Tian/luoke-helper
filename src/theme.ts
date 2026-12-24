@@ -1,11 +1,7 @@
 import { createContext, useContext, useMemo } from 'react';
 
 // ---------------------------------------------------------------------------
-// 色板：整体走中性黑白色系（2026-10-15 定调"纯黑纯白"）。
-// 语义色（金=奖牌/重点、绿=繁殖/状态、玫红=雌性、红=错误）与功能入口的
-// 彩色图标底色（tile*）保留。所有颜色只从这里取，不要在页面里硬编码 hex。
-// ---------------------------------------------------------------------------
-
+// 常用操作使用松绿，提醒与状态色单独保留。
 export const collectionColors = {
   paper: '#fffbf3', night: '#101a27', white: '#fff',
   eggInk: '#123d31', eggAccent: '#126443', eggLight: '#84e3bb',
@@ -14,24 +10,24 @@ export const collectionColors = {
 };
 
 export const lightColors = {
-  ink: '#17181A',
-  inkSoft: '#3F4145',
-  muted: '#6F7378',
-  subtle: '#9CA0A5',
-  page: '#F5F5F6',
+  ink: '#192E31',
+  inkSoft: '#364C4C',
+  muted: '#586B6B',
+  subtle: '#738080',
+  page: '#FFFBF3',
   card: '#FFFFFF',
-  cardGlass: '#F6F6F7',
+  cardGlass: '#FFFFFF',
   cardGlassBorder: '#D9D9DC',
-  surface: '#F7F7F8',
-  surfaceMuted: '#EFEFF1',
-  line: '#E5E5E7',
-  lineSoft: '#EFEFF1',
-  primary: '#202124',
-  primaryDark: '#26282B',
-  primaryPressed: '#000000',
-  primarySoft: '#ECECEE',
-  primaryPale: '#F6F6F7',
-  primaryBorder: '#D9D9DC',
+  surface: '#F7F9F6',
+  surfaceMuted: '#EFF3EF',
+  line: '#E1E6DF',
+  lineSoft: '#EFF3EF',
+  primary: '#146747',
+  primaryDark: '#10583E',
+  primaryPressed: '#0C4933',
+  primarySoft: '#DEF2E7',
+  primaryPale: '#EDF8F1',
+  primaryBorder: '#B9DDCB',
   onPrimary: '#FFFFFF',
   tileBlue: '#EFF5FB',
   tileBlueBorder: '#D9E6F4',
@@ -60,21 +56,21 @@ export const darkColors: ThemeColors = {
   ink: '#FFFFFF',
   inkSoft: '#D5D6D9',
   muted: '#9A9B9F',
-  subtle: '#6D6E72',
-  page: '#000000',
-  card: '#101012',
-  cardGlass: '#151517',
-  cardGlassBorder: '#343437',
-  surface: '#161618',
-  surfaceMuted: '#1F1F21',
-  line: '#2A2A2C',
-  lineSoft: '#1E1E20',
-  primary: '#FFFFFF',
-  primaryDark: '#F2F2F4',
-  primaryPressed: '#E4E4E6',
-  primarySoft: '#232325',
-  primaryPale: '#151517',
-  primaryBorder: '#343437',
+  subtle: '#91A09F',
+  page: '#101719',
+  card: '#182225',
+  cardGlass: '#1A2528',
+  cardGlassBorder: '#344648',
+  surface: '#152022',
+  surfaceMuted: '#223033',
+  line: '#314244',
+  lineSoft: '#263639',
+  primary: '#86DFB7',
+  primaryDark: '#A2E9C4',
+  primaryPressed: '#60BC97',
+  primarySoft: '#1C4035',
+  primaryPale: '#19352E',
+  primaryBorder: '#396852',
   onPrimary: '#0C0C0D',
   tileBlue: '#141C26',
   tileBlueBorder: '#243346',
@@ -144,7 +140,7 @@ export type ThemeShadows = {
 const lightShadows: ThemeShadows = {
   card: { shadowColor: '#55565A', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   raised: { shadowColor: '#3F4044', shadowOpacity: 0.1, shadowRadius: 22, shadowOffset: { width: 0, height: 9 }, elevation: 5 },
-  overlay: { shadowColor: '#17181A', shadowOpacity: 0.22, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
+  overlay: { shadowColor: '#192E31', shadowOpacity: 0.22, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
 };
 
 const darkShadows: ThemeShadows = {

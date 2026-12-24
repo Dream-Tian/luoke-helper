@@ -25,6 +25,39 @@ assert.deepEqual(JSON.parse(JSON.stringify(result.account)), {
 });
 assert.deepEqual(JSON.parse(JSON.stringify(result.warnings)), []);
 
+// 个人档案解析：等级、世界等级、头像、图鉴与异色/炫彩统计；图鉴明细以图鉴编号去重。
+const profile = JSON.parse(JSON.stringify(result.profile));
+assert.equal(profile.uid, '5013243');
+assert.equal(profile.name, '安然');
+assert.equal(profile.capturedAt, 1798045770);
+assert.equal(profile.level, 70);
+assert.equal(profile.worldLevel, 5);
+assert.equal(profile.avatarId, '1001016');
+assert.equal(profile.handbookCount, 496);
+assert.equal(profile.petCount, 636);
+assert.equal(profile.shiningCount, 317);
+assert.equal(profile.glassCount, 299);
+assert.equal(profile.handbookCapturedAt, 1798045770);
+assert.equal(profile.petsCapturedAt, 1798045770);
+assert.equal(profile.handbookNos.length, 496);
+assert.equal(profile.handbookNos[0], 1);
+assert.equal(profile.handbookNos.at(-1), 496);
+assert.equal(profile.handbookNos.includes(497), false, '缺少的图鉴编号是 497');
+assert.equal(profile.pets.length, 636);
+assert.equal(profile.pets.filter((pet) => (pet.mutation & 1) !== 0).length, 317);
+assert.equal(profile.pets.filter((pet) => (pet.mutation & 8) !== 0).length, 299);
+const mutations = {};
+for (const pet of profile.pets) mutations[pet.mutation] = (mutations[pet.mutation] || 0) + 1;
+assert.deepEqual(mutations, { 0: 89, 1: 245, 8: 227, 9: 72, 32: 3 });
+assert.ok(profile.pets.every((pet) => pet.id && pet.name && pet.handbookNo && pet.image));
+
+// 背包页按页码去重后读取：分光水晶 25644（不是 51288）→ 可做 16 个棱镜球；普通棱镜球 0。
+assert.deepEqual(profile.prismBag, {
+  normal: 0, crystal: 25644,
+  seasonal: { 织梦棱镜球: 2, 狂欢棱镜球: 3, 铅绘棱镜球: 3, 月涌棱镜球: 3, 宝匣棱镜球: 3 },
+});
+assert.equal(profile.prismBagCapturedAt, 1798045770);
+
 // 与电脑端 Go 解析生成的已交付快照逐字节一致（对象键顺序也相同）。
 const digest = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 assert.equal(result.eggs.eggs.length, 66);
@@ -63,5 +96,21 @@ assert.equal(summary.unknownCount, 0);
 const blackWhite = result.glass.records.filter(record => record.cards.some(({ card }) =>
   card.kind === 'hidden' && hiddenGlassGroup(card.hiddenId) === 'resident'));
 assert.deepEqual(Array.from(blackWhite, record => record.name), ['恶魔狼', '大耳帽兜', '棋棋（白子）']);
+
+// 本地档案派生的图鉴 / 异色 / 炫彩明细与抓包统计一致（缺 497 涟漪白发路路）。
+const localProfile = createLoader()('local-profile');
+const missingRows = localProfile.localCollectionRows(result.profile, 'missing');
+assert.equal(missingRows.length, 1);
+assert.equal(missingRows[0].name, '涟漪白发路路');
+assert.equal(localProfile.localCollectionRows(result.profile, 'shining').length, 317);
+assert.equal(localProfile.localCollectionRows(result.profile, 'glass').length, 299);
+assert.equal(localProfile.localCollectionRows(result.profile, 'handbook').length, 684);
+
+const prismSummary = localProfile.prismBallSummary(result.profile);
+assert.equal(prismSummary.owned, 0);
+assert.equal(prismSummary.crystal, 25644);
+assert.equal(prismSummary.craftable, 16);
+assert.equal(prismSummary.total, 16);
+assert.equal(prismSummary.seasonalTotal, 14);
 
 console.log('pcap-snapshot tests passed');

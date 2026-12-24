@@ -10,6 +10,7 @@ import { shinyEggs } from './shiny-eggs';
 import { GLASS_SNAPSHOT_KIND, GLASS_SNAPSHOT_VERSION, type GlassSnapshot } from './glass-snapshot';
 import { SHINY_EGG_SNAPSHOT_KIND, SHINY_EGG_SNAPSHOT_VERSION, type ShinyEggSnapshot } from './shiny-egg-snapshot';
 import type { GlassCardEntry, GlassCardSelection, GlassRecord } from './glass-store';
+import { PRISM_BALL_SEASONS, type LocalProfile, type LocalPrismBag, type LocalProfilePet } from './local-profile';
 
 const GAME_PORT = 8195;
 const GCP_MAGIC_0 = 0x33;
@@ -36,6 +37,7 @@ export type PcapAccount = { uid: string; name?: string; capturedAt: number };
 
 export type PcapSnapshotResult = {
   account?: PcapAccount;
+  profile?: LocalProfile;
   eggs?: ShinyEggSnapshot;
   glass?: GlassSnapshot;
   warnings: string[];
@@ -375,6 +377,16 @@ function allBytes(fields: ProtoField[], number: number): Uint8Array[] {
   return out;
 }
 
+function nested(fields: ProtoField[], number: number): ProtoField[] {
+  const bytes = lastBytes(fields, number);
+  return bytes ? decodeProto(bytes) : [];
+}
+
+function countField(fields: ProtoField[], number: number): number | undefined {
+  const value = lastVar(fields, number);
+  return value !== undefined && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
 /* -------------------------------------------------------------------------- */
 /* 登录 / 背包异色蛋 / 宠物炫彩                                               */
 /* -------------------------------------------------------------------------- */
@@ -388,7 +400,7 @@ function accountFromBrief(fields: ProtoField[]): Account | null {
   const nameBytes = lastBytes(fields, 3);
   const openIdBytes = lastBytes(fields, 2);
   const loginTime = lastVar(fields, 32);
-  if (uid === undefined || uid < 1000 || !Number.isSafeInteger(uid)) return null;
+  if (uid === undefined || uid < 10000 || !Number.isSafeInteger(uid)) return null;
   if (!nameBytes || !openIdBytes) return null;
   if (!loginTime || loginTime < 1500000000 || loginTime > 2500000000) return null;
   const name = textOf(nameBytes);
@@ -397,26 +409,57 @@ function accountFromBrief(fields: ProtoField[]): Account | null {
   return { uid: String(uid), name, capturedAt: loginTime };
 }
 
-function parseLogin(body: Uint8Array): Account | null {
+type Login = { account: Account; brief: ProtoField[]; player: ProtoField[] };
+
+function parseLogin(body: Uint8Array): Login | null {
   // ZoneLoginRsp { player_info: PlayerInfo { brief_info: PlayerBriefInfo, ... } }
-  const root = decodeProto(body);
-  const playerInfo = lastBytes(root, 2);
-  if (playerInfo) {
-    const briefInfo = lastBytes(decodeProto(playerInfo), 1);
-    if (briefInfo) {
-      const account = accountFromBrief(decodeProto(briefInfo));
-      if (account) return account;
-    }
-  }
+  const player = nested(decodeProto(body), 2);
+  const brief = nested(player, 1);
+  const account = accountFromBrief(brief);
+  if (account) return { account, brief, player };
   // 旧版本曾出现头部多出若干字节导致结构对不上；保留 wire 层试探作为兼容兜底。
   const limit = Math.min(MAX_START_PROBE, body.length - 8);
-  let best: { account: Account; fields: number } | null = null;
+  let best: Login | null = null;
   for (let start = 0; start <= limit; start += 1) {
     const fields = decodeProto(body.subarray(start));
     const account = accountFromBrief(fields);
-    if (account && (!best || fields.length > best.fields)) best = { account, fields: fields.length };
+    if (account && (!best || fields.length > best.brief.length)) best = { account, brief: fields, player: [] };
   }
-  return best?.account ?? null;
+  return best;
+}
+
+function profileFromLogin({ account, brief, player }: Login, warnings: string[]): LocalProfile {
+  const summary = nested(brief, 92);
+  const card = nested(summary, 3);
+  const counts = nested(card, 13);
+  const avatar = countField(card, 1);
+  const profile: LocalProfile = {
+    ...account,
+    level: countField(brief, 5),
+    worldLevel: countField(brief, 6) ?? countField(card, 12),
+    avatarId: avatar ? String(avatar) : undefined,
+    handbookCount: countField(card, 6) ?? countField(summary, 7),
+    petCount: countField(summary, 5),
+    shiningCount: countField(counts, 2),
+    glassCount: countField(counts, 3),
+  };
+
+  // 图鉴按编号而非形态计数。仅当已收集项与名片数量一致时提供明细。
+  const rows = allBytes(nested(nested(player, 4), 8), 2);
+  if (rows.length && profile.handbookCount !== undefined) {
+    const collected = new Set<number>();
+    for (const bytes of rows) {
+      const row = decodeProto(bytes);
+      const no = countField(row, 1);
+      if (no && lastVar(row, 7) === 3) collected.add(no);
+    }
+    if (collected.size === profile.handbookCount) {
+      profile.handbookNos = [...collected].sort((a, b) => a - b);
+    } else {
+      warnings.push('图鉴明细与角色摘要不一致，仅更新图鉴收集数。');
+    }
+  }
+  return profile;
 }
 
 type EggPageItem = { gid: number; itemId: number; updateTime: number; num: number };
@@ -445,11 +488,67 @@ function parseEggPage(body: Uint8Array): EggPage | null {
   return { totalPage, page, items };
 }
 
+type BagCountsPage = { totalPage: number; page: number; counts: Map<number, number> };
+
+/** 同一份 0x1344 背包页里所有类型的道具数量；调用方按页码去重，重复响应不能累加。 */
+function parseBagCountsPage(body: Uint8Array): BagCountsPage | null {
+  const root = decodeProto(body);
+  const totalPage = lastVar(root, 2);
+  const page = lastVar(root, 3);
+  const bag = lastBytes(root, 4);
+  if (!totalPage || !page || !bag) return null;
+  const counts = new Map<number, number>();
+  for (const listBytes of allBytes(decodeProto(bag), 3)) {
+    const list = decodeProto(listBytes);
+    for (const itemBytes of allBytes(list, 2)) {
+      const item = decodeProto(itemBytes);
+      const itemId = lastVar(item, 2);
+      if (itemId === undefined) continue;
+      const num = lastVar(item, 3) ?? 1;
+      if (!Number.isFinite(num) || num <= 0) continue;
+      counts.set(itemId, (counts.get(itemId) ?? 0) + Math.floor(num));
+    }
+  }
+  return { totalPage, page, counts };
+}
+
+/** 从背包页读取棱镜球相关数量：普通棱镜球、分光水晶和各赛季款棱镜球。 */
+function buildPrismBag(messages: AppMessage[], warnings: string[]): LocalPrismBag | undefined {
+  const pages = new Map<number, BagCountsPage>();
+  let highestTotal = 0;
+  for (const message of messages) {
+    if (message.opcode !== OPCODE_BAG_PAGE_RSP) continue;
+    const page = parseBagCountsPage(message.body);
+    if (!page) continue;
+    pages.set(page.page, page); // 同一页的重复响应只保留一份
+    highestTotal = Math.max(highestTotal, page.totalPage);
+  }
+  if (!pages.size) return undefined;
+  for (let page = 1; page <= highestTotal; page += 1) {
+    if (!pages.has(page)) {
+      warnings.push(`背包页不完整：抓到 ${pages.size}/${highestTotal} 页，未更新棱镜球数量。`);
+      return undefined;
+    }
+  }
+  const totals = new Map<number, number>();
+  for (const page of pages.values()) {
+    for (const [itemId, count] of page.counts) totals.set(itemId, (totals.get(itemId) ?? 0) + count);
+  }
+  const seasonal: Record<string, number> = {};
+  for (const season of PRISM_BALL_SEASONS) seasonal[season.name] = totals.get(season.itemId) ?? 0;
+  return {
+    normal: totals.get(100286) ?? 0,
+    crystal: totals.get(100699) ?? 0,
+    seasonal,
+  };
+}
+
 type GlassPagePet = {
   gid: number;
   sid: string;
   level?: number;
   name?: string;
+  mutation: number;
   glassType?: number;
   glassValue?: number;
 };
@@ -460,7 +559,7 @@ function parseGlassPage(body: Uint8Array): GlassPage | null {
   const totalPage = lastVar(root, 2);
   const page = lastVar(root, 3);
   const petInfoBytes = lastBytes(root, 4);
-  if (!totalPage || !page || !petInfoBytes) return null;
+  if (!totalPage || !page || page > totalPage || !petInfoBytes) return null;
   const petEntries = allBytes(decodeProto(petInfoBytes), 1);
   const pets: GlassPagePet[] = [];
   for (const petBytes of petEntries) {
@@ -469,7 +568,7 @@ function parseGlassPage(body: Uint8Array): GlassPage | null {
     const confId = lastVar(pet, 2);
     const baseConfId = lastVar(pet, 15);
     const rawSid = baseConfId && baseConfId > 0 ? baseConfId : confId;
-    if (gid === undefined || !rawSid) continue;
+    if (gid === undefined || !rawSid || !Number.isSafeInteger(rawSid)) return null;
     const sid = String(rawSid < 3000 ? rawSid + 3000 : rawSid);
     const glassBytes = lastBytes(pet, 86);
     let glassType: number | undefined;
@@ -484,6 +583,7 @@ function parseGlassPage(body: Uint8Array): GlassPage | null {
       gid,
       sid,
       level: lastVar(pet, 10),
+      mutation: countField(pet, 45) ?? 0,
       name: nameBytes ? textOf(nameBytes) : undefined,
       glassType,
       glassValue,
@@ -641,7 +741,41 @@ function buildGlassSnapshot(
 }
 
 /**
- * 解析一份 PCAPdroid pcap。可同时得到异色蛋与炫彩快照（pcap 里必须有对应的页面响应）。
+ * 从宠物列表（0x1346）的每一页整理出本地档案用的全部持有个体。
+ * mutation 位标记：1 异色、8 炫彩；页面不完整时返回 undefined，避免用残缺名单覆盖。
+ */
+function buildLocalPets(messages: AppMessage[]): LocalProfilePet[] | undefined {
+  const pages = new Map<number, GlassPage>();
+  let highestTotal = 0;
+  for (const message of messages) {
+    if (message.opcode !== OPCODE_PET_PAGE_RSP) continue;
+    const page = parseGlassPage(message.body);
+    if (!page) continue;
+    pages.set(page.page, page);
+    highestTotal = Math.max(highestTotal, page.totalPage);
+  }
+  if (!pages.size) return undefined;
+  for (let page = 1; page <= highestTotal; page += 1) if (!pages.has(page)) return undefined;
+
+  const pets: LocalProfilePet[] = [];
+  for (const page of pages.values()) {
+    for (const pet of page.pets) {
+      const catalog = petById.get(pet.sid);
+      pets.push({
+        id: pet.sid,
+        name: displayPetName(pet.sid, pet.name),
+        ...(pet.level !== undefined ? { level: pet.level } : {}),
+        ...(catalog?.icon ? { image: catalog.icon } : {}),
+        mutation: pet.mutation,
+        ...(catalog?.handbookNo ? { handbookNo: catalog.handbookNo } : {}),
+      });
+    }
+  }
+  return pets;
+}
+
+/**
+ * 解析一份 PCAPdroid pcap。可同时得到本地个人档案、异色蛋与炫彩快照（pcap 里必须有对应的页面响应）。
  * 账号来自 0x0102 登录响应；找不到时返回空结果与 warning。
  */
 export function parsePcapSnapshots(bytes: Uint8Array): PcapSnapshotResult {
@@ -679,19 +813,32 @@ export function parsePcapSnapshots(bytes: Uint8Array): PcapSnapshotResult {
   if (foundKey === false) warnings.push('没有找到 GCP 会话密钥（0x1002 ACK）；请从进入游戏前开始抓包。');
   if (!streamsComplete) warnings.push('游戏 TCP 流有序列缺口，部分消息可能未解析。');
 
-  let account: Account | undefined;
+  let login: Login | undefined;
   for (const message of messages) {
     if (message.opcode !== OPCODE_LOGIN_RSP) continue;
     const parsed = parseLogin(message.body);
-    if (parsed) account = parsed;
+    if (parsed) login = parsed;
   }
-  if (!account) {
+  if (!login) {
     warnings.push('pcap 里没有可用的登录响应（0x0102）；需要从游戏启动/登录前开始抓包。');
     return { warnings };
+  }
+  const account = login.account;
+  const profile = profileFromLogin(login, warnings);
+  const pets = buildLocalPets(messages);
+  if (pets) {
+    profile.pets = pets;
+    profile.petsCapturedAt = account.capturedAt;
+  }
+  if (profile.handbookNos) profile.handbookCapturedAt = account.capturedAt;
+  const prismBag = buildPrismBag(messages, warnings);
+  if (prismBag) {
+    profile.prismBag = prismBag;
+    profile.prismBagCapturedAt = account.capturedAt;
   }
 
   const eggs = buildEggSnapshot(account, messages, warnings);
   const glass = buildGlassSnapshot(account, messages, warnings);
   if (!eggs && !glass && !warnings.length) warnings.push('pcap 里没有抓到异色蛋背包（0x1344）或宠物列表（0x1346）。');
-  return { account, eggs, glass, warnings };
+  return { account, profile, eggs, glass, warnings };
 }

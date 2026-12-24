@@ -362,13 +362,13 @@ export default function ShinyEggSnapshotScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  content: { padding: 12, gap: 10, paddingBottom: 28 },
+  content: { paddingHorizontal: 12, paddingTop: 4, gap: 10, paddingBottom: 28 },
   hint: { color: t.colors.muted, fontSize: font.label, lineHeight: 18 },
   inputWrap: { marginTop: 10, marginBottom: 10 },
   buttonRow: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
   input: {
-    height: 132,
+    height: 108,
     textAlignVertical: 'top',
     backgroundColor: t.colors.surface,
     color: t.colors.ink,
@@ -376,12 +376,12 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     borderWidth: 1,
     borderColor: t.colors.line,
     padding: 10,
-    paddingBottom: 38,
+    paddingBottom: 44,
     fontSize: font.meta,
     lineHeight: 18,
   },
   clipButton: {
-    position: 'absolute', right: 8, bottom: 8, width: 34, height: 30, borderRadius: radius.pill,
+    position: 'absolute', right: 8, bottom: 8, width: 38, height: 34, borderRadius: radius.pill,
     backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center',
   },
   clipButtonDisabled: { opacity: 0.45 },

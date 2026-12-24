@@ -32,6 +32,8 @@ export default function RootLayout() {
               <Stack.Screen name="size-guide" />
               <Stack.Screen name="breed-results" />
               <Stack.Screen name="collection" />
+              <Stack.Screen name="glass-colors" />
+              <Stack.Screen name="profile-snapshot" />
               <Stack.Screen name="shiny-eggs" options={{ animation: 'fade' }} />
               <Stack.Screen name="shiny-egg-timeline" />
               <Stack.Screen name="shiny-egg-snapshot" />

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ActionButton, EmptyState, Page, PageHeader, Panel } from '../components/ui';
+import { ActionButton, EmptyState, Page, PageHeader, Panel, ProgressBar } from '../components/ui';
 import { CachedImage } from '../components/CachedImage';
 import { SizeIcon } from '../components/icons';
 import { useDashboardData } from '../context/AppContext';
@@ -68,6 +68,7 @@ export default function SizeGuideScreen() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState('');
+  const [ratio, setRatio] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<GuideMode>('huge');
   const request = useRef(0);
@@ -77,9 +78,13 @@ export default function SizeGuideScreen() {
     setBusy(true);
     setError('');
     setProgress('正在读取蛋图鉴…');
+    setRatio(null);
     try {
       const result = await queryEggSizeGuide((completed, total) => {
-        if (request.current === id) setProgress(`正在读取图鉴 ${completed}/${total} 页`);
+        if (request.current === id) {
+          setProgress(`正在读取图鉴 ${completed}/${total} 页`);
+          setRatio(total > 0 ? completed / total : null);
+        }
       });
       if (request.current === id) {
         setEntries(result);
@@ -91,6 +96,7 @@ export default function SizeGuideScreen() {
       if (request.current === id) {
         setBusy(false);
         setProgress('');
+        setRatio(null);
       }
     }
   }, [queryEggSizeGuide]);
@@ -117,7 +123,8 @@ export default function SizeGuideScreen() {
         <View style={styles.stateWrap}>
           <Panel style={styles.state}>
             {busy ? (
-              <><ActivityIndicator size="small" color={colors.primary} /><Text style={styles.stateText}>{progress || '正在读取体型数据…'}</Text></>
+              <><ActivityIndicator size="small" color={colors.primary} /><Text style={styles.stateText}>{progress || '正在读取体型数据…'}</Text>
+                {ratio !== null ? <ProgressBar progress={ratio} style={styles.progressBar} /> : null}</>
             ) : (
               <><Text accessibilityRole="alert" style={styles.error}>{error || '暂时无法读取体型数据。'}</Text><ActionButton title="重新读取" tone="soft" compact onPress={() => void load()} /></>
             )}
@@ -135,7 +142,7 @@ export default function SizeGuideScreen() {
                   <View style={styles.heroIcon}><SizeIcon size={30} /></View>
                   <View style={styles.heroText}>
                     <Text style={styles.heroTitle}>大块头 / 小不点蛋范围</Text>
-                    <Text style={styles.heroHint}>按蛋的身高、体重范围计算。身高和体重需同时落在对应范围内：前 2% 大块头，后 2% 小不点。</Text>
+                    <Text style={styles.heroHint}>身高和体重需同时达标。最高 2% 为大块头，最低 2% 为小不点。</Text>
                   </View>
                 </View>
                 <Text style={styles.count}>{filtered.length === entries.length ? `共 ${entries.length} 个蛋配置` : `匹配 ${filtered.length} / ${entries.length} 个蛋配置`}</Text>
@@ -181,13 +188,13 @@ export default function SizeGuideScreen() {
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  content: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 24 },
-  header: { gap: 10, marginBottom: 10 },
+  content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 24 },
+  header: { gap: 7, marginBottom: 7 },
   hero: { padding: 12 },
   heroHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   heroIcon: { width: 42, height: 42, borderRadius: radius.xs, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   heroText: { flex: 1 },
-  heroTitle: { color: t.colors.ink, fontSize: font.title, fontWeight: '900' },
+  heroTitle: { color: t.colors.primaryDark, fontSize: font.subtitle, fontWeight: '900' },
   heroHint: { color: t.colors.muted, fontSize: font.label, lineHeight: 16, marginTop: 3 },
   toggleRow: { flexDirection: 'row', alignSelf: 'flex-end', gap: 8, marginTop: -2 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: t.colors.surfaceMuted, borderWidth: 1, borderColor: t.colors.line },
@@ -196,8 +203,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   toggleText: { color: t.colors.muted, fontSize: font.label, fontWeight: '700' },
   toggleTextActive: { color: t.colors.primaryDark, fontWeight: '900' },
   count: { color: t.colors.muted, fontSize: font.caption, marginTop: 8 },
-  search: { backgroundColor: t.colors.card, color: t.colors.ink, borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, paddingHorizontal: 13, paddingVertical: 11, fontSize: font.meta, minHeight: 44 },
-  row: { flexDirection: 'row', gap: 10, padding: 10, borderRadius: radius.md, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.cardGlassBorder, marginBottom: 8 },
+  search: { backgroundColor: t.colors.card, color: t.colors.ink, borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, paddingHorizontal: 13, paddingVertical: 8, fontSize: font.body, minHeight: 40 },
+  row: { flexDirection: 'row', gap: 10, padding: 10, borderRadius: radius.md, backgroundColor: t.colors.cardGlass, borderWidth: 1, borderColor: t.colors.line, marginBottom: 8 },
   petIconBox: { width: 46, height: 46, borderRadius: 13, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   petIcon: { width: 42, height: 42 },
   petFallback: { color: t.colors.primary, fontSize: 24 },
@@ -219,6 +226,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   stateWrap: { padding: 12 },
   state: { alignItems: 'center', gap: 10, paddingVertical: 24 },
   stateText: { color: t.colors.muted, fontSize: font.label },
+  progressBar: { width: '70%', marginTop: 8 },
   error: { color: t.colors.red, fontSize: font.meta, lineHeight: 18, textAlign: 'center' },
   emptyPanel: { marginTop: 2 },
   note: { color: t.colors.subtle, fontSize: font.caption, lineHeight: 15, textAlign: 'center', paddingHorizontal: 6, marginTop: 10 },
