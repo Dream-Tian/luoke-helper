@@ -42,8 +42,12 @@ type Storage = {
 
 // Each season is a small independent value, avoiding large iOS Keychain payloads.
 // Records belong to this device's manual checklist and are independent of game login.
-export function createEggCollectionStore(storage: Storage) {
-  const key = (season: number) => `rocom.shiny-eggs.v1.s${season}`;
+export function eggCollectionKey(scope: string, season: number) {
+  return `rocom.shiny-eggs.v1.s${season}${scope ? '.' + scope : ''}`;
+}
+
+export function createEggCollectionStore(storage: Storage, scope = '') {
+  const key = (season: number) => eggCollectionKey(scope, season);
   return {
     async load(): Promise<EggCounts> {
       const blocks = await Promise.all(eggSeasons.map(async (season) => {

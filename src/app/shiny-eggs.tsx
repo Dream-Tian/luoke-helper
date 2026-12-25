@@ -1,3 +1,4 @@
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -13,12 +14,14 @@ const filters: { key: EggFilter; label: string }[] = [
   { key: 'all', label: '全部' }, { key: 'missing', label: '未收集' }, { key: 'collected', label: '已收集' },
 ];
 
-export default function ShinyEggsScreen() {
+export default accountScreen(ShinyEggsScreen);
+
+function ShinyEggsScreen({ uid, scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors, dark } = useTheme();
   const accent = dark ? palette.eggLight : palette.eggAccent;
   const [seasonKey, setSeasonKey] = useState('all');
-  const { counts, ready, busy, error, load, change } = useEggCollection();
+  const { counts, ready, busy, error, load, change } = useEggCollection(scope);
   const [filter, setFilter] = useState<EggFilter>('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<ShinyEgg | null>(null);
@@ -58,11 +61,11 @@ export default function ShinyEggsScreen() {
   return (
     <Page>
       <CollectionScroll contentContainerStyle={styles.content} accent={palette.jade}>
-        <CollectionHeader eggs actions={<>
+        <CollectionHeader uid={uid} eggs actions={<>
             <Pressable accessibilityRole="button" accessibilityLabel="查看异色蛋收集时间线" hitSlop={8} onPress={() => router.push('/shiny-egg-timeline')} style={({ pressed }) => [styles.timelineButton, pressed && styles.pressed]}>
               <HistoryIcon size={17} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="从抓包快照更新异色蛋收集" hitSlop={8} onPress={() => router.push('/shiny-egg-snapshot')} style={({ pressed }) => [styles.timelineButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="更新异色蛋收集" hitSlop={8} onPress={() => router.push('/shiny-egg-snapshot')} style={({ pressed }) => [styles.timelineButton, pressed && styles.pressed]}>
               <RefreshIcon size={17} />
             </Pressable>
         </>}>

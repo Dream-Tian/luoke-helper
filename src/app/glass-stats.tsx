@@ -1,3 +1,4 @@
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -22,7 +23,9 @@ const filters = [
   { key: 'season', label: '赛季' }, { key: 'resident', label: '隐藏' },
 ] as const;
 
-export default function GlassStatsScreen() {
+export default accountScreen(GlassStatsScreen);
+
+function GlassStatsScreen({ uid, scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors, dark } = useTheme();
   const [filter, setFilter] = useState<typeof filters[number]['key']>('all');
@@ -37,11 +40,11 @@ export default function GlassStatsScreen() {
   useFocusEffect(useCallback(() => {
     void loadAttempt; // 重试按钮递增它会重新触发读取。
     let alive = true;
-    loadGlassRecords().then((loaded) => {
+    loadGlassRecords(scope).then((loaded) => {
       if (alive) { setRecords(loaded); setReadState('ready'); }
     }, () => { if (alive) setReadState('error'); });
     return () => { alive = false; };
-  }, [loadAttempt]));
+  }, [loadAttempt, scope]));
 
   const orderedRecords = useMemo(() => sortByHandbook(records), [records]);
   const filteredRecords = useMemo(() => {
@@ -61,7 +64,7 @@ export default function GlassStatsScreen() {
     if (readState !== 'ready' || writing.current) return false;
     writing.current = true;
     try {
-      await saveGlassRecords(next);
+      await saveGlassRecords(scope, next);
       setRecords(next);
       return true;
     } catch {
@@ -70,7 +73,7 @@ export default function GlassStatsScreen() {
     } finally {
       writing.current = false;
     }
-  }, [readState]);
+  }, [readState, scope]);
 
   const openAdd = () => { setEditing(null); setSheetKey((key) => key + 1); setSheetOpen(true); };
   const openEdit = (record: GlassRecord) => { setEditing(record); setSheetKey((key) => key + 1); setSheetOpen(true); };
@@ -84,10 +87,10 @@ export default function GlassStatsScreen() {
 
   return <Page>
     <CollectionScroll contentContainerStyle={styles.content} accent={palette.indigo}>
-      <CollectionHeader actions={
+      <CollectionHeader uid={uid} actions={
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="从抓包快照更新炫彩统计"
+          accessibilityLabel="更新炫彩收藏"
           hitSlop={8}
           onPress={() => router.push('/glass-snapshot')}
           style={({ pressed }) => [styles.headerButton, pressed && styles.headerButtonPressed]}>

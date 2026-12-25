@@ -5,10 +5,10 @@ import { GlassRecord, loadGlassRecords, parseGlassRecords, saveGlassRecords } fr
 // 数据备份：把「异色蛋收集」与「炫彩统计」两块本机数据打包成一份 JSON，
 // 用于备份或在多台设备之间迁移。异色蛋走 SecureStore，炫彩走本地文件。
 
-const eggStore = createEggCollectionStore(SecureStore);
 const BACKUP_VERSION = 1;
 
 export type BackupPayload = {
+  uid?: string;
   app: string;
   version: number;
   exportedAt: string;
@@ -16,10 +16,11 @@ export type BackupPayload = {
   glass: GlassRecord[];
 };
 
-export async function exportBackup(): Promise<string> {
-  const shinyEggs = await eggStore.load();
-  const glass = await loadGlassRecords();
+export async function exportBackup(uid: string, scope: string): Promise<string> {
+  const shinyEggs = await createEggCollectionStore(SecureStore, scope).load();
+  const glass = await loadGlassRecords(scope);
   const payload: BackupPayload = {
+    uid: uid || undefined,
     app: 'roco-home',
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -29,7 +30,7 @@ export async function exportBackup(): Promise<string> {
   return JSON.stringify(payload);
 }
 
-function parseBackup(json: string): { shinyEggs?: EggCounts; glass?: GlassRecord[] } {
+function parseBackup(json: string, uid: string): { shinyEggs?: EggCounts; glass?: GlassRecord[] } {
   let raw: unknown;
   try {
     raw = JSON.parse(json);
@@ -38,6 +39,7 @@ function parseBackup(json: string): { shinyEggs?: EggCounts; glass?: GlassRecord
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('数据格式不正确。');
   const obj = raw as Record<string, unknown>;
+  if (obj.uid !== undefined && obj.uid !== uid) throw new Error('备份 UID 与当前账号不一致，请先切换账号。');
   if ((obj.app !== undefined && obj.app !== 'roco-home') ||
       (obj.version !== undefined && obj.version !== BACKUP_VERSION)) throw new Error('不支持此备份的来源或版本。');
   if (obj.shinyEggs === undefined && obj.glass === undefined) throw new Error('未找到可导入的收藏数据。');
@@ -62,8 +64,8 @@ function parseBackup(json: string): { shinyEggs?: EggCounts; glass?: GlassRecord
   return result;
 }
 
-export async function importBackup(json: string): Promise<{ eggs: number; glass: number }> {
-  const data = parseBackup(json); // Validate ALL sections before replacing even the first season.
+export async function importBackup(json: string, uid: string, scope: string): Promise<{ eggs: number; glass: number }> {
+  const data = parseBackup(json, uid); // Validate ALL sections before replacing even the first season.
   const previous = new Map<string, string | null>();
   const transactionalEggs = createEggCollectionStore({
     getItemAsync: SecureStore.getItemAsync,
@@ -73,11 +75,11 @@ export async function importBackup(json: string): Promise<{ eggs: number; glass:
       previous.set(key, old);
       await SecureStore.setItemAsync(key, value);
     },
-  });
+  }, scope);
   try {
     if (data.shinyEggs) await transactionalEggs.replaceAll(data.shinyEggs);
     // Last operation: on failure the previous glass document remains in place.
-    if (data.glass) await saveGlassRecords(data.glass);
+    if (data.glass) await saveGlassRecords(scope, data.glass);
   } catch (cause) {
     let rollbackFailed = false;
     for (const [key, old] of [...previous].reverse()) {

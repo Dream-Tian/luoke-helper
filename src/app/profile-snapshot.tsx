@@ -1,9 +1,13 @@
+import { applyAccountSnapshot, assertSnapshotAccount, loadLocalProfileStore } from '../local-profile-store';
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { File } from 'expo-file-system';
 import { ActionButton, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
+import { CaptureFolderPanel } from '../components/CaptureFolder';
+import { useCapturePreview } from '../hooks/useCaptureFolder';
+import type { CaptureTarget } from '../capture-folder';
 import { collectionStats, createEggCollectionStore, EggCounts, shinyEggs } from '../shiny-eggs';
 import { loadShinyEggTimeline, replaceShinyEggTimeline } from '../shiny-egg-timeline-storage';
 import { ShinyEggTimelineEntry } from '../shiny-egg-timeline';
@@ -11,16 +15,12 @@ import { planShinyEggSnapshot, snapshotEggCounts } from '../shiny-egg-snapshot';
 import { summarizeGlassRecords } from '../glass-snapshot';
 import { GlassRecord, loadGlassRecords, saveGlassRecords } from '../glass-store';
 import { looksLikePcapFile, parsePcapSnapshots, PcapSnapshotResult } from '../pcap-snapshot';
-import { LocalProfile, localProfileChanges, mergeLocalProfile, prismBallSummary } from '../local-profile';
-import { loadLocalProfileStore, saveLocalProfile } from '../local-profile-store';
+import { type LocalHomeSnapshot, LocalProfile, localProfileChanges, mergeLocalProfile, prismBallSummary } from '../local-profile';
 import { formatProfileTime } from '../hooks/useLocalProfile';
 import { font, Theme, useTheme, useThemedStyles } from '../theme';
 
-const eggStore = createEggCollectionStore(SecureStore);
-
 type CurrentLocalData = {
   profiles: Record<string, LocalProfile>;
-  activeUid?: string;
   counts: EggCounts;
   timeline: ShinyEggTimelineEntry[];
   glass: GlassRecord[];
@@ -31,7 +31,21 @@ function valueText(value: string | number | undefined): string {
   return typeof value === 'number' ? value.toLocaleString() : value;
 }
 
-export default function ProfileSnapshotScreen() {
+function homeUpdateText(incoming?: LocalHomeSnapshot, merged?: LocalHomeSnapshot): string {
+  if (!incoming) {
+    const kept = merged ? `，保留原有的 ${merged.pets.length} 只家园精灵` : '';
+    return `文件中没有完整的家园信息${kept}。请在游戏中进入自己的家园后再更新。`;
+  }
+  if (merged && merged.capturedAt > incoming.capturedAt) {
+    return `本地家园记录较新，保留原有的 ${merged.pets.length} 只家园精灵。`;
+  }
+  const withEgg = incoming.pets.filter(pet => pet.gender !== '雄性' && (pet.haveEgg === true || pet.eggStatus === 'available')).length;
+  return `家园将更新为 ${incoming.pets.length} 只精灵${withEgg ? `，其中 ${withEgg} 只已有蛋` : ''}。`;
+}
+
+export default accountScreen(ProfileSnapshotScreen, true);
+
+function ProfileSnapshotScreen({ uid, scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const parsingRef = useRef(false);
@@ -43,37 +57,42 @@ export default function ProfileSnapshotScreen() {
   const [parsing, setParsing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const capture = useCapturePreview('profile', useCallback((result) => {
+    setParsed(result);
+    setParseError('');
+    setNow(Date.now());
+  }, []), busy, uid);
 
   const load = useCallback(async () => {
     try {
       const [store, counts, timeline, glass] = await Promise.all([
-        loadLocalProfileStore(), eggStore.load(), loadShinyEggTimeline(), loadGlassRecords(),
+        loadLocalProfileStore(), createEggCollectionStore(SecureStore, scope).load(), loadShinyEggTimeline(scope), loadGlassRecords(scope),
       ]);
-      setData({ profiles: store.profiles, activeUid: store.activeUid, counts, timeline, glass });
+      setData({ profiles: store.profiles, counts, timeline, glass });
       setLoadError('');
     } catch {
       setLoadError('无法读取本机记录，请重试。');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [scope]);
 
   useFocusEffect(useCallback(() => {
     void load();
   }, [load]));
 
   const pickFile = async () => {
-    if (parsingRef.current) return;
+    if (parsingRef.current || busy) return;
     try {
-      const picked = await File.pickFileAsync();
-      if (picked.canceled) return;
+      const picked = await capture.pickFile();
+      if (!picked) return;
       parsingRef.current = true;
       setParsing(true);
       setParseError('');
       try {
         // 先让「正在解析…」渲染出来，再开始同步解析。
         await new Promise<void>((resolve) => setTimeout(resolve, 40));
-        const bytes = new Uint8Array(await picked.result.arrayBuffer());
+        const bytes = new Uint8Array(await picked.arrayBuffer());
         if (!looksLikePcapFile(bytes)) {
           setParsed(null);
           setParseError('请选择 PCAPdroid 导出的 pcap 文件。');
@@ -85,6 +104,7 @@ export default function ProfileSnapshotScreen() {
           setParseError(result.warnings[0] ?? '这份 pcap 里没有可用的登录档案数据（需要包含 0x0102 登录响应）。');
           return;
         }
+        assertSnapshotAccount(uid, result);
         setParsed(result);
         setNow(Date.now());
       } finally {
@@ -103,9 +123,6 @@ export default function ProfileSnapshotScreen() {
     const previous = data.profiles[incoming.uid];
     const merged = mergeLocalProfile(previous, incoming);
     const changes = localProfileChanges(previous, incoming);
-    const switchAccount = Boolean(data.activeUid && data.activeUid !== incoming.uid);
-    const activeName = data.activeUid ? data.profiles[data.activeUid]?.name : undefined;
-
     const eggStatsNow = collectionStats(shinyEggs, data.counts);
     let eggs: {
       snapshotCount: number; snapshotKinds: number; added: number; removed: number;
@@ -133,23 +150,25 @@ export default function ProfileSnapshotScreen() {
     const glassNow = summarizeGlassRecords(data.glass);
     const glassNext = parsed.glass ? summarizeGlassRecords(parsed.glass.records) : null;
 
-    return { incoming, previous, merged, changes, switchAccount, activeName, eggStatsNow, eggs, glassNow, glassNext, prism: prismBallSummary(incoming) };
+    const homeText = homeUpdateText(incoming.home, merged.home);
+    return { incoming, previous, homeText, changes, eggStatsNow, eggs, glassNow, glassNext, prism: prismBallSummary(incoming) };
   }, [parsed, data, now]);
 
   const confirmApply = () => {
     if (!preview || !parsed?.profile || busy) return;
-    const { incoming, previous, switchAccount, activeName, eggs, glassNext, glassNow } = preview;
-    const lines: string[] = [];
+    const { incoming, previous, eggs, glassNext, glassNow } = preview;
+    const lines = [`当前账号 UID ${uid}`];
     if (!previous) lines.push('将新建这个账号的本地档案。');
-    if (switchAccount) lines.push(`当前「我的」显示的是${activeName ? ` ${activeName}（UID ${data?.activeUid}）` : ` UID ${data?.activeUid}`}，导入后会切换到 UID ${incoming.uid}。`);
+    if (previous && incoming.capturedAt < previous.capturedAt) lines.push('注意，文件中的数据早于该账号的现有档案。');
     lines.push(`个人档案：角色等级 ${valueText(incoming.level)} · 世界等级 ${valueText(incoming.worldLevel)} · 图鉴 ${valueText(incoming.handbookCount ?? incoming.handbookNos?.length)}`);
+    lines.push(preview.homeText);
     if (eggs?.error) lines.push(`异色蛋差异无法计算（${eggs.error}），将不改动异色蛋记录。`);
     else if (eggs) lines.push(`异色蛋：${eggs.snapshotKinds} 种 / ${eggs.snapshotCount} 枚（按差异更新：新增 ${eggs.added} 枚，减少 ${eggs.removed} 枚）`);
-    else lines.push('这份抓包没有异色蛋数据，保留现有异色蛋记录。');
+    else lines.push('文件中没有异色蛋数据，保留现有记录。');
     if (glassNext) lines.push(`炫彩统计：${glassNext.speciesCount} 种 / ${glassNext.cardCount} 张色卡（覆盖现有 ${glassNow.speciesCount} 种 / ${glassNow.cardCount} 张）`);
-    else lines.push('这份抓包没有炫彩数据，保留现有炫彩记录。');
+    else lines.push('文件中没有炫彩数据，保留现有记录。');
     if (preview.prism) lines.push(`棱镜球：已有 ${preview.prism.owned} + 可做 ${preview.prism.craftable} = ${preview.prism.total} 个（分光水晶 ${preview.prism.crystal}，赛季款 ${preview.prism.seasonalTotal} 个）`);
-    else if (previous?.prismBag) lines.push('这份抓包没有背包页数据，将保留现有棱镜球数量。');
+    else if (previous?.prismBag) lines.push('文件中没有背包数据，保留现有棱镜球数量。');
     lines.push('数据只会写入这台手机，不会请求接口。');
     Alert.alert('更新本地档案？', lines.join('\n'), [
       { text: '取消', style: 'cancel' },
@@ -161,20 +180,28 @@ export default function ProfileSnapshotScreen() {
     if (!parsed?.profile || !preview || busy) return;
     setBusy(true);
     try {
-      await saveLocalProfile(parsed.profile);
-      if (parsed.eggs && preview.eggs && !preview.eggs.error) {
-        const plan = planShinyEggSnapshot(parsed.eggs, data?.counts ?? {}, data?.timeline ?? [], 'update', now);
-        await eggStore.replaceAll(plan.counts);
-        await replaceShinyEggTimeline(plan.timeline);
-      }
-      if (parsed.glass) await saveGlassRecords(parsed.glass.records);
+      if (!await capture.verify()) return;
+      const imported: CaptureTarget[] = ['profile'];
+      await applyAccountSnapshot(parsed, async target => {
+        if (parsed.eggs && preview.eggs && !preview.eggs.error) {
+          const plan = planShinyEggSnapshot(parsed.eggs, data?.counts ?? {}, data?.timeline ?? [], 'update', now);
+          await createEggCollectionStore(SecureStore, target).replaceAll(plan.counts);
+          await replaceShinyEggTimeline(target, plan.timeline);
+          imported.push('eggs');
+        }
+        if (parsed.glass) {
+          await saveGlassRecords(target, parsed.glass.records);
+          imported.push('glass');
+        }
+      });
+      await capture.imported(imported);
       await load();
       setParsed(null);
-      Alert.alert('已更新', '本地档案、图鉴、异色蛋和炫彩统计已写入本机。', [
-        { text: '查看我的', onPress: () => router.back() },
+      Alert.alert('已更新', '已将档案更新保存到本机。', [
+        { text: '查看我的', onPress: () => router.dismissTo('/mine') },
       ]);
-    } catch {
-      Alert.alert('更新失败', '本机记录没有完整写入，请重试。');
+    } catch (error) {
+      Alert.alert('更新失败', error instanceof Error ? error.message : '本机记录没有完整写入，请重试。');
     } finally {
       setBusy(false);
     }
@@ -182,18 +209,19 @@ export default function ProfileSnapshotScreen() {
 
   return (
     <Page>
-      <PageHeader title="抓包更新" back />
+      <PageHeader title="更新档案" back />
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <Text style={styles.hint}>仅更新当前账号 · UID {uid}</Text>
+        <CaptureFolderPanel capture={capture} disabled={busy || parsing} />
         <Panel>
-          <SectionTitle title="选择抓包文件" detail="PCAPdroid 的 pcap" />
-          <Text style={styles.hint}>
-            选择 PCAPdroid 导出的 pcap 文件。App 会在本机解析个人档案、图鉴、异色蛋和炫彩统计，先给你预览，确认后再写入。
-          </Text>
-          <ActionButton title={parsing ? '正在解析…' : '选择 pcap 文件'} onPress={() => void pickFile()} disabled={parsing} />
+          <SectionTitle title="手动导入" action={
+            <ActionButton title="选择文件" compact tone="soft" onPress={() => void pickFile()} disabled={busy || parsing || capture.working} />
+          } />
+          {!parsed && <Text style={styles.hint}>在本机预览个人档案、家园、图鉴、异色蛋和炫彩统计，确认后再写入。</Text>}
           {parsing ? (
             <View style={styles.busyRow}>
               <ActivityIndicator size="small" color={colors.primary} />
-              <Text style={styles.busyText}>正在解析抓包…</Text>
+              <Text style={styles.busyText}>正在读取档案…</Text>
             </View>
           ) : null}
           {parseError ? <Text accessibilityRole="alert" style={styles.error}>{parseError}</Text> : null}
@@ -207,7 +235,10 @@ export default function ProfileSnapshotScreen() {
         {preview ? (
           <>
             <Panel>
-              <SectionTitle title="抓包内容" detail={formatProfileTime(preview.incoming.capturedAt)} />
+              <SectionTitle title="更新预览" detail={formatProfileTime(preview.incoming.capturedAt)} />
+              {preview.previous && preview.incoming.capturedAt < preview.previous.capturedAt ? (
+                <Text style={styles.warning}>文件中的数据早于该账号的本地档案，更新可能覆盖较新的数据。</Text>
+              ) : null}
               <Text style={styles.identity}>{preview.incoming.name || '未命名玩家'} · UID {preview.incoming.uid}</Text>
               <Text style={styles.detail}>
                 角色等级 {valueText(preview.incoming.level)} · 世界等级 {valueText(preview.incoming.worldLevel)} · 持有精灵 {valueText(preview.incoming.petCount ?? preview.incoming.pets?.length)} 只
@@ -220,6 +251,7 @@ export default function ProfileSnapshotScreen() {
                   棱镜球 已有 {preview.prism.owned} + 可做 {preview.prism.craftable} = {preview.prism.total} 个 · 分光水晶 {preview.prism.crystal.toLocaleString()} · 赛季款 {preview.prism.seasonalTotal} 个
                 </Text>
               ) : null}
+              <Text style={styles.detail}>{preview.homeText}</Text>
             </Panel>
 
             <Panel>
@@ -227,11 +259,6 @@ export default function ProfileSnapshotScreen() {
                 title="本地档案变化"
                 detail={preview.previous ? '同一 UID 合并' : '新建本地档案'}
               />
-              {preview.switchAccount ? (
-                <Text style={styles.warning}>
-                  这份抓包属于 UID {preview.incoming.uid}，当前「我的」显示的是 UID {data?.activeUid}{preview.activeName ? `（${preview.activeName}）` : ''}。更新后会切换到这个账号，旧档案会保留。
-                </Text>
-              ) : null}
               {preview.changes.length ? (
                 <View style={styles.changeList}>
                   {preview.changes.map((change) => (
@@ -240,9 +267,9 @@ export default function ProfileSnapshotScreen() {
                     </Text>
                   ))}
                 </View>
-              ) : <Text style={styles.detail}>个人档案没有变化，将沿用现有数据。</Text>}
+              ) : <Text style={styles.detail}>个人档案的统计数值没有变化。</Text>}
               <Text style={styles.hint}>
-                {preview.previous ? '抓包里没有的字段会保留上次的数据，不会当成 0 清空。' : '图鉴明细、异色精灵与炫彩精灵明细都来自这次抓包。'}
+                {preview.previous ? '文件中缺少的项目会保留上次的数据。' : '图鉴、异色精灵和炫彩精灵明细来自本次导入的文件。'}
               </Text>
             </Panel>
 
@@ -255,7 +282,7 @@ export default function ProfileSnapshotScreen() {
                   <Text style={styles.detail}>按差异更新：新增 {preview.eggs.added} 枚 · 减少 {preview.eggs.removed} 枚 · {preview.eggs.changes} 种变化</Text>
                   <Text style={styles.hint}>保留原来的时间线，只补这次的变化；减少的数量记在今天。</Text>
                 </>
-              ) : parsed?.eggs ? null : <Text style={styles.hint}>这份抓包没有异色蛋背包数据（0x1344），将保留现有异色蛋记录。</Text>}
+              ) : parsed?.eggs ? null : <Text style={styles.hint}>文件中没有异色蛋数据，将保留现有记录。</Text>}
             </Panel>
 
             <Panel>
@@ -272,7 +299,7 @@ export default function ProfileSnapshotScreen() {
                   <Text style={styles.detail}>当前记录 {preview.glassNow.speciesCount} 种 / {preview.glassNow.cardCount} 张色卡</Text>
                   <Text style={styles.hint}>用这份快照整体替换本机的炫彩收藏记录。</Text>
                 </>
-              ) : <Text style={styles.hint}>这份抓包没有宠物列表炫彩数据（0x1346），将保留现有炫彩记录。</Text>}
+              ) : <Text style={styles.hint}>文件中没有炫彩数据，将保留现有记录。</Text>}
             </Panel>
 
             {parsed?.warnings.length ? (
@@ -283,7 +310,7 @@ export default function ProfileSnapshotScreen() {
             ) : null}
 
             <Panel>
-              <ActionButton title={busy ? '正在写入…' : '确认更新本地档案'} onPress={confirmApply} disabled={busy} />
+              <ActionButton title={busy ? '正在写入…' : '确认更新本地档案'} onPress={confirmApply} disabled={busy || parsing || capture.working} />
               {busy ? (
                 <View style={styles.busyRow}>
                   <ActivityIndicator size="small" color={colors.primary} />

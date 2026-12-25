@@ -36,8 +36,8 @@ export function CollectionScroll({ children, contentContainerStyle, accent }: Re
   </>;
 }
 
-export function CollectionHeader({ eggs, actions, children }: React.PropsWithChildren<{
-  eggs?: boolean; actions: React.ReactNode;
+export function CollectionHeader({ eggs, uid, actions, children }: React.PropsWithChildren<{
+  eggs?: boolean; uid: string; actions: React.ReactNode;
 }>) {
   const { dark } = useTheme();
   const { width } = useWindowDimensions();
@@ -56,6 +56,7 @@ export function CollectionHeader({ eggs, actions, children }: React.PropsWithChi
         <BackChevron color={ink} />
       </Pressable>
       <Text accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={[styles.title, { color: ink }]}>{eggs ? '异色蛋收集' : '炫彩统计'}</Text>
+      {uid ? <Text style={[styles.uid, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit>UID {uid}</Text> : null}
       {actions}
     </View>
     <View style={[styles.copy, !eggs && { width: '38%' }]}>
@@ -103,6 +104,7 @@ const styles = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 10, paddingTop: 2 },
   back: { marginRight: -10, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   copy: { flexGrow: 1, justifyContent: 'center', marginLeft: 14, width: '46%', gap: 3 },
+  uid: { maxWidth: '32%', fontSize: 12, fontWeight: '700' },
   title: { flexShrink: 1, marginRight: 'auto', fontSize: 21, fontWeight: '900' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   field: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 22, paddingHorizontal: 14 },

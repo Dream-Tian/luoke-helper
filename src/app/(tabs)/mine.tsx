@@ -1,73 +1,98 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
 import { ActionButton, ChevronRight, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../../components/ui';
 import { GlassIcon, NewsIcon, BackupIcon } from '../../components/icons';
-import { useHomeData } from '../../context/AppContext';
+import { CaptureUpdateDot } from '../../components/CaptureFolder';
 import { useLocalProfile } from '../../hooks/useLocalProfile';
-import { prismBallSummary } from '../../local-profile';
-import { font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
+import { prismBallSummary, type PrismBallSummary } from '../../local-profile';
+import { collectionColors, font, radius, Theme, useTheme, useThemedStyles } from '../../theme';
 import { CachedImage } from '../../components/CachedImage';
 import { FadeInView, PressableScale } from '../../components/motion';
 
-function HomeUidSettings() {
-  const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
-  const { ready, uid, bindUid, homeError } = useHomeData();
-  const [editingUid, setEditingUid] = useState(false);
-  const [uidDraft, setUidDraft] = useState('');
-  const [uidFocused, setUidFocused] = useState(false);
-  const [bindingBusy, setBindingBusy] = useState(false);
-  const bind = async () => {
-    setBindingBusy(true);
-    const ok = await bindUid(uidDraft);
-    setBindingBusy(false);
-    if (ok) setEditingUid(false);
-  };
-  return (
-    <Panel>
-      <SectionTitle title="家园查询 UID" action={
-        <ActionButton compact tone="soft" title={editingUid ? '取消' : uid ? '更换 UID' : '绑定 UID'}
-          disabled={!ready || bindingBusy}
-          onPress={() => { setUidDraft(''); setEditingUid(!editingUid); }} />
-      } />
-      <Text style={styles.uid}>{uid ? `当前绑定 ${uid}` : '暂未绑定'} · 与本地档案分开管理</Text>
-      {editingUid && <>
-        <View style={styles.inputRow}>
-          <TextInput
-            style={[styles.input, uidFocused && styles.inputFocused]}
-            value={uidDraft}
-            onChangeText={(text) => setUidDraft(text.replace(/\D/g, '').slice(0, 12))}
-            onFocus={() => setUidFocused(true)}
-            onBlur={() => setUidFocused(false)}
-            placeholder="输入家园查询 UID"
-            placeholderTextColor={colors.subtle}
-            keyboardType="number-pad"
-            accessibilityLabel="绑定家园查询 UID"
-            editable={!bindingBusy}
-          />
-          <ActionButton title={bindingBusy ? '绑定中…' : '确认绑定'} compact onPress={() => void bind()} disabled={!ready || !uidDraft || bindingBusy} />
-        </View>
-        {homeError ? <Text accessibilityRole="alert" style={styles.error}>{homeError}</Text> : null}
-      </>}
-    </Panel>
-  );
+function openAccounts() {
+  router.push('/accounts');
 }
 
 function openSnapshot() {
   router.push('/profile-snapshot');
 }
 
+function PrismBallPanel({ prism }: { prism: PrismBallSummary | null }) {
+  const styles = useThemedStyles(makeStyles);
+  const { colors, dark } = useTheme();
+  return (
+    <Panel style={styles.prismPanel}>
+      <View style={styles.prismMain}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="prismGlow" x1="0%" y1="0%" x2="100%" y2="30%">
+                <Stop offset="0%" stopColor={dark ? colors.lilacBorder : collectionColors.lavender} />
+                <Stop offset="50%" stopColor={colors.tileBlue} />
+                <Stop offset="100%" stopColor={colors.card} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#prismGlow)" />
+          </Svg>
+        </View>
+        <View style={styles.prismArt}>
+          <Image accessible={false} source={require('../../../assets/dashboard/100286.png')} style={styles.prismIcon} resizeMode="contain" />
+          <Svg width={72} height={72} style={StyleSheet.absoluteFill} viewBox="0 0 72 72">
+            <Path d="M60 2Q61 9 67 10Q61 11 60 18Q59 11 53 10Q59 9 60 2Z" fill={colors.gold} />
+            <Path d="M9 42Q10 47 14 48Q10 49 9 54Q8 49 4 48Q8 47 9 42Z" fill={colors.lilacText} />
+          </Svg>
+        </View>
+        <View style={styles.prismSummary}>
+          <Text accessibilityRole="header" style={styles.prismTitle}>棱镜球</Text>
+          {prism ? (
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.prismTotal}>
+              {prism.total.toLocaleString()}<Text style={styles.prismUnit}> 个</Text>
+            </Text>
+          ) : <Text style={styles.hint}>更新档案后显示背包数量</Text>}
+        </View>
+        {prism && (
+          <View style={styles.prismBreakdown}>
+            {[
+              { label: '已有', count: prism.owned },
+              { label: '可做', count: prism.craftable },
+              { label: '分光水晶', count: prism.crystal },
+            ].map(item => (
+              <View key={item.label} style={styles.prismRow}>
+                <Text style={styles.prismLabel}>{item.label}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.prismValue}>{item.count.toLocaleString()}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+      {prism && prism.seasonalTotal > 0 && (
+        <View style={styles.seasons}>
+          <View style={[styles.season, styles.seasonTotal]}>
+            <Text style={styles.seasonLabel}>赛季款</Text>
+            <Text style={[styles.prismValue, styles.seasonCount]}>{prism.seasonalTotal}</Text>
+          </View>
+          {prism.seasonal.map(season => (
+            <View key={season.name} style={styles.season}>
+              <Text style={styles.seasonLabel}>{season.label}</Text>
+              <Text style={styles.prismValue}>{season.count}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </Panel>
+  );
+}
+
 export default function MineScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
-  const { profile: current, loading, error } = useLocalProfile();
+  const { profile: current, uid, loading, error, reload } = useLocalProfile();
   const [failedAvatar, setFailedAvatar] = useState<string>();
   const avatar = current?.avatarId && current.avatarId !== failedAvatar
     ? `https://wegame.shallow.ink/api/v1/resources/wiki/assets/profile/avatar/${encodeURIComponent(current.avatarId)}.png`
     : undefined;
-  const prism = prismBallSummary(current);
   const stats = [
     { kind: 'shining' as const, label: '异色', value: current?.shiningCount, source: require('../../../assets/collection/shining.png'), tint: colors.primaryPale, color: colors.primaryDark },
     { kind: 'glass' as const, label: '炫彩', value: current?.glassCount, source: require('../../../assets/collection/glass.png'), tint: colors.cream, color: colors.goldDark },
@@ -80,23 +105,29 @@ export default function MineScreen() {
         {loading && !current ? <Panel style={styles.empty}>
           <ActivityIndicator color={colors.primary} />
           <Text style={styles.uid}>正在读取本地档案…</Text>
-        </Panel> : current ? <FadeInView style={styles.profileStack}>
+        </Panel> : uid ? <FadeInView style={styles.profileStack}>
           <Panel style={styles.identityPanel}>
             <View style={styles.identityRow}>
               <View style={styles.avatar}>
-                {avatar ? <CachedImage source={{ uri: avatar }} style={styles.avatarImage} onError={() => setFailedAvatar(current.avatarId)} />
+                {avatar ? <CachedImage source={{ uri: avatar }} style={styles.avatarImage} onError={() => setFailedAvatar(current?.avatarId)} />
                   : <Svg width={29} height={29} viewBox="0 0 24 24">
                     <Circle cx={12} cy={7.5} r={3.8} fill="none" stroke={colors.primary} strokeWidth={1.8} />
                     <Path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2" fill="none" stroke={colors.primary} strokeWidth={1.8} strokeLinecap="round" />
                   </Svg>}
               </View>
               <View style={styles.identityText}>
-                <Text style={styles.name} numberOfLines={2}>{current.name || '我的洛克档案'}</Text>
-                <Text style={styles.uid}>UID {current.uid}</Text>
+                <Text style={styles.name} numberOfLines={2}>{current?.name || (current ? '我的洛克档案' : '待导入档案')}</Text>
+                <PressableScale accessibilityRole="button" accessibilityLabel={`UID ${uid}，切换账号`} onPress={openAccounts} hitSlop={5} style={styles.switchRow}>
+                  <Text style={styles.uid}>UID {uid}</Text>
+                  <Text style={styles.switchLabel}>切换</Text>
+                </PressableScale>
               </View>
-              <ActionButton title="抓包更新" onPress={openSnapshot} compact />
+              <View>
+                <ActionButton title={current ? '更新' : '导入档案'} onPress={openSnapshot} compact />
+                <CaptureUpdateDot key={uid} uid={uid} capturedAt={current?.capturedAt} />
+              </View>
             </View>
-            <View style={styles.identityStats}>
+            {current ? <View style={styles.identityStats}>
               {[
                 { label: '角色等级', value: current.level === undefined ? '—' : `Lv.${current.level}` },
                 { label: '世界等级', value: current.worldLevel ?? '—' },
@@ -105,10 +136,10 @@ export default function MineScreen() {
                 <Text style={styles.identityStatValue}>{item.value}</Text>
                 <Text style={styles.identityStatLabel}>{item.label}</Text>
               </View>)}
-            </View>
+            </View> : <Text style={styles.pending}>导入当前账号的抓包文件后显示角色和图鉴数据。</Text>}
           </Panel>
 
-          <Panel>
+          {current && <Panel>
             <View style={styles.handbook}>
               <SectionTitle title="精灵图鉴" />
               <Text style={styles.collected}>{(current.handbookCount ?? current.handbookNos?.length)?.toLocaleString() ?? '—'}</Text>
@@ -124,45 +155,13 @@ export default function MineScreen() {
                 <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.statValue, { color: stat.color }]}>{stat.value === undefined ? '—' : stat.value.toLocaleString()}</Text>
               </View>)}
             </View>
-          </Panel>
+          </Panel>}
 
-          <Panel>
-            <View style={styles.prismHead}>
-              <View style={styles.prismIconWrap}>
-                <Image source={require('../../../assets/dashboard/100286.png')} style={styles.prismIcon} resizeMode="contain" />
-              </View>
-              <SectionTitle title="棱镜球" />
-              {prism ? <Text style={styles.prismTotal}><Text style={styles.prismTotalValue}>{prism.total}</Text> 个</Text> : null}
-            </View>
-            {prism ? (
-              <>
-                <View style={styles.variantRow}>
-                  <View style={[styles.stat, { backgroundColor: colors.primaryPale }]}>
-                    <Text style={[styles.variantLabel, { color: colors.primaryDark }]}>已有</Text>
-                    <Text style={[styles.statValue, { color: colors.primaryDark }]}>{prism.owned}</Text>
-                  </View>
-                  <View style={[styles.stat, { backgroundColor: colors.cream }]}>
-                    <Text style={[styles.variantLabel, { color: colors.goldDark }]}>可做</Text>
-                    <Text style={[styles.statValue, { color: colors.goldDark }]}>{prism.craftable}</Text>
-                  </View>
-                </View>
-                <Text style={styles.prismDetail}>
-                  分光水晶 {prism.crystal.toLocaleString()} 个{prism.seasonalTotal > 0 ? ` · 赛季款 ${prism.seasonalTotal} 个` : ''}
-                </Text>
-                {prism.seasonalTotal > 0 ? (
-                  <Text style={styles.prismSeason}>
-                    {prism.seasonal.map((season) => `${season.label} ${season.count}`).join(' · ')}
-                  </Text>
-                ) : null}
-              </>
-            ) : (
-              <Text style={styles.hint}>这份本地档案还没有背包数据，抓包更新后会显示棱镜球数量。</Text>
-            )}
-          </Panel>
+          {current && <PrismBallPanel prism={prismBallSummary(current)} />}
         </FadeInView> : <Panel variant="hero" style={styles.empty}>
-          <Text style={styles.name}>{error ? '无法读取本地档案' : '导入我的洛克档案'}</Text>
-          <Text style={styles.hint}>选择游戏抓包文件，预览角色资料、图鉴、异色蛋和炫彩统计，再确认更新。</Text>
-          <ActionButton title="导入抓包文件" onPress={openSnapshot} />
+          <Text style={styles.name}>{error ? '无法读取本地档案' : '添加我的洛克账号'}</Text>
+          {!error && <Text style={styles.hint}>添加游戏 UID 后，可查询家园、查看排名和导入该账号的档案。</Text>}
+          <ActionButton title={error ? '重试' : '添加账号'} onPress={error ? () => void reload() : openAccounts} />
         </Panel>}
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Panel>
@@ -188,7 +187,6 @@ export default function MineScreen() {
             <ChevronRight size={17} />
           </PressableScale>
         </Panel>
-        <HomeUidSettings />
       </ScrollView>
     </Page>
   );
@@ -211,18 +209,28 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   identityStatLabel: { color: t.colors.muted, fontSize: font.label },
   empty: { gap: 10, padding: 16 },
   hint: { color: t.colors.inkSoft, fontSize: font.body, lineHeight: 20 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
-  input: { flex: 1, minHeight: 42, paddingHorizontal: 10, borderWidth: 1, borderColor: t.colors.line, borderRadius: radius.sm, backgroundColor: t.colors.surface, color: t.colors.ink, fontSize: font.body },
-  inputFocused: { borderColor: t.colors.primary, backgroundColor: t.colors.card },
+  switchRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 8, minHeight: 32 },
+  switchLabel: { color: t.colors.primaryDark, fontSize: font.meta, fontWeight: '800', marginTop: 4 },
+  pending: { color: t.colors.muted, fontSize: font.meta, padding: 12, lineHeight: 18 },
   handbook: { flexDirection: 'row', gap: 6, minHeight: 40, alignItems: 'center', marginBottom: 7 },
   collected: { marginLeft: 'auto', color: t.colors.primaryDark, fontSize: font.hero, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  prismHead: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 36 },
-  prismIconWrap: { width: 34, height: 34, borderRadius: 10, backgroundColor: t.colors.cream, borderWidth: 1, borderColor: t.colors.goldBorder, alignItems: 'center', justifyContent: 'center' },
-  prismIcon: { width: 28, height: 28 },
-  prismTotal: { marginLeft: 'auto', color: t.colors.primaryDark, fontSize: font.body, fontWeight: '800' },
-  prismTotalValue: { color: t.colors.primaryDark, fontSize: font.hero, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  prismDetail: { color: t.colors.inkSoft, fontSize: font.label, marginTop: 8, lineHeight: 18 },
-  prismSeason: { color: t.colors.muted, fontSize: font.label, lineHeight: 18, marginTop: 3 },
+  prismPanel: { padding: 0, overflow: 'hidden', borderColor: t.colors.lilacBorder },
+  prismMain: { flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 16, paddingVertical: 10, gap: 8 },
+  prismArt: { width: 72, height: 72 },
+  prismIcon: { width: '100%', height: '100%' },
+  prismSummary: { flex: 1, gap: 3 },
+  prismTitle: { fontSize: font.subtitle, fontWeight: '800', color: t.colors.ink },
+  prismTotal: { color: t.dark ? collectionColors.glassLight : collectionColors.indigo, fontSize: 28, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  prismUnit: { fontSize: font.meta, fontWeight: '600', color: t.colors.lilacText },
+  prismBreakdown: { width: '44%', borderLeftWidth: 1, borderLeftColor: t.colors.lilacBorder, paddingLeft: 14, gap: 4 },
+  prismRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  prismLabel: { color: t.colors.inkSoft, fontSize: font.meta },
+  prismValue: { flexShrink: 1, color: t.colors.ink, fontWeight: '800', fontSize: font.body, fontVariant: ['tabular-nums'] },
+  seasons: { flexDirection: 'row', paddingVertical: 9, paddingHorizontal: 6, borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.colors.lilacBorder },
+  season: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  seasonTotal: { flex: 1.25, borderRightWidth: 1, borderRightColor: t.colors.lilacBorder },
+  seasonLabel: { color: t.colors.muted, fontSize: font.label },
+  seasonCount: { color: t.dark ? collectionColors.glassLight : collectionColors.indigo },
   variantRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
   stat: { flex: 1, minHeight: 48, borderRadius: radius.sm, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 3 },
   variantGroup: { flexDirection: 'row', alignItems: 'center', gap: 3 },

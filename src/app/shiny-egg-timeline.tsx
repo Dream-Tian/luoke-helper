@@ -1,3 +1,4 @@
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -74,7 +75,9 @@ function TimelineEvent({ entry, last, side }: { entry: ShinyEggTimelineEntry; la
   );
 }
 
-export default function ShinyEggTimelineScreen() {
+export default accountScreen(ShinyEggTimelineScreen);
+
+function ShinyEggTimelineScreen({ scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const [entries, setEntries] = useState<ShinyEggTimelineEntry[]>([]);
@@ -90,7 +93,7 @@ export default function ShinyEggTimelineScreen() {
     setBusy(true);
     setError('');
     try {
-      const saved = await loadShinyEggTimeline();
+      const saved = await loadShinyEggTimeline(scope);
       if (request.current === id) {
         setEntries(saved);
         setReady(true);
@@ -100,7 +103,7 @@ export default function ShinyEggTimelineScreen() {
     } finally {
       if (request.current === id) setBusy(false);
     }
-  }, []);
+  }, [scope]);
 
   useFocusEffect(useCallback(() => {
     // 延迟到本轮渲染之后再读取，避免在 effect 内同步 setState。
@@ -126,7 +129,7 @@ export default function ShinyEggTimelineScreen() {
   const clearAll = async () => {
     setClearing(true);
     try {
-      await clearShinyEggTimeline();
+      await clearShinyEggTimeline(scope);
       setEntries([]);
       setError('');
     } catch {
@@ -195,7 +198,7 @@ export default function ShinyEggTimelineScreen() {
               />
             </Panel>
           }
-          ListFooterComponent={<Text style={styles.note}>每次手动收集 +1 或更正 -1 都会记录在这里；抓包快照更新也会按日期写入。最多保留 {SHINY_EGG_TIMELINE_LIMIT} 条。清空时间线不会修改异色蛋数量。</Text>}
+          ListFooterComponent={<Text style={styles.note}>每次手动收集 +1 或更正 -1 都会记录在这里；从快照更新的记录也会按日期写入。最多保留 {SHINY_EGG_TIMELINE_LIMIT} 条。清空时间线不会修改异色蛋数量。</Text>}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         />

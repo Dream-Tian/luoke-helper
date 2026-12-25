@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const createLoader = require('./helpers/load-source.cjs');
 
-const { parsePcapSnapshots, looksLikePcapFile } = createLoader({ TextDecoder })('pcap-snapshot');
+const { parsePcapSnapshots, looksLikePcapFile, readPcapOwner } = createLoader({ TextDecoder })('pcap-snapshot');
 const fixture = path.join(__dirname, 'fixtures/pcapdroid-5013243.pcap');
 
 
@@ -113,4 +113,12 @@ assert.equal(prismSummary.craftable, 16);
 assert.equal(prismSummary.total, 16);
 assert.equal(prismSummary.seasonalTotal, 14);
 
-console.log('pcap-snapshot tests passed');
+(async () => {
+  const owner = await readPcapOwner(bytes, () => true);
+  assert.equal(owner.uid, profile.uid, '红点检测的归属必须与完整解析一致');
+  assert.equal(owner.capturedAt, profile.capturedAt);
+  assert.deepEqual(Object.keys(owner).sort(), ['capturedAt', 'uid']);
+  assert.equal(await readPcapOwner(bytes, () => false), undefined, '取消检测不返回旧账号');
+  await assert.rejects(readPcapOwner(new Uint8Array(24), () => true), /pcap/i);
+  console.log('pcap-snapshot tests passed');
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { appendShinyEggTimelineEntry } from '../shiny-egg-timeline-storage';
 import { createEggCollectionStore, EggCounts, shinyEggs } from '../shiny-eggs';
 
-const store = createEggCollectionStore(SecureStore);
-
-export function useEggCollection() {
+export function useEggCollection(scope: string) {
+  const store = useMemo(() => createEggCollectionStore(SecureStore, scope), [scope]);
   const [counts, setCounts] = useState<EggCounts>({});
   const countsRef = useRef<EggCounts>({});
   const [ready, setReady] = useState(false);
@@ -33,7 +32,7 @@ export function useEggCollection() {
       pending.current = false;
       if (mounted.current) setBusy(false);
     }
-  }, []);
+  }, [store]);
 
   useEffect(() => {
     mounted.current = true;
@@ -60,7 +59,7 @@ export function useEggCollection() {
       // 数量落盘成功后再写时间线；时间线失败不回滚数量，只提示。
       if (egg && after !== before) {
         try {
-          await appendShinyEggTimelineEntry({
+          await appendShinyEggTimelineEntry(scope, {
             at: Date.now(),
             eggId: egg.id,
             eggName: egg.name,
@@ -81,7 +80,7 @@ export function useEggCollection() {
       pending.current = false;
       if (mounted.current) setBusy(false);
     }
-  }, [ready]);
+  }, [ready, scope, store]);
 
   return { counts, ready, busy, error, load, change };
 }

@@ -1,19 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ImageSourcePropType } from 'react-native';
 import { router } from 'expo-router';
 import { ActionButton, AppTabBar, HomeFeatureIcon, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
-import { RefreshIcon } from '../components/icons';
+import { formatProfileTime, useLocalProfile } from '../hooks/useLocalProfile';
 import { useHomeData } from '../context/AppContext';
-import { HomeEggState, homeEggStatusText, PetDetail, PetMedal } from '../rocom';
+import type { PetDetail, PetMedal } from '../rocom';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { CachedImage } from '../components/CachedImage';
-import { EntranceView, Skeleton, beginEntrance } from '../components/motion';
+import { EntranceView } from '../components/motion';
 
 const tutorialSteps = [
-  '在“我的”页面绑定游戏 UID，打开家园查询后自动读取。',
-  '让目标玩家保持游戏在线，再刷新查询完整个体资料。',
-  '蛋状态区分已有蛋、正在生蛋和没有蛋；完整模式补充性格效果。',
+  '先在游戏里进入自己的家园，再到「我的 → 更新」导入档案。',
+  '已经导入过同一份文件时，点「读取最新」，预览后再确认更新。',
+  '这里保留上次的家园记录。精灵旁的「已有蛋」表示记录时有蛋。',
 ];
 
 function heightText(value: number | undefined): string {
@@ -35,19 +35,11 @@ const medalIcons: Record<PetMedal, ImageSourcePropType> = {
   粗嗓门: require('../../assets/medals/low.png'),
 };
 
-function EggStatus({ pet, gender, now, compact = false }: { pet: HomeEggState; gender?: string; now: number; compact?: boolean }) {
-  const styles = useThemedStyles(makeStyles);
-  if (gender === '雄性') return null;
-  const status = homeEggStatusText(pet, now);
-  return (
-    <View style={[styles.eggStatus, compact && styles.eggStatusCompact, status.ready && styles.eggStatusReady]}>
-      <Text numberOfLines={2} style={[styles.eggStatusLabel, compact && styles.eggStatusLabelCompact, status.ready && styles.eggReady]}>{status.label}</Text>
-      {status.note ? <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.eggStatusNote}>{status.note}</Text> : null}
-    </View>
-  );
+function hasEgg(pet: PetDetail) {
+  return pet.gender !== '雄性' && (pet.haveEgg === true || pet.eggStatus === 'available');
 }
 
-function PetAvatar({ image: primary, fallbackImage, baseId, full = false, small = false }: Pick<PetDetail, 'image' | 'fallbackImage' | 'baseId'> & { full?: boolean; small?: boolean }) {
+function PetAvatar({ image: primary, fallbackImage, baseId, full = false }: Pick<PetDetail, 'image' | 'fallbackImage' | 'baseId'> & { full?: boolean }) {
   const styles = useThemedStyles(makeStyles);
   const [failedImages, setFailedImages] = useState<string[]>([]);
   const numericId = Number(baseId || 0);
@@ -55,15 +47,17 @@ function PetAvatar({ image: primary, fallbackImage, baseId, full = false, small 
   const image = [primary, fallbackImage, assetId > 0 ? `https://game.gtimg.cn/images/rocom/rocodata/jingling/${assetId}/icon.png` : '']
     .find((url) => url && !failedImages.includes(url));
   return (
-    <View style={[styles.avatarFrame, full && styles.avatarFrameFull, small && styles.avatarFrameSmall]}>
-      {image ? <CachedImage source={{ uri: image }} style={[styles.avatar, full && styles.avatarFull, small && styles.avatarSmall]} onError={() => setFailedImages((failed) => [...failed, image])} /> : <Text style={styles.avatarFallback}>✦</Text>}
+    <View style={[styles.avatarFrame, full && styles.avatarFrameFull]}>
+      {image ? <CachedImage source={{ uri: image }} style={[styles.avatar, full && styles.avatarFull]} onError={() => setFailedImages((failed) => [...failed, image])} /> : <Text style={styles.avatarFallback}>✦</Text>}
     </View>
   );
 }
 
-function PetCard({ pet, compact, now }: { pet: PetDetail; compact: boolean; now: number }) {
+function PetCard({ pet, compact }: { pet: PetDetail; compact: boolean }) {
   const styles = useThemedStyles(makeStyles);
   const voice = pet.voiceDb == null ? '—' : `${pet.voiceDb} dB`;
+  const medalsUnknown = !pet.sizeMedalKnown || !pet.voiceMedalKnown;
+  const showBadges = hasEgg(pet) || (pet.medals?.length ?? 0) > 0 || medalsUnknown;
   const facts = [
     { label: '声音', value: voice, color: styles.factVoice.backgroundColor, percent: pet.voicePercent },
     { label: '身高', value: heightText(pet.heightCm), color: styles.factHeight.backgroundColor, percent: pet.heightPercent },
@@ -79,17 +73,21 @@ function PetCard({ pet, compact, now }: { pet: PetDetail; compact: boolean; now:
           <Text style={[styles.petSubTitle, !compact && styles.petSubTitleFull]} numberOfLines={compact ? 1 : undefined}>
             {[pet.gender, pet.level !== undefined ? `Lv.${String(pet.level)}` : undefined, pet.variant].filter(Boolean).join(' · ') || '家园精灵'}
           </Text>
-          {compact ? <Text style={styles.compactNature} numberOfLines={1}>性格 · {pet.natureName || '未知'}</Text> : null}
+          <Text style={styles.compactNature} numberOfLines={compact ? 1 : undefined}>
+            性格 · {pet.natureName || '未知'}{!compact && pet.natureEffect ? ` · ${pet.natureEffect}` : ''}
+          </Text>
         </View>
-        <EggStatus pet={pet} gender={pet.gender} now={now} compact={compact} />
       </View>
-      <View style={styles.badgeRow}>
-        {pet.medals?.map((medal) => {
-          const gold = medal === '大块头' || medal === '婉转声';
-          return <View key={medal} style={[styles.medalBadge, gold ? styles.medalBadgeGold : styles.medalBadgeBlue]}><Image source={medalIcons[medal]} style={styles.medalIcon} resizeMode="contain" /><Text style={[styles.medalBadgeText, !gold && styles.medalBadgeTextBlue]}>{medal}</Text></View>;
-        })}
-        {!pet.sizeMedalKnown || !pet.voiceMedalKnown ? <Text style={styles.metadataUnknown}>{!pet.sizeMedalKnown && !pet.voiceMedalKnown ? '奖牌未知' : !pet.sizeMedalKnown ? '尺寸奖牌未知' : '声音奖牌未知'}</Text> : !pet.medals?.length ? <Text style={styles.metadataUnknown}>暂无奖牌</Text> : null}
-      </View>
+      {showBadges ? (
+        <View style={styles.badgeRow}>
+          {hasEgg(pet) ? <Text style={styles.eggBadge}>已有蛋</Text> : null}
+          {pet.medals?.map((medal) => {
+            const gold = medal === '大块头' || medal === '婉转声';
+            return <View key={medal} style={[styles.medalBadge, gold ? styles.medalBadgeGold : styles.medalBadgeBlue]}><Image source={medalIcons[medal]} style={styles.medalIcon} resizeMode="contain" /><Text style={[styles.medalBadgeText, !gold && styles.medalBadgeTextBlue]}>{medal}</Text></View>;
+          })}
+          {medalsUnknown ? <Text style={styles.metadataUnknown}>{!pet.sizeMedalKnown && !pet.voiceMedalKnown ? '奖牌未知' : !pet.sizeMedalKnown ? '尺寸奖牌未知' : '声音奖牌未知'}</Text> : null}
+        </View>
+      ) : null}
       <Text style={[styles.eggGroupLine, !compact && styles.eggGroupLineFull]}><Text style={styles.metadataLabel}>蛋组 · </Text>{pet.eggGroups === undefined ? '未知' : pet.eggGroups.join(' / ') || '未发现'}</Text>
       <View style={styles.petFacts}>
         {facts.map((fact) => (
@@ -100,97 +98,142 @@ function PetCard({ pet, compact, now }: { pet: PetDetail; compact: boolean; now:
           </View>
         ))}
       </View>
-      <View style={styles.attributeRow}>
-        {pet.attributePoints === undefined ? <Text style={styles.metadataUnknown}>三围加点 · 未知</Text> : pet.attributePoints.length ? pet.attributePoints.map((point) => <View key={point} style={styles.attributeChip}><Text style={styles.attributeChipText}>{point}</Text></View>) : <Text style={styles.metadataUnknown}>三围加点 · 无加点</Text>}
+      <View style={[styles.attributeRow, compact && styles.attributeRowCompact]}>
+        {pet.attributePoints === undefined ? <Text style={styles.metadataUnknown}>三围加点 · 未知</Text> : pet.attributePoints.length ? pet.attributePoints.map((point) => <View key={point} style={styles.attributeChip}><Text style={styles.attributeChipText} numberOfLines={1}>{point}</Text></View>) : <Text style={styles.metadataUnknown}>三围加点 · 无加点</Text>}
       </View>
-      {!compact ? (
-        <>
-          <View style={styles.petDetailRow}>
-            <View style={styles.petDetailCell}>
-              <Text style={styles.petDetailLabel}>性格</Text>
-              <Text style={styles.petDetailValue}>{pet.natureName || '未知'}</Text>
-              {pet.natureEffect ? <Text style={styles.petDetailNote}>{pet.natureEffect}</Text> : null}
-            </View>
-          </View>
-        </>
-      ) : null}
     </View>
+  );
+}
+
+// 按档案对象隔离图鉴补充结果和手动查询，换账号后不会混用。
+function HomeContent() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  const { uid, homeResult, homeBusy, homeError, queryHomeData, enrichHomePets } = useHomeData();
+  const { profile, loading, error } = useLocalProfile();
+  const [compact, setCompact] = useState(true);
+  const [manual, setManual] = useState<{ uid: string; profile: typeof profile }>();
+  const [enriched, setEnriched] = useState<{ source: PetDetail[]; details: PetDetail[] }>();
+  const local = profile?.home;
+  const localPets = local?.pets;
+
+  useEffect(() => {
+    if (!localPets?.length || enriched?.source === localPets) return;
+    let active = true;
+    // 先展示档案原始数据。图鉴只补充物种资料，不改变家园成员或蛋状态。
+    void enrichHomePets(localPets).then(details => {
+      if (active) setEnriched({ source: localPets, details });
+    }).catch(() => { /* 图鉴不可用时继续展示本机记录。 */ });
+    return () => { active = false; };
+  }, [enrichHomePets, enriched?.source, localPets]);
+
+  const queryBoundHome = async () => {
+    if (await queryHomeData()) setManual({ uid, profile });
+  };
+  const requested = manual?.uid === uid && manual.profile === profile;
+  const canShowCache = !local && !error && (!profile || profile.uid === uid);
+  const bound = homeResult?.uid === uid && homeResult.pets.length > 0
+    && homeResult.pets.length >= (homeResult.home.residentPets?.length ?? 0)
+    && (requested || canShowCache) ? homeResult : null;
+  const pets = bound?.pets ?? (enriched && enriched.source === localPets ? enriched.details : localPets);
+  const shownUid = bound?.uid ?? profile?.uid;
+  const homeName = bound ? bound.home.homeName : local?.homeName;
+  const eggCount = pets?.filter(hasEgg).length ?? 0;
+
+  if (loading) return <Panel style={styles.promptPanel}><ActivityIndicator color={colors.primary} /></Panel>;
+
+  if (!uid) return <Panel style={styles.promptPanel}>
+    <Text style={styles.promptTitle}>{error || '请先添加游戏账号'}</Text>
+    <ActionButton title="账号管理" onPress={() => router.push('/accounts')} />
+  </Panel>;
+
+  return (
+    <>
+      <Panel style={styles.permissionRow}>
+        <View style={styles.permissionCopy}>
+          <Text style={styles.permissionTitle}>当前账号 · UID {uid}</Text>
+          <Text style={styles.permissionNote}>在线查询不会修改本机档案。</Text>
+        </View>
+        {bound && !canShowCache ? (
+          <ActionButton title="返回本机" tone="soft" compact onPress={() => setManual(undefined)} />
+        ) : (
+          <ActionButton title={homeBusy ? '查询中…' : '手动查询'} tone="soft" compact disabled={homeBusy} onPress={() => void queryBoundHome()} />
+        )}
+      </Panel>
+      {homeError ? <Text accessibilityRole="alert" style={styles.errorText}>{homeError}</Text> : null}
+      {pets ? (
+        <>
+          <Panel style={styles.homeSummary}>
+            <View style={styles.summaryAccent}>
+              <Text style={styles.summaryHomeName}>{homeName || `${shownUid} 的家园`}</Text>
+              <Text style={styles.summaryMeta}>{bound ? '查询记录' : '本机档案'} · UID {shownUid}</Text>
+              {!bound && local ? <Text style={styles.summaryMeta}>{formatProfileTime(local.capturedAt)}</Text> : null}
+            </View>
+            <View style={styles.countBoxes}>
+              {eggCount > 0 ? <View style={styles.countBox}><Text style={styles.countValue}>{eggCount}</Text><Text style={styles.countLabel}>已有蛋</Text></View> : null}
+              <View style={styles.countBox}><Text style={styles.countValue}>{pets.length}</Text><Text style={styles.countLabel}>已放置</Text></View>
+            </View>
+          </Panel>
+          <Panel style={styles.petListPanel}>
+            <SectionTitle title="家园精灵" action={<ActionButton title="更新档案" compact tone="soft" onPress={() => router.push('/profile-snapshot')} />} />
+            {!local ? <Text style={styles.tutorialNote}>当前显示上次查询记录。已导入过的文件可在「更新档案」中点「读取最新」并确认。</Text> : null}
+            {pets.length > 0 ? (
+              <>
+                <View style={styles.modeRow}>
+                  <Text style={styles.modeHint}>展示模式</Text>
+                  <View style={styles.segment}>
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: !compact }} onPress={() => setCompact(false)} style={[styles.segmentButton, !compact && styles.segmentActive]}>
+                      <Text style={[styles.segmentText, !compact && styles.segmentTextActive]}>完整</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityState={{ selected: compact }} onPress={() => setCompact(true)} style={[styles.segmentButton, compact && styles.segmentActive]}>
+                      <Text style={[styles.segmentText, compact && styles.segmentTextActive]}>简洁</Text>
+                    </Pressable>
+                  </View>
+                </View>
+                <View style={styles.petGrid}>
+                  {pets.map((pet, index) => (
+                    <EntranceView key={`${shownUid}-${pet.petGid ?? pet.baseId}-${index}`} delay={Math.min(index, 10) * 40} style={{ width: compact ? '49%' : '100%' }}>
+                      <PetCard pet={pet} compact={compact} />
+                    </EntranceView>
+                  ))}
+                </View>
+              </>
+            ) : <View style={styles.emptyState}><Text style={styles.emptyText}>家园里暂未放置精灵</Text></View>}
+          </Panel>
+        </>
+      ) : (
+        <Panel style={styles.promptPanel}>
+          <View style={styles.promptIcon}><HomeFeatureIcon size={36} /></View>
+          <Text style={styles.promptTitle}>{error || '还没有家园记录'}</Text>
+          <Text style={styles.promptText}>在游戏里进入自己的家园后，点「更新档案」。已导入过同一份文件时，点「读取最新」并确认更新。</Text>
+          <ActionButton title="更新档案" onPress={() => router.push('/profile-snapshot')} />
+        </Panel>
+      )}
+    </>
   );
 }
 
 export default function HomeInfoScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
-  const {
-    ready, uid, homeAllowed, setHomeAllowed, homeResult, homeBusy, homeError, queryHomeData,
-  } = useHomeData();
-  const [compact, setCompact] = useState(true);
+  const { ready } = useHomeData();
   const [tutorialOpen, setTutorialOpen] = useState(false);
-  const [now, setNow] = useState(Date.now);
-  const autoQueryUid = useRef('');
-  const prevHadResult = useRef(false);
-
-  useEffect(() => {
-    if (!ready) return;
-    if (!homeAllowed) {
-      autoQueryUid.current = '';
-      return;
-    }
-    if (!uid || homeBusy || autoQueryUid.current === uid) return;
-    autoQueryUid.current = uid;
-    void queryHomeData();
-  }, [ready, uid, homeAllowed, homeBusy, queryHomeData]);
-
-  useEffect(() => {
-    // 结果从无到有时打开进场动画窗口；已有结果后的刷新不重播。
-    if (homeResult && !prevHadResult.current) beginEntrance();
-    prevHadResult.current = Boolean(homeResult);
-  }, [homeResult]);
-
-  useEffect(() => {
-    if (!homeAllowed || !homeResult) return;
-    const initial = setTimeout(() => setNow(Date.now()), 0);
-    const timer = setInterval(() => setNow(Date.now()), 30000);
-    return () => { clearTimeout(initial); clearInterval(timer); };
-  }, [homeAllowed, homeResult]);
-
-  const petCount = homeResult?.home.residentPets.length ?? 0;
-  const detailCount = homeResult?.pets.length ?? 0;
 
   return (
     <Page>
       <PageHeader title="家园信息" back />
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={homeBusy} onRefresh={() => { if (homeAllowed) void queryHomeData(); }} tintColor={colors.primary} colors={[colors.primary]} />}>
-        <Panel>
-          <View style={styles.permissionRow}>
-            <View style={styles.permissionCopy}>
-              <Text style={styles.permissionTitle}>家园信息查询</Text>
-              <Text style={styles.permissionNote}>关闭后隐藏查询结果，仅在本机生效。</Text>
-            </View>
-            <Switch
-              value={homeAllowed}
-              onValueChange={(value) => void setHomeAllowed(value)}
-              trackColor={{ false: colors.line, true: colors.primaryBorder }}
-              thumbColor={homeAllowed ? colors.primary : '#fff'}
-              ios_backgroundColor={colors.line}
-              accessibilityLabel="开启家园信息查询"
-            />
-          </View>
-          {homeError ? <Text accessibilityRole="alert" style={styles.errorText}>{homeError}</Text> : null}
-        </Panel>
-
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Panel style={styles.tutorialPanel}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: tutorialOpen }} onPress={() => setTutorialOpen((open) => !open)} style={styles.tutorialHeader}>
             <View style={styles.tutorialTitleWrap}>
               <View style={styles.tutorialIcon}><HomeFeatureIcon size={22} /></View>
-              <View style={styles.tutorialHeadingCopy}><Text style={styles.tutorialTitle}>使用教程</Text><Text style={styles.tutorialSubtitle}>完整个体资料需要目标玩家在线</Text></View>
+              <View style={styles.tutorialHeadingCopy}><Text style={styles.tutorialTitle}>使用教程</Text><Text style={styles.tutorialSubtitle}>家园资料随本机档案更新</Text></View>
             </View>
             <Text style={styles.tutorialToggle}>{tutorialOpen ? '收起' : '展开'}</Text>
           </Pressable>
           {tutorialOpen ? (
             <View style={styles.tutorialBody}>
-              <Text style={styles.tutorialSection}>家园查询</Text>
+              <Text style={styles.tutorialSection}>更新家园资料</Text>
               {tutorialSteps.map((step, index) => <View key={step} style={styles.tutorialStepRow}><View style={styles.stepNumberCircle}><Text style={styles.stepNumber}>{index + 1}</Text></View><Text style={styles.tutorialStep}>{step}</Text></View>)}
               <View style={styles.medalGuide}>
                 <Text style={styles.medalGuideTitle}>奖牌判断</Text>
@@ -203,113 +246,7 @@ export default function HomeInfoScreen() {
             </View>
           ) : null}
         </Panel>
-        {homeAllowed ? (
-          <>
-            {homeBusy && !homeResult ? (
-              <Panel style={styles.petListPanel}>
-                <View style={styles.skeletonHeading}>
-                  <Skeleton width={112} height={17} borderRadius={5} />
-                  <Skeleton width={56} height={17} borderRadius={5} />
-                </View>
-                <View style={styles.petGrid}>
-                  {[0, 1, 2, 3].map((key) => (
-                    <View key={key} style={[styles.petCard, styles.petCardHalf]}>
-                      <View style={styles.petTop}>
-                        <Skeleton width={41} height={41} borderRadius={11} />
-                        <View style={styles.skeletonPetCopy}>
-                          <Skeleton width="62%" height={11} borderRadius={4} />
-                          <Skeleton width="42%" height={9} borderRadius={4} />
-                        </View>
-                      </View>
-                      <View style={styles.petFacts}>
-                        {[0, 1, 2].map((factKey) => <Skeleton key={factKey} height={47} borderRadius={8} style={{ flex: 1 }} />)}
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              </Panel>
-            ) : null}
-            {homeResult ? (
-              <>
-                <Panel style={styles.homeSummary}>
-                  <View style={styles.summaryAccent}>
-                    <Text style={styles.summaryHomeName}>{homeResult.home.homeName || `${homeResult.uid} 的家园`}</Text>
-                    <Text style={styles.summaryMeta}>UID {homeResult.uid} · {homeResult.online === true ? '在线' : homeResult.online === false ? '离线' : '状态未知'}</Text>
-                  </View>
-                  <View style={styles.countBoxes}>
-                    {homeResult.eggCount !== undefined ? <View style={styles.countBox}><Text style={styles.countValue}>{homeResult.eggCount}</Text><Text style={styles.countLabel}>场景蛋数</Text></View> : null}
-                    <View style={styles.countBox}><Text style={styles.countValue}>{petCount}</Text><Text style={styles.countLabel}>已放置</Text></View>
-                    <View style={styles.countBox}><Text style={styles.countValue}>{detailCount}</Text><Text style={styles.countLabel}>个体信息</Text></View>
-                  </View>
-                </Panel>
-
-                <Panel style={styles.petListPanel}>
-                  <SectionTitle title="家园宠物列表" detail={`${petCount} 只`} />
-                  <View style={styles.modeRow}>
-                    <Text style={styles.modeHint}>展示模式</Text>
-                    <View style={styles.segment}>
-                      <Pressable onPress={() => setCompact(true)} style={[styles.segmentButton, compact && styles.segmentActive]}>
-                        <Text style={[styles.segmentText, compact && styles.segmentTextActive]}>简洁</Text>
-                      </Pressable>
-                      <Pressable onPress={() => setCompact(false)} style={[styles.segmentButton, !compact && styles.segmentActive]}>
-                        <Text style={[styles.segmentText, !compact && styles.segmentTextActive]}>完整</Text>
-                      </Pressable>
-                    </View>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="刷新家园查询"
-                      accessibilityState={{ disabled: homeBusy, busy: homeBusy }}
-                      onPress={() => void queryHomeData()}
-                      disabled={homeBusy}
-                      style={({ pressed }) => [styles.refreshButton, pressed && styles.refreshButtonPressed]}>
-                      <View style={styles.refreshIconCircle}>
-                        {homeBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <RefreshIcon size={16} />}
-                      </View>
-                    </Pressable>
-                  </View>
-                  <Text style={styles.mutedText}>{homeResult.eggsSource === 'eggs' ? '蛋状态已查询；预计时间到达后请刷新确认。' : '蛋状态来自家园摘要。'}</Text>
-                  {homeResult.eggsNotice ? <Text style={styles.noticeText}>{homeResult.eggsNotice}</Text> : null}
-                  {homeResult.eggsError ? <Text style={styles.noticeText}>{homeResult.eggsError}</Text> : null}
-                  {homeResult.detailsError ? <Text style={styles.noticeText}>{homeResult.detailsError}</Text> : null}
-                  {homeResult.pets.length ? (
-                    <View style={styles.petGrid}>
-                      {homeResult.pets.map((pet, index) => (
-                        <EntranceView key={`${pet.petGid || pet.baseId || index}`} delay={Math.min(index, 10) * 40} style={{ width: compact ? '49%' : '100%' }}>
-                          <PetCard pet={pet} compact={compact} now={now} />
-                        </EntranceView>
-                      ))}
-                    </View>
-                  ) : homeResult.home.residentPets.length ? (
-                    <View style={styles.residentFallbackList}>
-                      {homeResult.home.residentPets.map((pet, index) => (
-                        <View key={`${pet.id}-${index}`} style={styles.residentFallback}>
-                          <PetAvatar image={pet.image} fallbackImage={pet.fallbackImage} baseId={pet.id} small />
-                          <View style={styles.residentText}><Text style={styles.residentName}>{pet.name}</Text><Text style={styles.residentMeta}>{pet.guard ? '守卫位' : '居住中'}{pet.level ? ` · Lv.${String(pet.level)}` : ''}{pet.mutation ? ` · ${pet.mutation}` : ''}</Text></View>
-                          <EggStatus pet={pet} gender={pet.gender} now={now} />
-                        </View>
-                      ))}
-                    </View>
-                  ) : (
-                    <View style={styles.emptyState}><HomeFeatureIcon size={34} /><Text style={styles.emptyText}>接口没有返回家园精灵列表</Text></View>
-                  )}
-                </Panel>
-              </>
-            ) : (
-              <Panel style={styles.promptPanel}>
-                <View style={styles.promptIcon}><HomeFeatureIcon size={36} /></View>
-                <Text style={styles.promptTitle}>{homeBusy ? '正在查询家园信息' : uid ? 'UID 已绑定' : '先绑定游戏 UID'}</Text>
-                <Text style={styles.promptText}>{uid ? '使用“我的”页面绑定的 UID 查看精灵资料和生蛋状态。' : '请在“我的”页面绑定游戏 UID，家园信息会使用同一个账号。'}</Text>
-                {uid ? <ActionButton title={homeBusy ? '读取中…' : '查询家园信息'} onPress={() => void queryHomeData()} disabled={homeBusy} /> : <ActionButton title="去我的页面绑定" onPress={() => router.push('/(tabs)/mine')} />}
-              </Panel>
-            )}
-          </>
-        ) : (
-          <Panel style={styles.promptPanel}>
-            <View style={styles.promptIcon}><HomeFeatureIcon size={36} /></View>
-            <Text style={styles.promptTitle}>家园查询已关闭</Text>
-            <Text style={styles.promptText}>打开上方开关后，才能在本机读取和显示家园精灵信息。</Text>
-          </Panel>
-        )}
+        {!ready ? <ActivityIndicator color={colors.primary} /> : <HomeContent />}
       </ScrollView>
       <AppTabBar />
     </Page>
@@ -341,7 +278,6 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   permissionTitle: { color: t.colors.ink, fontSize: font.body, fontWeight: '800' },
   permissionNote: { color: t.colors.muted, fontSize: font.caption, lineHeight: 13, marginTop: 3 },
   errorText: { color: t.colors.red, fontSize: font.label, lineHeight: 16, marginTop: 8 },
-  mutedText: { color: t.colors.muted, fontSize: font.label },
   homeSummary: { padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
   summaryAccent: { flex: 1, borderLeftWidth: 3, borderLeftColor: t.colors.primary, paddingLeft: 9 },
   summaryHomeName: { color: t.colors.ink, fontSize: font.subtitle, fontWeight: '900' },
@@ -353,58 +289,38 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   petListPanel: { padding: 10 },
   modeRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 9, marginBottom: 2, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.lineSoft, borderRadius: radius.sm, paddingHorizontal: 8 },
   modeHint: { flex: 1, color: t.colors.muted, fontSize: font.caption },
-  refreshButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  refreshIconCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: t.colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  refreshButtonPressed: { opacity: 0.65 },
   segment: { flexDirection: 'row', backgroundColor: t.colors.surfaceMuted, borderRadius: radius.pill, padding: 2 },
   segmentButton: { minWidth: 55, minHeight: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9 },
   segmentActive: { backgroundColor: t.colors.primary },
   segmentText: { color: t.colors.muted, fontSize: font.caption, fontWeight: '700' },
   segmentTextActive: { color: t.colors.onPrimary, fontWeight: '900' },
-  noticeText: { color: t.colors.goldDark, backgroundColor: t.colors.cream, borderRadius: radius.xs, padding: 8, marginTop: 7, fontSize: font.caption, lineHeight: 15 },
-  skeletonHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  skeletonPetCopy: { flex: 1, gap: 6 },
   petGrid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', rowGap: 8, marginTop: 5 },
   petCard: { width: '100%', borderRadius: radius.sm, backgroundColor: t.colors.surface, overflow: 'hidden', padding: 7 },
-  petCardHalf: { width: '49%' },
-  petCardFull: { padding: 10 },
+  petCardFull: { padding: 8 },
   petTop: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   avatarFrame: { width: 41, height: 41, borderRadius: radius.sm, borderWidth: 1, borderColor: t.colors.line, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 37, height: 37 },
-  avatarFrameFull: { width: 48, height: 48 },
-  avatarFull: { width: 44, height: 44 },
-  avatarFrameSmall: { width: 30, height: 30, borderRadius: radius.xs },
-  avatarSmall: { width: 28, height: 28 },
+  avatarFrameFull: { width: 44, height: 44 },
+  avatarFull: { width: 40, height: 40 },
   avatarFallback: { color: t.colors.primary, fontSize: 22, fontWeight: '900' },
   petTitleBlock: { flex: 1, minWidth: 0 },
   petName: { color: t.colors.ink, fontSize: font.body, fontWeight: '900' },
-  petNameFull: { fontSize: font.subtitle },
+  petNameFull: { fontSize: 14 },
   petSubTitle: { color: t.colors.primaryDark, fontSize: font.caption, fontWeight: '700', marginTop: 3 },
-  petSubTitleFull: { fontSize: font.label, lineHeight: 15 },
+  petSubTitleFull: { fontSize: font.caption, lineHeight: 13 },
   compactNature: { color: t.colors.primaryDark, fontSize: font.caption, marginTop: 3 },
   petFacts: { flexDirection: 'row', gap: 4, marginTop: 6 },
   petFact: { flex: 1, minHeight: 47, borderRadius: radius.xs, paddingHorizontal: 4, paddingVertical: 5, justifyContent: 'center' },
-  petFactFull: { minHeight: 54, paddingHorizontal: 9, paddingVertical: 7 },
+  petFactFull: { minHeight: 44, paddingHorizontal: 7, paddingVertical: 5 },
   factVoice: { backgroundColor: t.colors.primaryPale },
   factHeight: { backgroundColor: t.colors.mint },
   factWeight: { backgroundColor: t.colors.cream },
   factLabel: { color: t.colors.muted, fontSize: font.caption },
-  factLabelFull: { fontSize: font.label },
+  factLabelFull: { fontSize: font.caption },
   factValue: { color: t.colors.ink, fontSize: font.caption, fontWeight: '900', marginTop: 4 },
-  factValueFull: { fontSize: 14 },
+  factValueFull: { fontSize: 13 },
   factPercent: { color: t.colors.greenDark, fontSize: font.caption, fontWeight: '700', marginTop: 3 },
-  petDetailRow: { flexDirection: 'row', gap: 6, marginTop: 6 },
-  petDetailCell: { flex: 1, backgroundColor: t.colors.surface, borderRadius: radius.xs, paddingHorizontal: 8, paddingVertical: 7 },
-  petDetailLabel: { color: t.colors.muted, fontSize: font.caption },
-  petDetailValue: { color: t.colors.ink, fontSize: font.meta, fontWeight: '700', marginTop: 3 },
-  petDetailNote: { color: t.colors.muted, fontSize: font.caption, lineHeight: 13, marginTop: 3 },
-  eggStatus: { maxWidth: '48%', flexShrink: 0, alignItems: 'flex-end', borderRadius: radius.xs, paddingHorizontal: 4, paddingVertical: 3 },
-  eggStatusCompact: { maxWidth: '44%' },
-  eggStatusReady: { backgroundColor: t.colors.mint },
-  eggStatusLabel: { color: t.colors.primaryDark, fontSize: font.label, lineHeight: 16, fontWeight: '700', textAlign: 'right' },
-  eggStatusLabelCompact: { fontSize: font.caption, lineHeight: 14 },
-  eggStatusNote: { color: t.colors.muted, fontSize: font.caption, lineHeight: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  eggReady: { color: t.colors.greenDark },
+  eggBadge: { borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: t.colors.mint, color: t.colors.primaryDark, fontSize: font.label, fontWeight: '800' },
   badgeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 6 },
   medalBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 3 },
   medalIcon: { width: 22, height: 22 },
@@ -415,15 +331,11 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   metadataUnknown: { color: t.colors.muted, fontSize: font.caption },
   metadataLabel: { color: t.colors.muted, fontWeight: '500' },
   eggGroupLine: { color: t.colors.inkSoft, fontSize: font.caption, lineHeight: 14, fontWeight: '700', marginTop: 4 },
-  eggGroupLineFull: { fontSize: font.label, lineHeight: 16 },
+  eggGroupLineFull: { fontSize: font.caption, lineHeight: 14 },
   attributeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 6 },
-  attributeChip: { backgroundColor: t.colors.mint, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 3 },
+  attributeRowCompact: { flexWrap: 'nowrap', gap: 3 },
+  attributeChip: { backgroundColor: t.colors.mint, borderRadius: radius.pill, paddingHorizontal: 4, paddingVertical: 2 },
   attributeChipText: { color: t.colors.greenDark, fontSize: font.caption, fontWeight: '900' },
-  residentFallbackList: { gap: 6, marginTop: 6 },
-  residentFallback: { flexDirection: 'row', alignItems: 'center', minHeight: 45, borderRadius: radius.sm, backgroundColor: t.colors.surface, paddingHorizontal: 7, paddingVertical: 7, gap: 8 },
-  residentText: { flex: 1 },
-  residentName: { color: t.colors.ink, fontSize: font.meta, fontWeight: '800' },
-  residentMeta: { color: t.colors.muted, fontSize: font.caption, marginTop: 2 },
   emptyState: { alignItems: 'center', paddingVertical: 22 },
   emptyText: { color: t.colors.muted, fontSize: font.label, marginTop: 7 },
   promptPanel: { alignItems: 'center', padding: 20, gap: 6 },

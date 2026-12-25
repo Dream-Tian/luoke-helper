@@ -6,11 +6,13 @@
 
 import { ModeOfOperation } from 'aes-js';
 import petCatalog from './data/pet-catalog.json';
+import natureOptions from './data/pet-natures.json';
 import { shinyEggs } from './shiny-eggs';
 import { GLASS_SNAPSHOT_KIND, GLASS_SNAPSHOT_VERSION, type GlassSnapshot } from './glass-snapshot';
 import { SHINY_EGG_SNAPSHOT_KIND, SHINY_EGG_SNAPSHOT_VERSION, type ShinyEggSnapshot } from './shiny-egg-snapshot';
 import type { GlassCardEntry, GlassCardSelection, GlassRecord } from './glass-store';
-import { PRISM_BALL_SEASONS, type LocalProfile, type LocalPrismBag, type LocalProfilePet } from './local-profile';
+import { PRISM_BALL_SEASONS, type LocalHomeSnapshot, type LocalProfile, type LocalPrismBag, type LocalProfilePet } from './local-profile';
+import type { PetDetail } from './rocom';
 
 const GAME_PORT = 8195;
 const GCP_MAGIC_0 = 0x33;
@@ -21,6 +23,7 @@ const GCP_CMD_DATA = 0x4013;
 const OPCODE_LOGIN_RSP = 0x0102;
 const OPCODE_BAG_PAGE_RSP = 0x1344;
 const OPCODE_PET_PAGE_RSP = 0x1346;
+const OPCODE_HOME_INFO_RSP = 0x8106;
 const BAG_TYPE_PET_EGG = 8;
 const MAX_GCP_PACKET = 8 * 1024 * 1024;
 const MAX_START_PROBE = 16;
@@ -61,6 +64,8 @@ type ProtoField = {
   number: number;
   wire: number;
   value: number;
+  /** wire 0 的原始 64 位值；负数 int64 不能直接用 Number 读。 */
+  big?: bigint;
   bytes?: Uint8Array;
 };
 
@@ -275,8 +280,7 @@ function decryptGcpBody(key: Uint8Array, body: Uint8Array): Uint8Array | null {
   }
 }
 
-function messagesFromFlow(flow: Flow): { messages: AppMessage[]; streamsComplete: boolean; foundKey: boolean } {
-  const messages: AppMessage[] = [];
+function messagesFromFlow(flow: Flow) {
   const s2c = reassemble(flow.s2c);
   const c2s = reassemble(flow.c2s);
   const s2cFrames = deframeGcp(s2c.data);
@@ -288,8 +292,11 @@ function messagesFromFlow(flow: Flow): { messages: AppMessage[]; streamsComplete
     const candidate = keyFromAck(frame);
     if (candidate) { key = candidate; foundKey = true; }
   }
-  let currentKey = key;
-  for (const frame of s2cFrames) {
+  return { messages: serverMessages(s2cFrames, key), streamsComplete: s2c.complete && c2s.complete, foundKey };
+}
+
+function* serverMessages(frames: GcpFrame[], currentKey: Uint8Array | undefined): Generator<AppMessage> {
+  for (const frame of frames) {
     const candidate = keyFromAck(frame);
     if (candidate) { currentKey = candidate; continue; }
     if (frame.command !== GCP_CMD_DATA || !currentKey) continue;
@@ -297,24 +304,25 @@ function messagesFromFlow(flow: Flow): { messages: AppMessage[]; streamsComplete
     if (!plain) continue;
     // s2c 明文 internal header [4:6] 固定为 0x55aa；密钥不对会得到乱码，不能继续解。
     if (plain.length < 10 || plain[4] !== 0x55 || plain[5] !== 0xaa) continue;
-    messages.push({ opcode: readU16BE(plain, 2), body: plain.subarray(10) });
+    yield { opcode: readU16BE(plain, 2), body: plain.subarray(10) };
   }
-  return { messages, streamsComplete: s2c.complete && c2s.complete, foundKey };
 }
 
 /* -------------------------------------------------------------------------- */
 /* protobuf wire 解码（只需要读取指定字段，不需要引入整套 proto 运行时）        */
 /* -------------------------------------------------------------------------- */
 
-function readVarint(bytes: Uint8Array, offset: number): { value: number; next: number } | null {
+function readVarint(bytes: Uint8Array, offset: number): { value: number; next: number; big: bigint } | null {
   let value = 0;
+  let big = 0n;
   let shift = 0;
   let cursor = offset;
   while (cursor < bytes.length && shift <= 63) {
     const byte = bytes[cursor];
     cursor += 1;
     value += (byte & 0x7f) * 2 ** shift;
-    if (byte < 0x80) return { value, next: cursor };
+    big |= BigInt(byte & 0x7f) << BigInt(shift);
+    if (byte < 0x80) return { value, next: cursor, big };
     shift += 7;
   }
   return null;
@@ -333,7 +341,7 @@ function decodeProto(bytes: Uint8Array): ProtoField[] {
     if (wire === 0) {
       const value = readVarint(bytes, cursor);
       if (!value) break;
-      fields.push({ number: fieldNumber, wire, value: value.value });
+      fields.push({ number: fieldNumber, wire, value: value.value, big: value.big });
       cursor = value.next;
     } else if (wire === 1) {
       if (cursor + 8 > bytes.length) break;
@@ -385,6 +393,18 @@ function nested(fields: ProtoField[], number: number): ProtoField[] {
 function countField(fields: ProtoField[], number: number): number | undefined {
   const value = lastVar(fields, number);
   return value !== undefined && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+/** 有符号 int64 字段（比如声音 dB）：proto 用十位 varint 表示二进制补码负数。 */
+function signedField(fields: ProtoField[], number: number): number | undefined {
+  for (let i = fields.length - 1; i >= 0; i -= 1) {
+    const field = fields[i];
+    if (field.number !== number || field.wire !== 0 || field.big === undefined) continue;
+    const signed = field.big > 0x7fffffffffffffffn ? field.big - 0x10000000000000000n : field.big;
+    const value = Number(signed);
+    return Number.isSafeInteger(value) ? value : undefined;
+  }
+  return undefined;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -543,6 +563,28 @@ function buildPrismBag(messages: AppMessage[], warnings: string[]): LocalPrismBa
   };
 }
 
+const HOME_ATTRIBUTE_LABELS = ['生命', '物攻', '魔攻', '物防', '魔防', '速度'];
+
+/**
+ * 个体 attribute_info 的 1..6 依次是生命/物攻/魔攻/物防/魔防/速度，
+ * 每项里的字段 7 是天赋加点。缺失的字段按 proto3 默认值 0 处理。
+ */
+function attributePointsFromPet(pet: ProtoField[]): string[] | undefined {
+  const bytes = lastBytes(pet, 14);
+  if (!bytes) return undefined;
+  const attributes = decodeProto(bytes);
+  const points: string[] = [];
+  let known = false;
+  for (let index = 0; index < HOME_ATTRIBUTE_LABELS.length; index += 1) {
+    const raw = lastBytes(attributes, index + 1);
+    if (!raw) continue;
+    known = true;
+    const talent = countField(decodeProto(raw), 7) ?? 0;
+    if (talent > 0) points.push(`${HOME_ATTRIBUTE_LABELS[index]}+${talent}`);
+  }
+  return known ? points : undefined;
+}
+
 type GlassPagePet = {
   gid: number;
   sid: string;
@@ -551,6 +593,14 @@ type GlassPagePet = {
   mutation: number;
   glassType?: number;
   glassValue?: number;
+  /** 家园快照用的个体资料，和炫彩信息来自同一份 0x1346 宠物记录。 */
+  baseId?: number;
+  gender?: number;
+  nature?: number;
+  heightCm?: number;
+  weightKg?: number;
+  voiceDb?: number;
+  attributePoints?: string[];
 };
 type GlassPage = { totalPage: number; page: number; pets: GlassPagePet[] };
 
@@ -579,6 +629,10 @@ function parseGlassPage(body: Uint8Array): GlassPage | null {
       glassValue = lastVar(glass, 2);
     }
     const nameBytes = lastBytes(pet, 3);
+    const heightCm = lastVar(pet, 26);
+    const weightGrams = lastVar(pet, 27);
+    const voiceDb = signedField(pet, 93);
+    const attributePoints = attributePointsFromPet(pet);
     pets.push({
       gid,
       sid,
@@ -587,6 +641,13 @@ function parseGlassPage(body: Uint8Array): GlassPage | null {
       name: nameBytes ? textOf(nameBytes) : undefined,
       glassType,
       glassValue,
+      baseId: rawSid,
+      gender: lastVar(pet, 8),
+      nature: lastVar(pet, 7),
+      ...(heightCm !== undefined && heightCm > 0 ? { heightCm } : {}),
+      ...(weightGrams !== undefined && weightGrams > 0 ? { weightKg: weightGrams / 1000 } : {}),
+      ...(voiceDb !== undefined ? { voiceDb } : {}),
+      ...(attributePoints !== undefined ? { attributePoints } : {}),
     });
   }
   return { totalPage, page, pets };
@@ -774,17 +835,108 @@ function buildLocalPets(messages: AppMessage[]): LocalProfilePet[] | undefined {
   return pets;
 }
 
+const homeNatures = natureOptions as Record<string, { name: string; summary: string }>;
+const homeVariants: Record<number, string> = { 0: '普通', 1: '异色', 8: '炫彩', 9: '异色炫彩' };
+const homeGenders: Record<number, string> = { 0: '未知', 1: '雄性', 2: '雌性' };
+
+/** 家园的 0x8106 记录只给出已放置精灵的 gid；个体详情仍来自同一份 0x1346 宠物列表。 */
+function homePetDetail(pet: GlassPagePet): PetDetail {
+  const nature = pet.nature === undefined ? undefined : homeNatures[String(pet.nature)];
+  const voice = pet.voiceDb;
+  const voiceKind = voice !== undefined && voice >= 96 && voice <= 100 ? '婉转声'
+    : voice !== undefined && voice >= -100 && voice <= -96 ? '粗嗓门' : '';
+  return {
+    name: displayPetName(pet.sid, pet.name),
+    ...(pet.level !== undefined ? { level: pet.level } : {}),
+    ...(pet.heightCm !== undefined ? { heightCm: pet.heightCm } : {}),
+    ...(pet.weightKg !== undefined ? { weightKg: pet.weightKg } : {}),
+    ...(voice !== undefined ? { voiceDb: voice } : {}),
+    ...(voiceKind ? { voiceKind } : {}),
+    ...(pet.gender !== undefined ? { gender: homeGenders[pet.gender] ?? String(pet.gender) } : {}),
+    ...(nature ? { natureName: nature.name, natureEffect: nature.summary } : {}),
+    variant: homeVariants[pet.mutation] ?? '普通',
+    isShiny: pet.mutation === 1 || pet.mutation === 9,
+    ...(pet.baseId !== undefined ? { baseId: pet.baseId } : {}),
+    petGid: pet.gid,
+    ...(pet.attributePoints !== undefined ? { attributePoints: pet.attributePoints } : {}),
+  };
+}
+
 /**
- * 解析一份 PCAPdroid pcap。可同时得到本地个人档案、异色蛋与炫彩快照（pcap 里必须有对应的页面响应）。
- * 账号来自 0x0102 登录响应；找不到时返回空结果与 warning。
+ * 从 0x8106 家园记录（已放置精灵的 gid 列表）和 0x1346 宠物列表（个体详情）
+ * 整理一份家园快照。只认可当前登录账号自己的家园；资料不完整时不返回，
+ * 让调用方保留本机上一次的家园记录。
  */
-export function parsePcapSnapshots(bytes: Uint8Array): PcapSnapshotResult {
-  const warnings: string[] = [];
+function buildHomeSnapshot(account: Account, messages: AppMessage[], warnings: string[]): LocalHomeSnapshot | undefined {
+  const uid = Number(account.uid);
+  let home: ProtoField[] | undefined;
+  let homeName: string | undefined;
+  for (const message of messages) {
+    if (message.opcode !== OPCODE_HOME_INFO_RSP) continue;
+    const root = decodeProto(message.body);
+    if (lastVar(root, 4) !== uid) continue;
+    const homeBytes = lastBytes(root, 2);
+    if (!homeBytes) continue;
+    const fields = decodeProto(homeBytes);
+    if (!allBytes(fields, 40).length) continue;
+    home = fields;
+    const nameBytes = lastBytes(nested(root, 3), 1);
+    homeName = nameBytes ? textOf(nameBytes) || undefined : undefined;
+  }
+  if (!home) return undefined;
+
+  const gids: number[] = [];
+  const seen = new Set<number>();
+  for (const residentBytes of allBytes(home, 40)) {
+    const core = nested(decodeProto(residentBytes), 1);
+    const gid = lastVar(core, 1);
+    if (gid === undefined || gid <= 0 || seen.has(gid)) continue;
+    seen.add(gid);
+    gids.push(gid);
+  }
+
+  const pages = new Map<number, GlassPage>();
+  let highestTotal = 0;
+  for (const message of messages) {
+    if (message.opcode !== OPCODE_PET_PAGE_RSP) continue;
+    const page = parseGlassPage(message.body);
+    if (!page) continue;
+    pages.set(page.page, page);
+    highestTotal = Math.max(highestTotal, page.totalPage);
+  }
+  for (let page = 1; page <= highestTotal; page += 1) {
+    if (!pages.has(page)) {
+      warnings.push(`家园精灵资料不完整：宠物列表缺少第 ${page} 页，未更新家园信息。`);
+      return undefined;
+    }
+  }
+
+  const petByGid = new Map<number, GlassPagePet>();
+  for (const page of pages.values()) for (const pet of page.pets) petByGid.set(pet.gid, pet);
+  const pets: PetDetail[] = [];
+  let missing = 0;
+  for (const gid of gids) {
+    const pet = petByGid.get(gid);
+    if (!pet) {
+      missing += 1;
+      continue;
+    }
+    pets.push(homePetDetail(pet));
+  }
+  if (missing) {
+    warnings.push(`家园有 ${missing} 只精灵缺少个体资料，未更新家园信息。`);
+    return undefined;
+  }
+  return { capturedAt: account.capturedAt, ...(homeName ? { homeName } : {}), pets };
+}
+
+// 名片检测和正式导入共用登录校验，必须检查每条连接，不能读到首个 UID 就返回。
+function* scanLogins(bytes: Uint8Array, warnings: string[], messages?: AppMessage[]): Generator<void, Login | undefined> {
   const { packets, truncated } = readPcapTcpPackets(bytes);
   if (truncated) warnings.push('pcap 文件尾部不完整。');
   if (!packets.length) {
     warnings.push('没有找到发往 8195 端口的游戏 TCP 数据；请在 PCAPdroid 里只抓洛克王国：世界并重新抓包。');
-    return { warnings };
+    return;
   }
   const flows = new Map<string, Flow>();
   for (const packet of packets) {
@@ -801,28 +953,73 @@ export function parsePcapSnapshots(bytes: Uint8Array): PcapSnapshotResult {
     else flow.s2c.push(segment);
   }
 
-  const messages: AppMessage[] = [];
   let foundKey = false;
   let streamsComplete = true;
+  let login: Login | undefined;
   for (const flow of flows.values()) {
     const result = messagesFromFlow(flow);
-    messages.push(...result.messages);
     foundKey = foundKey || result.foundKey;
     streamsComplete = streamsComplete && result.streamsComplete;
+    // 每条连接单独确认归属。没有登录信息的连接和登录前的数据不能借用另一条连接的 UID。
+    let identified = false;
+    for (const message of result.messages) {
+      if (message.opcode === OPCODE_LOGIN_RSP) {
+        const parsed = parseLogin(message.body);
+        if (!parsed) {
+          warnings.unshift('存在无法确认 UID 的登录记录，请单独抓取当前账号的登录过程。');
+          return;
+        }
+        if (login && login.account.uid !== parsed.account.uid) {
+          warnings.unshift('文件包含多个账号的登录记录，无法安全合并。请只抓取当前账号。');
+          return;
+        }
+        login = parsed;
+        identified = true;
+      } else if (identified) {
+        messages?.push(message);
+      }
+      if (!messages) yield;
+    }
   }
   if (foundKey === false) warnings.push('没有找到 GCP 会话密钥（0x1002 ACK）；请从进入游戏前开始抓包。');
   if (!streamsComplete) warnings.push('游戏 TCP 流有序列缺口，部分消息可能未解析。');
-
-  let login: Login | undefined;
-  for (const message of messages) {
-    if (message.opcode !== OPCODE_LOGIN_RSP) continue;
-    const parsed = parseLogin(message.body);
-    if (parsed) login = parsed;
-  }
   if (!login) {
     warnings.push('pcap 里没有可用的登录响应（0x0102）；需要从游戏启动/登录前开始抓包。');
-    return { warnings };
+    return;
   }
+  return login;
+}
+
+/** 名片只取归属，不生成或缓存精灵、背包等明细。逐批让出 JS 线程，离开页面即停。 */
+export async function readPcapOwner(bytes: Uint8Array, active: () => boolean) {
+  const warnings: string[] = [];
+  const scan = scanLogins(bytes, warnings);
+  let start = Date.now();
+  while (active()) {
+    const step = scan.next();
+    if (step.done) {
+      if (!step.value) throw new Error(warnings[0] ?? '无法确认抓包所属账号。');
+      const { uid, capturedAt } = step.value.account;
+      return { uid, capturedAt };
+    }
+    if (Date.now() - start >= 12) {
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      start = Date.now();
+    }
+  }
+  return undefined;
+}
+
+/**
+ * 解析一份 PCAPdroid pcap。可同时得到本地个人档案、异色蛋与炫彩快照（pcap 里必须有对应的页面响应）。
+ * 账号来自 0x0102 登录响应；找不到时返回空结果与 warning。
+ */
+export function parsePcapSnapshots(bytes: Uint8Array): PcapSnapshotResult {
+  const warnings: string[] = [];
+  const messages: AppMessage[] = [];
+  const result = scanLogins(bytes, warnings, messages).next();
+  if (!result.done || !result.value) return { warnings };
+  const login = result.value;
   const account = login.account;
   const profile = profileFromLogin(login, warnings);
   const pets = buildLocalPets(messages);
@@ -836,6 +1033,8 @@ export function parsePcapSnapshots(bytes: Uint8Array): PcapSnapshotResult {
     profile.prismBag = prismBag;
     profile.prismBagCapturedAt = account.capturedAt;
   }
+  const home = buildHomeSnapshot(account, messages, warnings);
+  if (home) profile.home = home;
 
   const eggs = buildEggSnapshot(account, messages, warnings);
   const glass = buildGlassSnapshot(account, messages, warnings);

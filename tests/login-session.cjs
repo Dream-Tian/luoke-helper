@@ -47,6 +47,7 @@ function app(storage, options = {}) {
   const contexts = [];
   const createContext = react.createContext;
   react.createContext = (value) => { const context = createContext(value); contexts.push(context); return context; };
+  let currentUid = storage.get('rocom.bound-uid') || '';
   const requests = [];
   const secureStore = {
     getItemAsync: async (key) => storage.get(key) || null,
@@ -54,7 +55,7 @@ function app(storage, options = {}) {
     deleteItemAsync: async (key) => { if (options.deleteFails) throw new Error('storage unavailable'); storage.delete(key); },
   };
   const api = new Proxy({
-    bindGameUid: async () => ({}),
+    bindGameUid: async (_, uid) => { requests.push({ kind: 'bindUid', uid }); },
     queryHome: async (auth, uid) => { requests.push({ kind: 'home', auth, uid }); return options.queryHome ? options.queryHome(uid) : { uid, home: { residentPets: [] }, pets: [] }; },
     startLogin: async (_auth, provider) => { if (options.startLogin) return options.startLogin(provider); if (options.loginFails) throw new Error('network unavailable'); return { qr: 'test-qr', frameworkToken: 'new-token' }; },
     pollLogin: async (_, provider, token) => { requests.push({ kind: 'poll', token }); return options.pollLogin ? options.pollLogin(token) : 'done'; },
@@ -66,6 +67,7 @@ function app(storage, options = {}) {
     module, exports: module.exports, Map, Date, Error,
     require: (name) => name === 'react' ? react : name === 'expo-secure-store' ? secureStore
       : name === 'expo-crypto' ? { randomUUID: () => 'test-uuid' }
+        : name.endsWith('/hooks/useLocalProfile') ? { useLocalProfile: () => ({ uid: currentUid }) }
         : name.endsWith('/hooks/useMerchant') ? { useMerchant: () => ({ merchant: null, merchantBusy: false, merchantError: '', refreshMerchant: async () => {} }) }
         : name.endsWith('private-config.json') ? { apiKey: 'test-key' } : api,
     setTimeout: () => 1, clearTimeout: () => {},
@@ -88,6 +90,7 @@ function app(storage, options = {}) {
   render();
   return {
     flush, requests,
+    select: uid => { currentUid = uid; render(); },
     account: () => module.exports.useAccount(),
     home: () => module.exports.useHomeData(),
     poll: async () => { for (const callback of [...intervals.values()]) await callback(); await flush(); },
@@ -139,13 +142,13 @@ function app(storage, options = {}) {
   assert.match(instance.account().authMessage, /退出登录未完成/);
   instance.stop();
   let finishHome;
-  const homeStorage = new Map([['rocom.bound-uid', '5013243'], ['rocom.user-identifier', 'test-device'], ['rocom.allow-home-view', 'true']]);
-  instance = app(homeStorage, { queryHome: (uid) => new Promise((resolve) => { finishHome = () => resolve({ uid, home: { residentPets: [] }, pets: [] }); }) });
+  const homeStorage = new Map([['rocom.bound-uid', '5013243'], ['rocom.user-identifier', 'test-device']]);
+  instance = app(homeStorage, { queryHome: (uid) => new Promise((resolve) => { finishHome = () => resolve({ uid, home: { residentPets: [] }, pets: [{ name: uid }] }); }) });
   await instance.flush();
   const pendingHome = instance.home().queryHomeData();
   await instance.flush();
   assert.equal(instance.requests.find((request) => request.kind === 'home').uid, '5013243', 'home uses the shared bound UID');
-  await instance.home().bindUid('7654321');
+  instance.select('7654321');
   await instance.flush();
   finishHome();
   await pendingHome;
@@ -155,15 +158,16 @@ function app(storage, options = {}) {
   const nextHome = instance.home().queryHomeData();
   await instance.flush();
   assert.equal(instance.requests.filter((request) => request.kind === 'home').at(-1).uid, '7654321');
-  await instance.home().setHomeAllowed(false);
+  assert.deepEqual(instance.requests.filter(r => r.kind === 'bindUid').map(r => r.uid), ['5013243', '7654321']);
+  instance.select('');
   await instance.flush();
   finishHome();
   await nextHome;
   await instance.flush();
-  assert.equal(instance.home().homeResult, null, 'disabled home access must discard pending results');
+  assert.equal(instance.home().homeResult, null, 'removing the last account must discard pending results');
   assert.equal(instance.home().homeBusy, false);
   instance.stop();
   await require('./login-and-collection-races.cjs')(app);
-  console.log('PASS: home queries use the bound UID and discard requests after account or permission changes.');
+  console.log('PASS: home queries use the bound UID and discard requests after account changes.');
   console.log('PASS: login is saved after binding, restored on restart, preserved after canceled login, and cleared by explicit logout.');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

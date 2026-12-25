@@ -24,7 +24,7 @@ function verifyScreens() {
     useAccount: () => ({ loggedIn: true, qrDisplay: { mode: 'code', value: 'mock-login-url' } }),
   };
   const localProfile = {
-    useLocalProfile: () => ({ profile: state.profile, loading: state.loading, error: state.error, reload: async () => {} }),
+    useLocalProfile: () => ({ profile: state.profile, uid: state.profile?.uid, loading: state.loading, error: state.error, reload: async () => {} }),
     formatProfileTime: () => '2026-12-24 15:30',
   };
   const localProfileData = require('./helpers/load-source.cjs')()('local-profile');
@@ -79,6 +79,9 @@ function verifyScreens() {
 
   state.profile = { ...state.profile, handbookNos: [1, 2] };
   const mine = flatten(render('app/(tabs)/mine.tsx', 'default'));
+  mine.find(e => e.props?.accessibilityLabel === 'UID 5013243，切换账号').props.onPress();
+  assert.equal(routes.at(-1), '/accounts');
+  assert.ok(!mine.includes('家园查询 UID'));
   assert.ok(!mine.some(e => e.props?.accessibilityLabel === '查看异色精灵'), '收集统计入口不再可点击');
   assert.ok(!mine.some(e => e.props?.accessibilityLabel === '查看已收集图鉴'), '图鉴统计入口不再可点击');
   assert.ok(!mine.some(e => typeof e === 'string' && e.includes('按持有数量统计')), '不再显示统计口径说明');

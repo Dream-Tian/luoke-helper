@@ -37,7 +37,7 @@ export default function CollectionScreen() {
   const { colors } = useTheme();
   const { kind: kindParam } = useLocalSearchParams<{ kind?: string }>();
   const kind = getKind(kindParam);
-  const { profile, loading, error } = useLocalProfile();
+  const { profile, uid, loading, error } = useLocalProfile();
 
   const rows = useMemo(() => profile ? localCollectionRows(profile, kind) : [], [profile, kind]);
   const detailMissing = profile ? (kind === 'handbook' || kind === 'missing' ? profile.handbookNos === undefined : profile.pets === undefined) : false;
@@ -61,9 +61,9 @@ export default function CollectionScreen() {
         <Panel style={styles.statePanel}>
           <Image source={icons[kind]} style={styles.stateIcon} resizeMode="contain" />
           <Text style={styles.stateTitle}>{error ? '无法读取本地档案' : '还没有本地档案'}</Text>
-          <Text style={styles.stateMessage}>{error || '在「我的」页面选择抓包文件更新后，就能在这里查看图鉴和收集明细。'}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/profile-snapshot')} style={styles.backAction}>
-            <Text style={styles.backActionText}>去导入抓包</Text>
+          <Text style={styles.stateMessage}>{error || '在「我的」页面更新档案后，就能在这里查看图鉴和收集明细。'}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push(uid ? '/profile-snapshot' : '/accounts')} style={styles.backAction}>
+            <Text style={styles.backActionText}>{uid ? '去更新档案' : '添加账号'}</Text>
           </Pressable>
         </Panel>
       </Page>
@@ -77,9 +77,9 @@ export default function CollectionScreen() {
         <Panel style={styles.statePanel}>
           <Image source={icons[kind]} style={styles.stateIcon} resizeMode="contain" />
           <Text style={styles.stateTitle}>这份本地档案没有收集明细</Text>
-          <Text style={styles.stateMessage}>当前只记录了总数。重新导入包含登录响应和宠物列表的抓包，就能查看完整明细。</Text>
+          <Text style={styles.stateMessage}>当前只记录了总数。重新导入包含角色资料和精灵列表的文件，就能查看完整明细。</Text>
           <Pressable accessibilityRole="button" onPress={() => router.push('/profile-snapshot')} style={styles.backAction}>
-            <Text style={styles.backActionText}>去导入抓包</Text>
+            <Text style={styles.backActionText}>去更新档案</Text>
           </Pressable>
         </Panel>
       </Page>
@@ -102,7 +102,7 @@ export default function CollectionScreen() {
             <Text style={styles.headingTitle}>{titles[kind]}</Text>
             <Text style={styles.headingDetail}>{detailLabel(profile, kind, rows.length)}</Text>
             <Text style={styles.headingDetail}>
-              明细抓包时间 {formatProfileTime(kind === 'handbook' || kind === 'missing'
+              明细记录时间 {formatProfileTime(kind === 'handbook' || kind === 'missing'
                 ? (profile.handbookCapturedAt ?? profile.capturedAt)
                 : (profile.petsCapturedAt ?? profile.capturedAt))} · UID {profile.uid}
             </Text>

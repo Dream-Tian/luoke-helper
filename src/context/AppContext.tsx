@@ -1,3 +1,4 @@
+import { useLocalProfile } from '../hooks/useLocalProfile';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import privateConfig from '../private-config.json';
@@ -8,6 +9,7 @@ import { appendEggHistory, deleteSavedEggHistory, loadEggHistory } from '../egg-
 import { RedeemCode } from '../redeem-codes';
 import { fetchRedeemApi, RedeemApiMeta } from '../redeem-api';
 import { useMerchant } from '../hooks/useMerchant';
+import { enrichPetDetails, type PetDetail } from '../rocom';
 import { readLocalSnapshot, writeLocalSnapshot } from '../local-snapshot';
 import { MerchantAlertProvider } from './MerchantAlertContext';
 
@@ -15,8 +17,6 @@ import { GlassInventory } from '../glass';
 
 const API_KEY_STORE = 'rocom.api-key';
 const USER_ID_STORE = 'rocom.user-identifier';
-const BOUND_UID_STORE = 'rocom.bound-uid';
-const HOME_PERMISSION_STORE = 'rocom.allow-home-view';
 const LOGIN_TOKEN_STORE = 'rocom.framework-token';
 const LOGIN_PROVIDER_STORE = 'rocom.login-provider';
 const GLASS_REFRESH_MS = 5 * 60 * 1000;
@@ -71,14 +71,11 @@ type AccountContextValue = {
 type HomeContextValue = {
   ready: boolean;
   uid: string;
-  setUid: (value: string) => void;
-  bindUid: (value: string) => Promise<boolean>;
-  homeAllowed: boolean;
-  setHomeAllowed: (value: boolean) => Promise<void>;
   homeResult: QueryResult | null;
   homeBusy: boolean;
   homeError: string;
   queryHomeData: () => Promise<boolean>;
+  enrichHomePets: (pets: PetDetail[]) => Promise<PetDetail[]>;
 };
 
 type DashboardContextValue = {
@@ -191,8 +188,8 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [qrMessage, setQrMessage] = useState('');
   const [authMessage, setAuthMessage] = useState('');
-  const [uid, setUidState] = useState('');
-  const [homeAllowed, setHomeAllowedState] = useState(false);
+  const { uid } = useLocalProfile();
+  const boundHomeUid = useRef('');
   const [homeResult, setHomeResult] = useState<QueryResult | null>(null);
   const [homeBusy, setHomeBusy] = useState(false);
   const [homeError, setHomeError] = useState('');
@@ -228,10 +225,6 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const [breedError, setBreedError] = useState('');
   const [breedProgress, setBreedProgress] = useState('');
 
-  const setUid = useCallback((value: string) => {
-    setUidState(value);
-  }, []);
-
   const credentials = useCallback(async (withToken = true) => {
     const apiKey = apiKeyRef.current;
     const userIdentifier = userIdentifierRef.current || await SecureStore.getItemAsync(USER_ID_STORE) || '';
@@ -253,17 +246,13 @@ export function AppProvider({ children }: React.PropsWithChildren) {
         userIdentifierRef.current = userIdentifier;
         // API Key 只是冗余备份，不阻塞首屏。
         void SecureStore.setItemAsync(API_KEY_STORE, apiKeyRef.current).catch(() => undefined);
-        const [savedUid, savedPermission, savedFrameworkToken, savedProvider] = await Promise.all([
-          SecureStore.getItemAsync(BOUND_UID_STORE),
-          SecureStore.getItemAsync(HOME_PERMISSION_STORE),
+        const [savedFrameworkToken, savedProvider] = await Promise.all([
           SecureStore.getItemAsync(LOGIN_TOKEN_STORE),
           SecureStore.getItemAsync(LOGIN_PROVIDER_STORE),
         ]);
         if (savedFrameworkToken) frameworkTokenRef.current = savedFrameworkToken;
         const provider = savedProvider === 'wechat' || savedProvider === 'qq' ? savedProvider : null;
         if (mounted) {
-          setUidState(savedUid || '');
-          setHomeAllowedState(savedPermission === 'true');
           setApiKeyConfigured(Boolean(apiKeyRef.current));
           setLoggedIn(Boolean(savedFrameworkToken));
           setLoginProvider(provider);
@@ -417,56 +406,30 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     });
   }, [closeQrModal, queueLoginCommit, resetGlass]);
 
-  const bindUid = useCallback(async (value: string) => {
-    const cleanUid = value.trim();
-    if (!/^\d{5,12}$/.test(cleanUid)) {
-      setHomeError('请输入 5–12 位数字 UID。');
-      return false;
-    }
-    if (!apiKeyConfigured) {
-      setHomeError('此安装包未配置有效的 API Key。');
-      return false;
-    }
-    try {
-      await bindGameUid(await credentials(false), cleanUid);
-      await SecureStore.setItemAsync(BOUND_UID_STORE, cleanUid);
-      if (cleanUid !== uid) {
-        resetGlass();
-        homeRequest.current += 1;
-        setHomeResult(null);
-        setHomeBusy(false);
-      }
-      setUidState(cleanUid);
-      setHomeError('');
-      return true;
-    } catch (error) {
-      setHomeError(error instanceof Error ? error.message : 'UID 绑定失败，请检查 API Key 和网络后重试。');
-      return false;
-    }
-  }, [apiKeyConfigured, credentials, resetGlass, uid]);
+  // 离开当前 UID 时作废未完成的请求，避免迟到的结果覆盖新账号。
+  useEffect(() => () => {
+    homeRequest.current += 1;
+    boundHomeUid.current = '';
+    setHomeResult(null);
+    setHomeBusy(false);
+    setHomeError('');
+    resetGlass();
+  }, [uid, resetGlass]);
 
-  const setHomeAllowed = useCallback(async (value: boolean) => {
-    setHomeAllowedState(value);
-    if (!value) {
-      homeRequest.current += 1;
-      setHomeResult(null);
-      setHomeBusy(false);
-    }
+  // 只按形态编号补充静态资料，不用家园 UID，也不查询玩家在线状态。
+  const enrichHomePets = useCallback(async (pets: PetDetail[]) => {
+    if (!pets.length) return pets;
     try {
-      await SecureStore.setItemAsync(HOME_PERMISSION_STORE, String(value));
+      return await enrichPetDetails(await credentials(false), pets, true);
     } catch {
-      setHomeError('权限设置保存失败，请重试。');
+      return pets;
     }
-  }, []);
+  }, [credentials]);
 
   const queryHomeData = useCallback(async () => {
-    if (!homeAllowed) {
-      setHomeError('请先开启家园信息访问开关。');
-      return false;
-    }
     const cleanUid = uid.trim();
-    if (!/^\d{5,12}$/.test(cleanUid)) {
-      setHomeError('请先在“我的”页面绑定游戏 UID。');
+    if (!cleanUid) {
+      setHomeError('请先在「我的」添加账号。');
       return false;
     }
     const requestId = ++homeRequest.current;
@@ -474,8 +437,20 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     setHomeError('');
     setHomeResult((previous) => previous?.uid === cleanUid ? previous : null);
     try {
-      const result = await queryHome(await credentials(false), cleanUid);
+      const auth = await credentials(false);
       if (homeRequest.current !== requestId) return false;
+      // 本地切换不依赖网络。首次在线查询时为当前 UID 同步上游绑定。
+      if (boundHomeUid.current !== cleanUid) {
+        await bindGameUid(auth, cleanUid);
+        if (homeRequest.current !== requestId) return false;
+        boundHomeUid.current = cleanUid;
+      }
+      const result = await queryHome(auth, cleanUid);
+      if (homeRequest.current !== requestId) return false;
+      if (!result.pets.length || result.pets.length < result.home.residentPets.length) {
+        setHomeError('未取得完整的家园精灵资料，已保留本机记录。');
+        return false;
+      }
       setHomeResult(result);
       void writeLocalSnapshot(homeSnapshotFile(cleanUid), result);
       return true;
@@ -485,7 +460,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
     } finally {
       if (homeRequest.current === requestId) setHomeBusy(false);
     }
-  }, [credentials, homeAllowed, uid]);
+  }, [credentials, uid]);
 
   const updateEggHistory = useCallback(async (job: () => Promise<EggHistoryEntry[]>, fallback: string) => {
     const request = ++historyRequest.current;
@@ -828,7 +803,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   }, [ready]);
 
   useEffect(() => {
-    if (!ready || !uid || !homeAllowed) return;
+    if (!ready || !uid) return;
     let alive = true;
     (async () => {
       const saved = await readLocalSnapshot(homeSnapshotFile(uid), isSavedHomeResult);
@@ -836,7 +811,7 @@ export function AppProvider({ children }: React.PropsWithChildren) {
       setHomeResult((previous) => previous?.uid === uid ? previous : saved.data);
     })().catch(() => undefined);
     return () => { alive = false; };
-  }, [ready, uid, homeAllowed]);
+  }, [ready, uid]);
 
   const accountValue = useMemo<AccountContextValue>(() => ({
     ready,
@@ -860,15 +835,12 @@ export function AppProvider({ children }: React.PropsWithChildren) {
   const homeValue = useMemo<HomeContextValue>(() => ({
     ready,
     uid,
-    setUid,
-    bindUid,
-    homeAllowed,
-    setHomeAllowed,
     homeResult,
     homeBusy,
     homeError,
     queryHomeData,
-  }), [ready, uid, setUid, bindUid, homeAllowed, setHomeAllowed, homeResult, homeBusy, homeError, queryHomeData]);
+    enrichHomePets,
+  }), [ready, uid, homeResult, homeBusy, homeError, queryHomeData, enrichHomePets]);
 
   const dashboardValue = useMemo<DashboardContextValue>(() => ({
     merchant,

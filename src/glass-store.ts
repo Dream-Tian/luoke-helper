@@ -21,7 +21,7 @@ export type GlassRecord = {
   cards: GlassCardEntry[];
 };
 
-const FILE_NAME = 'glass-manual-records.json';
+export const glassFile = (scope: string) => `glass-manual-records${scope ? '-' + scope : ''}.json`;
 
 export function cardKey(card: GlassCardSelection): string {
   return card.kind === 'hidden' ? `h${card.hiddenId}` : `c${card.colorId}p${card.particleId}`;
@@ -91,13 +91,13 @@ export function parseGlassRecords(raw: unknown, strict = false): GlassRecord[] {
   return records;
 }
 
-export async function loadGlassRecords(): Promise<GlassRecord[]> {
-  const text = await readDocument(FILE_NAME);
+export async function loadGlassRecords(scope: string): Promise<GlassRecord[]> {
+  const text = await readDocument(glassFile(scope));
   return text === null ? [] : parseGlassRecords(JSON.parse(text), true);
 }
 
-export function saveGlassRecords(records: GlassRecord[]): Promise<void> {
-  return writeDocument(FILE_NAME, JSON.stringify(records));
+export function saveGlassRecords(scope: string, records: GlassRecord[]): Promise<void> {
+  return writeDocument(glassFile(scope), JSON.stringify(records));
 }
 
 export function makeRecordId(): string {

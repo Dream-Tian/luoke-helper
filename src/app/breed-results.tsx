@@ -1,3 +1,4 @@
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppTabBar, EggGlyph, EmptyState, Page, PageHeader, Panel } from '../components/ui';
@@ -10,12 +11,14 @@ import { useEggCollection } from '../hooks/useEggCollection';
 import { filterBreedMatches, toggleMissingShinyEggOnly, toggleShinyOnly } from '../breed-shiny-filter';
 import { beginEntrance } from '../components/motion';
 
-export default function BreedResultsScreen() {
+export default accountScreen(BreedResultsScreen);
+
+function BreedResultsScreen({ scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { breedResult, breedBusy } = useEggBreedResults();
   const { breedProgress } = useDashboardData();
-  const { counts: shinyEggCounts, ready: shinyEggsReady, busy: shinyEggBusy, error: shinyEggError } = useEggCollection();
+  const { counts: shinyEggCounts, ready: shinyEggsReady, busy: shinyEggBusy, error: shinyEggError } = useEggCollection(scope);
   const [viewMode, setViewMode] = useState<'卡片' | '列表'>('卡片');
   const [shinyFilters, setShinyFilters] = useState({ shinyOnly: false, missingShinyEggOnly: false });
   const { shinyOnly, missingShinyEggOnly } = shinyFilters;

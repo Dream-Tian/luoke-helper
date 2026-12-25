@@ -24,6 +24,7 @@ export default function RootLayout() {
               animation: 'slide_from_right',
             }}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="accounts" />
               <Stack.Screen name="home" />
               <Stack.Screen name="egg-results" />
               <Stack.Screen name="egg-query" />

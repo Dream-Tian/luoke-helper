@@ -1,10 +1,13 @@
+import { applyAccountSnapshot, assertSnapshotAccount } from '../local-profile-store';
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
-import { File } from 'expo-file-system';
 import { ActionButton, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
+import { CaptureFolderPanel } from '../components/CaptureFolder';
+import { useCapturePreview } from '../hooks/useCaptureFolder';
 import { PasteIcon } from '../components/icons';
 import { collectionStats, createEggCollectionStore, EggCounts, shinyEggs } from '../shiny-eggs';
 import { loadShinyEggTimeline, replaceShinyEggTimeline } from '../shiny-egg-timeline-storage';
@@ -19,8 +22,6 @@ import { ShinyEggTimelineEntry } from '../shiny-egg-timeline';
 import { looksLikePcapFile, parsePcapSnapshots } from '../pcap-snapshot';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
-const store = createEggCollectionStore(SecureStore);
-
 function dateText(seconds: number): string {
   const date = new Date(seconds * 1000);
   if (Number.isNaN(date.getTime())) return '';
@@ -32,7 +33,9 @@ function planTotal(plan: ShinyEggSnapshotPlan): { types: number; quantity: numbe
   return { types: values.filter((value) => value > 0).length, quantity: values.reduce((sum, value) => sum + value, 0) };
 }
 
-export default function ShinyEggSnapshotScreen() {
+export default accountScreen(ShinyEggSnapshotScreen, true);
+
+function ShinyEggSnapshotScreen({ uid, scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
@@ -53,7 +56,7 @@ export default function ShinyEggSnapshotScreen() {
     setLoading(true);
     setLoadError('');
     try {
-      const [savedCounts, savedTimeline] = await Promise.all([store.load(), loadShinyEggTimeline()]);
+      const [savedCounts, savedTimeline] = await Promise.all([createEggCollectionStore(SecureStore, scope).load(), loadShinyEggTimeline(scope)]);
       setCounts(savedCounts);
       setTimeline(savedTimeline);
       setNow(Date.now());
@@ -62,7 +65,7 @@ export default function ShinyEggSnapshotScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [scope]);
 
   useFocusEffect(useCallback(() => {
     const timer = setTimeout(() => { void load(); }, 0);
@@ -77,7 +80,9 @@ export default function ShinyEggSnapshotScreen() {
       return false;
     }
     try {
-      setSnapshot(parseShinyEggSnapshot(trimmed));
+      const next = parseShinyEggSnapshot(trimmed);
+      assertSnapshotAccount(uid, { eggs: next });
+      setSnapshot(next);
       setParseError('');
       setNow(Date.now());
       return true;
@@ -86,13 +91,24 @@ export default function ShinyEggSnapshotScreen() {
       setParseError(error instanceof Error ? error.message : '快照无法解析。');
       return false;
     }
-  }, []);
+  }, [uid]);
 
   // 解析成功后收起大文本框，让「快照」和更新按钮直接出现在首屏；要点修改内容再展开。
   const reveal = useCallback(() => {
     setCollapsed(true);
     setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 80);
   }, []);
+
+  const capture = useCapturePreview('eggs', useCallback((result) => {
+    const next = result?.eggs ?? null;
+    setSnapshot(next);
+    setText(next ? JSON.stringify(next) : '');
+    setParseError('');
+    setNow(Date.now());
+    if (next) reveal();
+    else setCollapsed(false);
+  }, [reveal]), busy, uid);
+  const locked = parsing || busy || capture.working;
 
   const expandInput = () => {
     setCollapsed(false);
@@ -115,6 +131,7 @@ export default function ShinyEggSnapshotScreen() {
   }, []);
 
   const readText = () => {
+    capture.manualInput();
     void runParsing(() => {
       if (parse(text)) reveal();
       else setCollapsed(false);
@@ -122,13 +139,14 @@ export default function ShinyEggSnapshotScreen() {
   };
 
   const paste = async () => {
-    if (parsingRef.current) return;
+    if (parsingRef.current || locked) return;
     try {
       const value = await Clipboard.getStringAsync();
       if (!value.trim()) {
         Alert.alert('提示', '剪贴板里没有内容。');
         return;
       }
+      capture.manualInput();
       setText(value);
       await runParsing(() => {
         if (parse(value)) reveal();
@@ -140,12 +158,12 @@ export default function ShinyEggSnapshotScreen() {
   };
 
   const pickFile = async () => {
-    if (parsingRef.current) return;
+    if (parsingRef.current || locked) return;
     try {
-      const picked = await File.pickFileAsync();
-      if (picked.canceled) return;
+      const picked = await capture.pickFile();
+      if (!picked) return;
       await runParsing(async () => {
-        const bytes = new Uint8Array(await picked.result.arrayBuffer());
+        const bytes = new Uint8Array(await picked.arrayBuffer());
         if (looksLikePcapFile(bytes)) {
           const parsed = parsePcapSnapshots(bytes);
           if (!parsed.eggs) {
@@ -154,6 +172,7 @@ export default function ShinyEggSnapshotScreen() {
             setParseError(parsed.warnings[0] ?? '这份 pcap 里没有可用的异色蛋数据（需要包含 0x1344 背包页面）。');
             return;
           }
+          assertSnapshotAccount(uid, parsed);
           setText(JSON.stringify(parsed.eggs));
           setSnapshot(parsed.eggs);
           setParseError('');
@@ -205,18 +224,22 @@ export default function ShinyEggSnapshotScreen() {
   const compact = collapsed && snapshot !== null && currentSummary !== null;
 
   const apply = async (plan: ShinyEggSnapshotPlan) => {
-    if (busy) return;
+    if (busy || !snapshot) return;
     setBusy(true);
     try {
-      await store.replaceAll(plan.counts);
-      await replaceShinyEggTimeline(plan.timeline);
+      if (!await capture.verify()) return;
+      await applyAccountSnapshot({ eggs: snapshot }, async target => {
+        await createEggCollectionStore(SecureStore, target).replaceAll(plan.counts);
+        await replaceShinyEggTimeline(target, plan.timeline);
+      });
+      await capture.imported();
       setCounts(plan.counts);
       setTimeline(plan.timeline);
       setNow(Date.now());
       const total = planTotal(plan);
       Alert.alert('已更新', `收集数量 ${total.types} 种 / ${total.quantity} 枚，时间线 ${plan.timeline.length} 条。`);
-    } catch {
-      Alert.alert('更新失败', '本机收集记录未能完整写入，请重试。');
+    } catch (error) {
+      Alert.alert('更新失败', error instanceof Error ? error.message : '本机收集记录未能完整写入，请重试。');
     } finally {
       setBusy(false);
     }
@@ -239,7 +262,7 @@ export default function ShinyEggSnapshotScreen() {
     if (!updateOk || !snapshot || busy) return;
     Alert.alert(
       '按差异更新？',
-      `相对当前记录：新增 ${updateOk.added} 枚，减少 ${updateOk.removed} 枚。\n新增使用抓包里的获得日期；减少的日期记为今天（${dateText(now / 1000)}）。更新后收集数量以快照为准。`,
+      `相对当前记录：新增 ${updateOk.added} 枚，减少 ${updateOk.removed} 枚。\n新增使用快照中的获得日期；减少的日期记为今天（${dateText(now / 1000)}）。更新后收集数量以快照为准。`,
       [
         { text: '取消', style: 'cancel' },
         { text: '更新', onPress: () => void apply(updateOk) },
@@ -249,19 +272,26 @@ export default function ShinyEggSnapshotScreen() {
 
   return (
     <Page>
-      <PageHeader title="抓包更新" back />
+      <PageHeader title="更新异色蛋收集" back />
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <Text style={styles.hint}>仅更新当前账号 · UID {uid}</Text>
+        <CaptureFolderPanel capture={capture} disabled={busy || parsing} />
         {!compact ? (
           <Panel>
-            <SectionTitle title="粘贴抓包快照" detail="JSON / pcap 均可" />
+            <SectionTitle title="粘贴异色蛋快照" detail="JSON / pcap 均可" />
             <Text style={styles.hint}>
-              粘贴异色蛋快照 JSON，或直接选择 PCAPdroid 抓到的 pcap 文件；App 会在本机解析出同样的快照。首次使用点「覆盖为快照」，以后点「按差异更新」。
+              粘贴异色蛋快照 JSON，或选择 PCAPdroid 导出的 .pcap 文件。首次使用点「覆盖为快照」，以后点「按差异更新」。
             </Text>
             <View style={styles.inputWrap}>
               <TextInput
-                accessibilityLabel="异色蛋抓包快照 JSON"
+                accessibilityLabel="异色蛋快照 JSON"
                 value={text}
-                onChangeText={setText}
+                editable={!locked}
+                onChangeText={(value) => {
+                  capture.manualInput();
+                  setSnapshot(null);
+                  setText(value);
+                }}
                 multiline
                 scrollEnabled
                 autoCapitalize="none"
@@ -270,13 +300,13 @@ export default function ShinyEggSnapshotScreen() {
                 placeholderTextColor={colors.subtle}
                 style={styles.input}
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="从剪贴板粘贴快照" disabled={parsing} onPress={() => void paste()} style={[styles.clipButton, parsing && styles.clipButtonDisabled]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="从剪贴板粘贴快照" disabled={locked} onPress={() => void paste()} style={[styles.clipButton, locked && styles.clipButtonDisabled]}>
                 <PasteIcon size={16} color={colors.onPrimary} />
               </Pressable>
             </View>
             <View style={styles.buttonRow}>
-              <View style={styles.flex}><ActionButton title="读取快照" tone="soft" compact disabled={parsing} onPress={readText} /></View>
-              <View style={styles.flex}><ActionButton title="选择 JSON / pcap 文件" tone="soft" compact disabled={parsing} onPress={() => void pickFile()} /></View>
+              <View style={styles.flex}><ActionButton title="读取快照" tone="soft" compact disabled={locked} onPress={readText} /></View>
+              <View style={styles.flex}><ActionButton title="选择 JSON / pcap 文件" tone="soft" compact disabled={locked} onPress={() => void pickFile()} /></View>
             </View>
             {parsing ? (
               <View style={styles.busyRow}>
@@ -321,10 +351,10 @@ export default function ShinyEggSnapshotScreen() {
                 </Text>
                 <View style={styles.actionRow}>
                   <View style={styles.flex}>
-                    <ActionButton title={busy ? '处理中…' : '按差异更新'} onPress={confirmUpdate} disabled={busy || !updateOk} />
+                    <ActionButton title={busy ? '处理中…' : '按差异更新'} onPress={confirmUpdate} disabled={locked || !updateOk} />
                   </View>
                   <View style={styles.flex}>
-                    <ActionButton title={busy ? '处理中…' : '覆盖为快照'} tone="soft" onPress={confirmReplace} disabled={busy || !replaceOk} />
+                    <ActionButton title={busy ? '处理中…' : '覆盖为快照'} tone="soft" onPress={confirmReplace} disabled={locked || !replaceOk} />
                   </View>
                 </View>
                 {busy ? (

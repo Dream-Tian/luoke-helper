@@ -24,6 +24,21 @@ export function createReferenceCache<T>(namespace: string, ttlMs: number, valid:
     && entry.expiresAt <= entry.savedAt + ttlMs && valid(entry.value, key);
 
   return {
+    /** 离线展示可复用已过期但格式、形态仍匹配的静态图鉴。常规查询仍按原有效期刷新。 */
+    async readSaved(key: string): Promise<T | undefined> {
+      const cached = memory.get(key);
+      if (cached) return cached.value;
+      try {
+        const text = await storage?.read(`${namespace}:${key}`);
+        if (!text) return undefined;
+        const entry = JSON.parse(text) as CacheEntry<T>;
+        if (entry?.version !== 1 || !valid(entry.value, key)) return undefined;
+        remember(key, entry);
+        return entry.value;
+      } catch {
+        return undefined;
+      }
+    },
     async get(key: string, fetchValue: () => Promise<T>): Promise<T> {
       const cached = memory.get(key);
       if (cached && fresh(cached, key, Date.now())) {

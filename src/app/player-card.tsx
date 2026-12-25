@@ -1,3 +1,4 @@
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +8,7 @@ import { CachedImage } from '../components/CachedImage';
 import { ChevronDown } from '../components/icons';
 import { useLocalProfile } from '../hooks/useLocalProfile';
 import type { PlayerProfile } from '../rocom';
-import { useHomeData, useProfileData } from '../context/AppContext';
+import { useProfileData } from '../context/AppContext';
 import { fetchRanking, RankingPlayer, RankingSnapshot, RankingType } from '../player-rankings';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 import { readLocalSnapshot, writeLocalSnapshot } from '../local-snapshot';
@@ -20,11 +21,12 @@ const isSavedRanking = (type: RankingType) => (value: unknown): value is Ranking
   return saved.type === type && Array.isArray(saved.items) && (saved.current === null || typeof saved.current === 'object');
 };
 
-export default function PlayerCardScreen() {
+export default accountScreen(PlayerCardScreen);
+
+function PlayerCardScreen({ uid }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { uid } = useHomeData();
   const { lookupProfile } = useProfileData();
   const { profile, loading, error } = useLocalProfile();
   const params = useLocalSearchParams<{ uid?: string }>();
@@ -120,7 +122,7 @@ export default function PlayerCardScreen() {
           <Panel style={styles.cardPanel}>
             <SectionTitle
               title={queried ? '查询结果' : '本地名片'}
-              detail={card ? `UID ${card.uid}` : undefined}
+              detail={card || uid ? `UID ${card?.uid ?? uid}` : undefined}
               action={card ? (
                 <Pressable
                   accessibilityRole="button"
@@ -164,7 +166,7 @@ export default function PlayerCardScreen() {
                 </>
               ) : null
             ) : (
-              <Text style={styles.placeholder}>{loading ? '正在读取名片…' : error || '在「我的」导入抓包，或在上方输入 UID 在线查询。'}</Text>
+              <Text style={styles.placeholder}>{loading ? '正在读取名片…' : error || '在「我的」导入档案，或在上方输入 UID 在线查询。'}</Text>
             )}
           </Panel>
 

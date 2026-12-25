@@ -1,9 +1,12 @@
+import { applyAccountSnapshot, assertSnapshotAccount } from '../local-profile-store';
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { File } from 'expo-file-system';
 import { ActionButton, Page, PageHeader, Panel, SectionTitle } from '../components/ui';
+import { CaptureFolderPanel } from '../components/CaptureFolder';
+import { useCapturePreview } from '../hooks/useCaptureFolder';
 import { PasteIcon } from '../components/icons';
 import { GlassRecord, loadGlassRecords, saveGlassRecords } from '../glass-store';
 import {
@@ -20,7 +23,9 @@ function dateText(seconds: number): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-export default function GlassSnapshotScreen() {
+export default accountScreen(GlassSnapshotScreen, true);
+
+function GlassSnapshotScreen({ uid, scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
@@ -39,13 +44,13 @@ export default function GlassSnapshotScreen() {
     setLoading(true);
     setLoadError('');
     try {
-      setRecords(await loadGlassRecords());
+      setRecords(await loadGlassRecords(scope));
     } catch {
       setLoadError('无法读取本机炫彩记录，请重试。');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [scope]);
 
   useFocusEffect(useCallback(() => {
     const timer = setTimeout(() => { void load(); }, 0);
@@ -60,7 +65,9 @@ export default function GlassSnapshotScreen() {
       return false;
     }
     try {
-      setSnapshot(parseGlassSnapshot(trimmed));
+      const next = parseGlassSnapshot(trimmed);
+      assertSnapshotAccount(uid, { glass: next });
+      setSnapshot(next);
       setParseError('');
       return true;
     } catch (error) {
@@ -68,13 +75,23 @@ export default function GlassSnapshotScreen() {
       setParseError(error instanceof Error ? error.message : '快照无法解析。');
       return false;
     }
-  }, []);
+  }, [uid]);
 
   // 解析成功后收起大文本框，让「快照」和「覆盖为快照」直接出现在首屏；要点修改内容再展开。
   const reveal = useCallback(() => {
     setCollapsed(true);
     setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 80);
   }, []);
+
+  const capture = useCapturePreview('glass', useCallback((result) => {
+    const next = result?.glass ?? null;
+    setSnapshot(next);
+    setText(next ? JSON.stringify(next) : '');
+    setParseError('');
+    if (next) reveal();
+    else setCollapsed(false);
+  }, [reveal]), busy, uid);
+  const locked = parsing || busy || capture.working;
 
   const expandInput = () => {
     setCollapsed(false);
@@ -97,6 +114,7 @@ export default function GlassSnapshotScreen() {
   }, []);
 
   const readText = () => {
+    capture.manualInput();
     void runParsing(() => {
       if (parse(text)) reveal();
       else setCollapsed(false);
@@ -104,13 +122,14 @@ export default function GlassSnapshotScreen() {
   };
 
   const paste = async () => {
-    if (parsingRef.current) return;
+    if (parsingRef.current || locked) return;
     try {
       const value = await Clipboard.getStringAsync();
       if (!value.trim()) {
         Alert.alert('提示', '剪贴板里没有内容。');
         return;
       }
+      capture.manualInput();
       setText(value);
       await runParsing(() => {
         if (parse(value)) reveal();
@@ -122,12 +141,12 @@ export default function GlassSnapshotScreen() {
   };
 
   const pickFile = async () => {
-    if (parsingRef.current) return;
+    if (parsingRef.current || locked) return;
     try {
-      const picked = await File.pickFileAsync();
-      if (picked.canceled) return;
+      const picked = await capture.pickFile();
+      if (!picked) return;
       await runParsing(async () => {
-        const bytes = new Uint8Array(await picked.result.arrayBuffer());
+        const bytes = new Uint8Array(await picked.arrayBuffer());
         if (looksLikePcapFile(bytes)) {
           const parsed = parsePcapSnapshots(bytes);
           if (!parsed.glass) {
@@ -136,6 +155,7 @@ export default function GlassSnapshotScreen() {
             setParseError(parsed.warnings[0] ?? '这份 pcap 里没有可用的炫彩数据（需要包含 0x1346 宠物列表）。');
             return;
           }
+          assertSnapshotAccount(uid, parsed);
           setText(JSON.stringify(parsed.glass));
           setSnapshot(parsed.glass);
           setParseError('');
@@ -172,11 +192,13 @@ export default function GlassSnapshotScreen() {
             void (async () => {
               setBusy(true);
               try {
-                await saveGlassRecords(snapshot.records);
+                if (!await capture.verify()) return;
+                await applyAccountSnapshot({ glass: snapshot }, target => saveGlassRecords(target, snapshot.records));
                 setRecords(snapshot.records);
+                await capture.imported();
                 Alert.alert('已更新', `${snapshotSummary.speciesCount} 种精灵 / ${snapshotSummary.cardCount} 张色卡。`);
-              } catch {
-                Alert.alert('更新失败', '炫彩记录没有保存，请检查设备空间后重试。');
+              } catch (error) {
+                Alert.alert('更新失败', error instanceof Error ? error.message : '炫彩记录没有保存，请检查设备空间后重试。');
               } finally {
                 setBusy(false);
               }
@@ -189,19 +211,26 @@ export default function GlassSnapshotScreen() {
 
   return (
     <Page>
-      <PageHeader title="炫彩抓包更新" back />
+      <PageHeader title="更新炫彩收藏" back />
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        <Text style={styles.hint}>仅更新当前账号 · UID {uid}</Text>
+        <CaptureFolderPanel capture={capture} disabled={busy || parsing} />
         {!compact ? (
           <Panel>
-            <SectionTitle title="粘贴炫彩快照" detail="由 pcap 的 glass_info 汇总" />
+            <SectionTitle title="粘贴炫彩快照" detail="JSON / pcap 均可" />
             <Text style={styles.hint}>
-              粘贴炫彩快照 JSON，或直接选择 PCAPdroid 抓到的 pcap 文件；App 会在本机解析。读取后会预览快照内容。
+              粘贴炫彩快照 JSON，或选择 PCAPdroid 导出的 .pcap 文件，在本机预览后再确认更新。
             </Text>
             <View style={styles.inputWrap}>
               <TextInput
-                accessibilityLabel="炫彩抓包快照 JSON"
+                accessibilityLabel="炫彩快照 JSON"
                 value={text}
-                onChangeText={setText}
+                editable={!locked}
+                onChangeText={(value) => {
+                  capture.manualInput();
+                  setSnapshot(null);
+                  setText(value);
+                }}
                 multiline
                 scrollEnabled
                 autoCapitalize="none"
@@ -210,13 +239,13 @@ export default function GlassSnapshotScreen() {
                 placeholderTextColor={colors.subtle}
                 style={styles.input}
               />
-              <Pressable accessibilityRole="button" accessibilityLabel="从剪贴板粘贴炫彩快照" disabled={parsing} onPress={() => void paste()} style={[styles.clipButton, parsing && styles.clipButtonDisabled]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="从剪贴板粘贴炫彩快照" disabled={locked} onPress={() => void paste()} style={[styles.clipButton, locked && styles.clipButtonDisabled]}>
                 <PasteIcon size={16} color={colors.onPrimary} />
               </Pressable>
             </View>
             <View style={styles.buttonRow}>
-              <View style={styles.flex}><ActionButton title="读取快照" tone="soft" compact disabled={parsing} onPress={readText} /></View>
-              <View style={styles.flex}><ActionButton title="选择 JSON / pcap 文件" tone="soft" compact disabled={parsing} onPress={() => void pickFile()} /></View>
+              <View style={styles.flex}><ActionButton title="读取快照" tone="soft" compact disabled={locked} onPress={readText} /></View>
+              <View style={styles.flex}><ActionButton title="选择 JSON / pcap 文件" tone="soft" compact disabled={locked} onPress={() => void pickFile()} /></View>
             </View>
             {parsing ? (
               <View style={styles.busyRow}>
@@ -253,7 +282,7 @@ export default function GlassSnapshotScreen() {
               <Text style={styles.hint}>
                 用快照里的「精灵 → 色卡 → 数量」整体替换本机的炫彩收藏记录，原来手动登记的记录会全部被覆盖。
               </Text>
-              <ActionButton title={busy ? '正在更新…' : '覆盖为快照'} onPress={confirmApply} disabled={busy} />
+              <ActionButton title={busy ? '正在更新…' : '覆盖为快照'} onPress={confirmApply} disabled={locked} />
               {busy ? (
                 <View style={styles.busyRow}>
                   <ActivityIndicator size="small" color={colors.primary} />

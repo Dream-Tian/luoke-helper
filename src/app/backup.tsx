@@ -1,3 +1,4 @@
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -6,7 +7,9 @@ import { CheckIcon, CopyIcon, PasteIcon } from '../components/icons';
 import { exportBackup, importBackup } from '../backup';
 import { font, radius, Theme, useTheme, useThemedStyles } from '../theme';
 
-export default function BackupScreen() {
+export default accountScreen(BackupScreen);
+
+function BackupScreen({ uid, scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const [exported, setExported] = useState('');
@@ -20,7 +23,7 @@ export default function BackupScreen() {
   const doExport = async () => {
     setExporting(true);
     try {
-      setExported(await exportBackup());
+      setExported(await exportBackup(uid, scope));
     } catch (error) {
       Alert.alert('导出失败', (error as Error).message);
     } finally {
@@ -48,7 +51,7 @@ export default function BackupScreen() {
   const doImport = () => {
     const text = importText.trim();
     if (!text) { Alert.alert('提示', '请先粘贴要导入的数据。'); return; }
-    Alert.alert('导入并覆盖？', '导入将覆盖本机的异色蛋收集与炫彩统计记录。是否继续？', [
+    Alert.alert('导入并覆盖？', `导入将覆盖${uid ? ' UID ' + uid : '本机未绑定账号'} 的异色蛋与炫彩记录。旧版备份没有 UID，请确认归属后继续。`, [
       { text: '取消', style: 'cancel' },
       { text: '导入', style: 'destructive', onPress: () => void runImport(text) },
     ]);
@@ -57,7 +60,7 @@ export default function BackupScreen() {
   const runImport = async (text: string) => {
     setImporting(true);
     try {
-      const result = await importBackup(text);
+      const result = await importBackup(text, uid, scope);
       setImportText('');
       Alert.alert('导入完成', `异色蛋 ${result.eggs} 枚、炫彩 ${result.glass} 张已写入本机。`);
     } catch (error) {
@@ -71,7 +74,7 @@ export default function BackupScreen() {
     <PageHeader title="数据导入导出" back />
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <Panel>
-        <SectionTitle title="导出" detail="备份或迁移到另一台设备" />
+        <SectionTitle title="导出" detail={uid ? `当前 UID ${uid}` : '本机未绑定账号'} />
         <ActionButton title={exporting ? '生成中…' : '生成导出数据'} onPress={() => void doExport()} disabled={exporting} />
         {exported ? <View style={styles.exportWrap}>
           <Text selectable style={styles.exportText}>{exported}</Text>
@@ -96,7 +99,7 @@ export default function BackupScreen() {
             {pasted ? <CheckIcon size={15} color={colors.onPrimary} /> : <PasteIcon size={15} color={colors.onPrimary} />}
           </Pressable>
         </View>
-        <ActionButton title={importing ? '导入中…' : '导入并覆盖本机数据'} onPress={doImport} disabled={importing || !importText.trim()} />
+        <ActionButton title={importing ? '导入中…' : '导入并覆盖当前记录'} onPress={doImport} disabled={importing || !importText.trim()} />
       </Panel>
     </ScrollView>
   </Page>;

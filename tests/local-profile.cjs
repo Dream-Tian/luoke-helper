@@ -120,31 +120,41 @@ assert.equal(changes.find((change) => change.key === 'level').after, 71);
 assert.equal(changes.find((change) => change.key === 'name'), undefined, '未变化的字段不出现在变化列表');
 assert.ok(load.localProfileChanges(undefined, incoming).some((change) => change.key === 'level' && change.before === undefined));
 
-// 存储：按 UID 分开存，activeUid 指向最近导入的账号。
+// 存储：按 UID 分开存，只有明确切换才能改变 activeUid。
 let document = null;
 const doc = {
   readDocument: async (name) => { assert.equal(name, 'local-profile-v1.json'); return document; },
   writeDocument: async (name, content) => { assert.equal(name, 'local-profile-v1.json'); document = content; },
 };
-const store = createLoader({}, { './document-write': doc })('local-profile-store');
+const store = createLoader({}, { './document-write': doc, 'expo-secure-store': { getItemAsync: async () => null } })('local-profile-store');
+const save = profile => store.applyAccountSnapshot({ profile }, async () => {});
+const current = () => {
+  const { profiles, activeUid } = store.peekLocalProfileStore();
+  return profiles[activeUid];
+};
 
 (async () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(await store.loadLocalProfileStore())), { version: 1, profiles: {} });
-  assert.equal(await store.loadActiveLocalProfile(), null);
+  assert.deepEqual(JSON.parse(JSON.stringify(await store.loadLocalProfileStore())), { version: 1, uids: [], profiles: {} });
+  await assert.rejects(save(profile), /添加账号/);
+  await store.selectAccount(profile.uid);
+  assert.equal(current(), undefined);
 
-  await store.saveLocalProfile({ ...profile });
-  assert.equal((await store.loadActiveLocalProfile()).name, '安然');
+  await save({ ...profile });
+  assert.equal((current()).name, '安然');
 
   // 同一 UID 的第二次抓包：缺失字段沿用旧值。
-  await store.saveLocalProfile({ uid: '5013243', capturedAt: 1799000000, level: 71, shiningCount: 3 });
-  const afterSecond = await store.loadActiveLocalProfile();
+  await save({ uid: '5013243', capturedAt: 1799000000, level: 71, shiningCount: 3 });
+  const afterSecond = current();
   assert.equal(afterSecond.level, 71);
   assert.equal(afterSecond.worldLevel, 5);
   assert.equal(afterSecond.handbookCount, 2);
 
-  // 另一个 UID 单独保存，不覆盖第一个账号；导入后 active 切换。
-  await store.saveLocalProfile({ uid: '7000001', name: '另一个', capturedAt: 1799100000, level: 30 });
-  const afterOther = await store.loadActiveLocalProfile();
+  // 不匹配的抓包不得建档或自动切换。
+  await assert.rejects(save({ uid: '7000001', capturedAt: 1799100000 }), /7000001.*5013243/);
+  assert.equal(current().uid, '5013243');
+  await store.selectAccount('7000001');
+  await save({ uid: '7000001', name: '另一个', capturedAt: 1799100000, level: 30 });
+  const afterOther = current();
   assert.equal(afterOther.uid, '7000001');
   const all = await store.loadLocalProfileStore();
   assert.deepEqual(Object.keys(all.profiles).sort(), ['5013243', '7000001']);
@@ -163,7 +173,7 @@ const store = createLoader({}, { './document-write': doc })('local-profile-store
   const badPrism = store.parseLocalProfileStore(JSON.stringify({ version: 1, profiles: { '5013243': { ...profile, prismBag: { crystal: 'x' } } } }));
   assert.equal(badPrism.profiles['5013243'].prismBag, undefined);
 
-  await assert.rejects(store.saveLocalProfile({ uid: 'abc', capturedAt: 1 }), /UID/);
+  await assert.rejects(save({ uid: 'abc', capturedAt: 1 }), /UID/);
 
   console.log('local-profile tests passed');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

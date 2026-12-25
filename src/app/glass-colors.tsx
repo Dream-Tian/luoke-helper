@@ -1,3 +1,4 @@
+import { accountScreen, type AccountProps } from '../components/AccountScreen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { ImageStyle, StyleProp } from 'react-native';
@@ -25,7 +26,9 @@ const GRID_COLUMNS = 4;
 // 异色精灵头像：与家园 / 查蛋页使用同一套游戏 CDN 地址；没有异色图标的种类会自动回退。
 const shinyIconUrl = (id: string) => `https://game.gtimg.cn/images/rocom/rocodata/jingling/${id}/icon_yise.png`;
 
-export default function GlassColorsScreen() {
+export default accountScreen(GlassColorsScreen);
+
+function GlassColorsScreen({ scope }: AccountProps) {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
   const { profile } = useLocalProfile();
@@ -44,11 +47,11 @@ export default function GlassColorsScreen() {
   useFocusEffect(useCallback(() => {
     void reloadCount; // 重试按钮递增它会重新触发读取。
     let alive = true;
-    loadGlassRecords().then((loaded) => {
+    loadGlassRecords(scope).then((loaded) => {
       if (alive) { setRecords(loaded); setReadState('ready'); }
     }, () => { if (alive) setReadState('error'); });
     return () => { alive = false; };
-  }, [reloadCount]));
+  }, [reloadCount, scope]));
 
   const buckets = useMemo(() => buildGlassColorBuckets(records), [records]);
   const totals = useMemo(() => glassColorTotals(records), [records]);
@@ -200,7 +203,7 @@ export default function GlassColorsScreen() {
           ) : (
             <Panel style={styles.state}>
               <Text style={styles.stateTitle}>还没有可统计的色卡</Text>
-              <Text style={styles.muted}>在「炫彩统计」页面登记色卡或抓包更新后再回来。</Text>
+              <Text style={styles.muted}>在「炫彩统计」页面登记色卡或更新收藏后再回来。</Text>
             </Panel>
           )}
         </ScrollView>

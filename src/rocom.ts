@@ -699,31 +699,33 @@ async function petSpeciesProfile(credentials: Credentials, id: string): Promise<
   }
 }
 
-async function enrichPetDetails(credentials: Credentials, pets: PetDetail[]): Promise<PetDetail[]> {
+/** 本机档案先用个体值显示卡片，补齐形态图鉴后再计算尺寸百分比和奖牌。 */
+export function withHomeReference(pet: PetDetail, profile: Record<string, any> = {}): PetDetail {
+  const rawGroups = profile.egg_groups ?? profile.egg_group_names;
+  const groups = Array.isArray(rawGroups) ? rawGroups.flatMap((group: unknown) => {
+    const name = typeof group === 'string' ? group : asObject(group).name;
+    return typeof name === 'string' && name.trim() ? [name.trim()] : [];
+  }) : undefined;
+  return {
+    ...pet,
+    ...petMedals(pet, profile),
+    ...petAvatarImages(pet.baseId, pet.isShiny === true, profile.icon),
+    eggGroups: groups === undefined ? pet.eggGroups : [...new Set(groups)],
+  };
+}
+
+export async function enrichPetDetails(credentials: Credentials, pets: PetDetail[], preferSaved = false): Promise<PetDetail[]> {
   const uniqueIds = [...new Set(pets.map((pet) => petWikiId(pet.baseId)).filter((id): id is string => Boolean(id)))];
   const profileMap = new Map<string, Record<string, any>>();
   let nextIndex = 0;
   await Promise.all(Array.from({ length: Math.min(3, uniqueIds.length) }, async () => {
     while (nextIndex < uniqueIds.length) {
       const id = uniqueIds[nextIndex++];
-      profileMap.set(id, await petSpeciesProfile(credentials, id));
+      const saved = preferSaved ? await speciesProfiles.readSaved(id) : undefined;
+      profileMap.set(id, saved ?? await petSpeciesProfile(credentials, id));
     }
   }));
-  return pets.map((pet) => {
-    const id = petWikiId(pet.baseId);
-    const profile = profileMap.get(id || '') || {};
-    const rawGroups = profile.egg_groups ?? profile.egg_group_names;
-    const groups = Array.isArray(rawGroups) ? rawGroups.flatMap((group: unknown) => {
-      const name = typeof group === 'string' ? group : asObject(group).name;
-      return typeof name === 'string' && name.trim() ? [name.trim()] : [];
-    }) : undefined;
-    return {
-      ...pet,
-      ...petMedals(pet, profile),
-      ...petAvatarImages(pet.baseId, pet.isShiny === true, profile.icon),
-      eggGroups: groups === undefined ? undefined : [...new Set(groups)],
-    };
-  });
+  return pets.map(pet => withHomeReference(pet, profileMap.get(petWikiId(pet.baseId) || '')));
 }
 
 type HomeEggEntry = HomeEggState & { petGid?: string; npcId?: string };

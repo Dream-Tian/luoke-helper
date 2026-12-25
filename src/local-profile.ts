@@ -1,4 +1,5 @@
 import petCatalog from './data/pet-catalog.json';
+import type { PetDetail } from './rocom';
 
 /** 每行对应一个持有个体。id 是物种或形态编号，同种精灵可重复。 */
 export type LocalProfilePet = {
@@ -15,6 +16,13 @@ export type LocalPrismBag = {
   normal: number;
   crystal: number;
   seasonal: Record<string, number>;
+};
+
+/** 家园有独立的记录时间。未进入本人的家园时，更新其他资料不会刷新这个时间。 */
+export type LocalHomeSnapshot = {
+  capturedAt: number;
+  homeName?: string;
+  pets: PetDetail[];
 };
 
 /** 合成 1 个普通棱镜球需要 1600 个分光水晶。 */
@@ -47,6 +55,7 @@ export type LocalProfile = {
   petsCapturedAt?: number;
   prismBag?: LocalPrismBag;
   prismBagCapturedAt?: number;
+  home?: LocalHomeSnapshot;
 };
 
 /** mutation 是位标记：1 = 异色，8 = 炫彩（9 表示两者兼有），32 等其余标记保持原样。 */
@@ -146,7 +155,7 @@ export function localCollectionRows(profile: LocalProfile, kind: LocalCollection
  * 返回值是新对象；旧的 details 只有在本次没有重新提供时才会保留。
  */
 export function mergeLocalProfile(previous: LocalProfile | undefined, incoming: LocalProfile): LocalProfile {
-  if (!previous) {
+  if (!previous || previous.uid !== incoming.uid) {
     return {
       ...incoming,
       ...(incoming.handbookNos ? { handbookCapturedAt: incoming.handbookCapturedAt ?? incoming.capturedAt } : {}),
@@ -170,6 +179,9 @@ export function mergeLocalProfile(previous: LocalProfile | undefined, incoming: 
     handbookNos: hasHandbook ? incoming.handbookNos : previous.handbookNos,
     pets: hasPets ? incoming.pets : previous.pets,
     prismBag: incoming.prismBag ?? previous.prismBag,
+    // 整批替换，避免旧的窝位和已有蛋标记残留到下一次更新。
+    home: incoming.home && (!previous.home || incoming.home.capturedAt >= previous.home.capturedAt)
+      ? incoming.home : previous.home,
   };
   if (hasHandbook) merged.handbookCapturedAt = incoming.handbookCapturedAt ?? incoming.capturedAt;
   else if (previous.handbookCapturedAt !== undefined) merged.handbookCapturedAt = previous.handbookCapturedAt;
@@ -241,6 +253,7 @@ export function localProfileChanges(previous: LocalProfile | undefined, incoming
   add('shiningCount', '异色精灵', previous?.shiningCount, next.shiningCount);
   add('glassCount', '炫彩精灵', previous?.glassCount, next.glassCount);
   add('petCount', '持有精灵', previous?.petCount ?? previous?.pets?.length, next.petCount ?? next.pets?.length);
+  add('homePetCount', '家园已放置', previous?.home?.pets.length, next.home?.pets.length);
   const beforePrism = prismBallSummary(previous);
   const afterPrism = prismBallSummary(next);
   add('prismBall', '棱镜球（已有 + 可做）', beforePrism?.total, afterPrism?.total);
