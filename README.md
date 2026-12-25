@@ -10,6 +10,7 @@
 [![React Native](https://img.shields.io/badge/React%20Native-0.86-61DAFB?logo=react&logoColor=black)](https://reactnative.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-3DDC84?logo=android&logoColor=white)](#)
+[![Release](https://img.shields.io/github/v/release/Dream-Tian/luoke-helper?label=release)](https://github.com/Dream-Tian/luoke-helper/releases)
 [![License](https://img.shields.io/badge/license-MIT-2EA44F)](LICENSE)
 
 [功能特性](#功能特性) · [界面预览](#界面预览) · [快速开始](#快速开始) · [数据与隐私](#数据与隐私) · [项目结构](#项目结构)
@@ -193,7 +194,7 @@ docs/               文档与截图
 
 `package.json`、`app.json`（`expo.version` / `android.versionCode`）与本地生成的 `android/app/build.gradle` 中的版本号保持同步。`npm run version:bump` 升一个小版本（patch 归零），`npm run version:major` 升一个大版本；`versionCode = major * 10000 + minor * 100 + patch`，保证安装包可以覆盖升级。
 
-更新记录见 [src/data/changelog.ts](src/data/changelog.ts)。
+更新记录见 [Releases](https://github.com/Dream-Tian/luoke-helper/releases) 与 [src/data/changelog.ts](src/data/changelog.ts)。
 
 ## 贡献
 
