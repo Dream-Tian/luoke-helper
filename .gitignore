@@ -58,3 +58,6 @@ coverage/
 # 本地抓包样本（含个人数据）与导出的安装包
 *.apk
 tests/fixtures/*.pcap
+
+# Claude Code 本地配置
+.claude/
